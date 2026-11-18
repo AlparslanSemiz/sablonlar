@@ -1,4 +1,4 @@
-# 0003: Kenar testleri gerçek yerel D1 ile (vitest + Workers eklentisi)
+# 0004: Kenar testleri gerçek yerel D1 ile (vitest + Workers eklentisi)
 
 Tarih: 2026-11-18
 Durum: Kabul edildi

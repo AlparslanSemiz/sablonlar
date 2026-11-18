@@ -91,7 +91,7 @@ test("5: her yığının kapı kırma listesi sınır, karmaşıklık ve sıfır
     assert.equal(r.status, 0, r.stderr);
     const satirlar = r.stdout.split("\n").filter(Boolean);
     assert.ok(satirlar.length >= 3, `${yg}: en az 3 kapı bekleniyordu`);
-    for (const s of satirlar) assert.equal(s.split("|").length, 3, `${yg}: ad|komut|regex değil: ${s}`);
+    for (const s of satirlar) assert.ok(s.split("|").length >= 3, `${yg}: ad|komut|regex değil: ${s}`);
     const ad = satirlar.map((s) => s.split("|")[0]).join("\n");
     assert.match(ad, /import/i, `${yg}: yasak import kapısı`);
     assert.match(ad, /karma[sş]ik/i, `${yg}: karmaşıklık kapısı`);

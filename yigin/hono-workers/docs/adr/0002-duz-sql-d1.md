@@ -1,4 +1,4 @@
-# 0001: ORM yok, düz SQL (D1 hazırlanmış sorgular)
+# 0002: ORM yok, düz SQL (D1 hazırlanmış sorgular)
 
 Tarih: 2026-11-18
 Durum: Kabul edildi

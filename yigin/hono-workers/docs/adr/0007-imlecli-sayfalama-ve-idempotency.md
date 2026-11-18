@@ -1,4 +1,4 @@
-# 0006: İmleçli sayfalama ve POST idempotency anahtarı
+# 0007: İmleçli sayfalama ve POST idempotency anahtarı
 
 Tarih: 2026-11-18
 Durum: Kabul edildi

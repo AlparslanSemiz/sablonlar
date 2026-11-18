@@ -1,4 +1,4 @@
-# 0005: Güvenlik kenarı (başlıklar, CORS, hız sınırı, yetki iskeleti) ve UUIDv7
+# 0006: Güvenlik kenarı (başlıklar, CORS, hız sınırı, yetki iskeleti) ve UUIDv7
 
 Tarih: 2026-11-18
 Durum: Kabul edildi

@@ -1,4 +1,4 @@
-# 0004: TypeScript 6'da kal (dependency-cruiser TS 7.0'ı desteklemiyor)
+# 0005: TypeScript 6'da kal (dependency-cruiser TS 7.0'ı desteklemiyor)
 
 Tarih: 2026-11-18
 Durum: Kabul edildi
@@ -10,7 +10,7 @@ npm'de TypeScript `latest` 7.0.2 (yerel derleyici). dependency-cruiser 18.8.0 ya
 
 ## Karar
 
-`typescript@^6` kullanılır. Sınır kapısı yanlış yeşil vermesin diye derleyici sürümü araçla uyumlu tutulur.
+`typescript@^6` kullanılır. Sınır kapısı yanlış yeşil vermesin diye derleyici sürümü araçla uyumlu tutulur. Sabitleme üç yığında aynıdır (`^6`); Dependabot (`.github/dependabot.yml`) yalnız `typescript` için major güncellemeyi yok sayar, geri kalan her bağımlılık ve minor/patch güncellemesi açıktır. Çıkışta bu ignore satırı da kaldırılır.
 
 ## Değerlendirilen seçenekler
 
