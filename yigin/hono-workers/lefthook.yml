@@ -1,0 +1,9 @@
+# Commit öncesi: hızlı kapılar (saniyeler). Tam kontrol: `make kontrol`.
+pre-commit:
+  parallel: true
+  commands:
+    biome:
+      glob: "*.{ts,js,mjs,cjs,json,jsonc}"
+      run: npx biome check --staged --no-errors-on-unmatched --files-ignore-unknown=true
+    gitleaks:
+      run: gitleaks git --pre-commit --staged --redact --no-banner

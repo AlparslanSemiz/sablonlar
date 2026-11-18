@@ -1,0 +1,19 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    ignore:
+      - dependency-name: typescript
+        versions: [">=7.0.0 <7.1.0"] # docs/adr/0006: dependency-cruiser 7.0'ı desteklemiyor
+    groups:
+      npm-haftalik:
+        patterns: ["*"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions-haftalik:
+        patterns: ["*"]

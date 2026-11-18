@@ -1,0 +1,10 @@
+node_modules
+dist
+dist-tek
+coverage
+reports
+.stryker-tmp
+test-results
+playwright-report
+*.local
+.env

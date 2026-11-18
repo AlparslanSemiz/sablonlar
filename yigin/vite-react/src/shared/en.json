@@ -1,0 +1,14 @@
+{
+  "app.title": "Tasks",
+  "tasks.new.label": "New task",
+  "tasks.new.add": "Add",
+  "tasks.list.label": "Task list",
+  "tasks.list.empty": "No tasks yet.",
+  "tasks.open.count": "{count} open tasks",
+  "tasks.filter.label": "Filter",
+  "tasks.filter.all": "All",
+  "tasks.filter.open": "Open",
+  "tasks.filter.done": "Done",
+  "tasks.error.empty": "Title cannot be empty.",
+  "tasks.error.too-long": "Title can be at most {max} characters."
+}

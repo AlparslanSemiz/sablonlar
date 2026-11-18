@@ -1,0 +1,11 @@
+# Riskler ve bilinçli kestirmeler
+
+| Tarih      | Risk / kestirme                                                                                       | Etki                                           | Önlem / gözden geçirme                                                  |
+| ---------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------------------- |
+| 2026-11-18 | Biome'da fonksiyon uzunluğu (≤ 50), parametre sayısı (≤ 4) ve girinti (≤ 3) kuralı yok ya da kararsız | Eşikler yalnız incelemede denetlenir           | Biome'a karşılığı gelince kapıya eklenir                                |
+| 2026-11-18 | TypeScript 6'da sabit; 7.0 dependency-cruiser ile uyumsuz (ADR 0006)                                  | 7.1+ gelene kadar derleyici güncellemesi yok   | Dependabot TS 7 önerirse `npm run sinir` 0 modül görmediğini kontrol et |
+| 2026-11-18 | Bozuk localStorage verisi sessizce boş liste sayılır, sonraki kayıt üzerine yazar                     | Kullanıcı verisi kaybolabilir                  | Gerçek uygulamada yedekleme/dışa aktarma ekle                           |
+| 2026-11-18 | localStorage ~5 MB ve eşzamanlı sekme çakışması                                                       | Büyük veri ya da iki sekmede son yazan kazanır | Büyürse IndexedDB adaptörü (port aynı)                                  |
+| 2026-11-18 | Mutasyon testi PR'ı kırmaz                                                                            | Zayıf testler fark edilmeyebilir               | Haftalık rapora bak, puan < %60 ise test ekle                           |
+| 2026-11-18 | Playwright yalnız Chromium                                                                            | Firefox/Safari'ye özgü hata yakalanmaz         | Gerekirse proje ekle                                                    |
+| 2026-11-18 | Tek dosya derlemesinde varlıklar (font, görsel) HTML'e gömülür                                        | Dosya büyür                                    | Büyük varlık eklerken boyut bütçesi koy                                 |

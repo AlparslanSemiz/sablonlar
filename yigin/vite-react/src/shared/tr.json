@@ -1,0 +1,14 @@
+{
+  "app.title": "Görevler",
+  "tasks.new.label": "Yeni görev",
+  "tasks.new.add": "Ekle",
+  "tasks.list.label": "Görev listesi",
+  "tasks.list.empty": "Henüz görev yok.",
+  "tasks.open.count": "{count} açık görev",
+  "tasks.filter.label": "Filtre",
+  "tasks.filter.all": "Tümü",
+  "tasks.filter.open": "Açık",
+  "tasks.filter.done": "Biten",
+  "tasks.error.empty": "Başlık boş olamaz.",
+  "tasks.error.too-long": "Başlık en çok {max} karakter olabilir."
+}

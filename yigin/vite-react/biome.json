@@ -1,0 +1,48 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.8/schema.json",
+  "vcs": { "enabled": true, "clientKind": "git", "useIgnoreFile": true },
+  "files": { "includes": ["**", "!package-lock.json"] },
+  "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "css": { "parser": { "tailwindDirectives": true } },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "a11y": { "preset": "recommended" },
+      "complexity": {
+        "noExcessiveCognitiveComplexity": {
+          "level": "error",
+          "options": { "maxAllowedComplexity": 15 }
+        }
+      },
+      "suspicious": { "noExplicitAny": "error", "noTsIgnore": "error" },
+      "performance": { "noBarrelFile": "error", "noReExportAll": "error" },
+      "style": { "noNonNullAssertion": "error" }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/features/*/core.ts", "src/features/*/use-cases.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "window": "core tarayıcıyı bilmez (temiz-mimari kural 1)",
+                  "document": "core tarayıcıyı bilmez (temiz-mimari kural 1)",
+                  "localStorage": "G/Ç yalnız adaptörde (kural 4)",
+                  "sessionStorage": "G/Ç yalnız adaptörde (kural 4)",
+                  "indexedDB": "G/Ç yalnız adaptörde (kural 4)",
+                  "navigator": "core tarayıcıyı bilmez (temiz-mimari kural 1)",
+                  "fetch": "G/Ç yalnız adaptörde (kural 4)"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}
