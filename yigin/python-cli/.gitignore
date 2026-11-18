@@ -10,3 +10,4 @@ data/
 *.db
 .env
 dist/
+node_modules/
