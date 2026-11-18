@@ -4,5 +4,5 @@ import { newId } from "../shared/ids.ts";
 
 /** Bağlama noktası (kural 8): adaptörler yalnız burada çekirdeğe bağlanır. */
 export function composeTaskDeps(): TaskDeps {
-  return { store: createLocalStorageTaskStore(localStorage), newId, now: Date.now };
+  return { store: createLocalStorageTaskStore(localStorage, Date.now), newId, now: Date.now };
 }

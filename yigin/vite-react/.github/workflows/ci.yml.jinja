@@ -1,0 +1,39 @@
+# Yeniden kullanılır iş akışları şablon reposundan, etiketle çağrılır ({{ ci_surum }}, sabit etiket).
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+{%- if seviye == 'urun' %}
+  schedule:
+    - cron: "17 4 * * 1"
+{%- endif %}
+
+permissions:
+  contents: read
+
+jobs:
+  kontrol:
+{%- if seviye == 'urun' %}
+    if: github.event_name != 'schedule'
+{%- endif %}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/node-kontrol.yml@{{ ci_surum }}
+    with:
+      e2e: {{ 'true' if seviye == 'urun' else 'false' }}
+  sir:
+{%- if seviye == 'urun' %}
+    if: github.event_name != 'schedule'
+{%- endif %}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }}
+{%- if seviye == 'urun' %}
+  mutasyon:
+    if: github.event_name == 'schedule'
+    uses: AlparslanSemiz/sablonlar/.github/workflows/mutasyon.yml@{{ ci_surum }}
+    with:
+      tur: node
+  denetim:
+    if: github.event_name == 'schedule'
+    uses: AlparslanSemiz/sablonlar/.github/workflows/denetim.yml@{{ ci_surum }}
+    with:
+      tur: node
+{%- endif %}

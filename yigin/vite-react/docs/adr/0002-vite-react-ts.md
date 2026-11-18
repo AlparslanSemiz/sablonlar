@@ -1,4 +1,4 @@
-# 0001: Vite + React + TypeScript (sıkı) arayüz yığını
+# 0002: Vite + React + TypeScript (sıkı) arayüz yığını
 
 Tarih: 2026-11-18
 Durum: Kabul edildi

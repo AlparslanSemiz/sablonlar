@@ -1,8 +1,9 @@
-.PHONY: kontrol e2e kur
+# Betik adları npm ile aynıdır (kontrol lint tip sinir olu-kod uzunluk test mutasyon); e2e ayrıdır.
+.PHONY: kur kontrol lint lint-duzelt tip sinir olu-kod uzunluk test mutasyon e2e
 kur:
-	npm ci
+	npm ci --ignore-scripts
 	npx lefthook install
-kontrol:
-	npm run kontrol
-e2e:
-	npm run e2e
+kontrol lint tip sinir olu-kod uzunluk test mutasyon e2e:
+	npm run $@
+lint-duzelt:
+	npm run lint:duzelt

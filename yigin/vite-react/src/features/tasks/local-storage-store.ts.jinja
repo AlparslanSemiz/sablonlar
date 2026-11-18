@@ -1,0 +1,28 @@
+import type { TaskStore } from "./core.ts";
+import { yedegiOku, yedegiYaz } from "./yedek.ts";
+
+export const STORAGE_KEY = "{{ ad }}.tasks.v1";
+
+type Depo = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+
+/**
+ * localStorage adaptörü. Okunan her şey zod ile ayrıştırılır (göç dahil). Okunamayan veri silinmez:
+ * `<anahtar>.karantina.<zaman>` anahtarına taşınır ve çağırana bildirilir.
+ */
+export function createLocalStorageTaskStore(storage: Depo, now: () => number): TaskStore {
+  return {
+    async load() {
+      const raw = storage.getItem(STORAGE_KEY);
+      if (raw === null) return { tasks: [], quarantine: null };
+      const sonuc = yedegiOku(raw);
+      if (sonuc.ok) return { tasks: sonuc.value, quarantine: null };
+      const key = `${STORAGE_KEY}.karantina.${now()}`;
+      storage.setItem(key, raw);
+      storage.removeItem(STORAGE_KEY);
+      return { tasks: [], quarantine: { key, reason: sonuc.error } };
+    },
+    async save(tasks) {
+      storage.setItem(STORAGE_KEY, yedegiYaz(tasks));
+    },
+  };
+}

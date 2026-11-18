@@ -5,8 +5,9 @@ updates:
     schedule:
       interval: weekly
     ignore:
+      # Yalnız typescript'in major sürümü yok sayılır; gerekçe: docs/adr/0007-typescript-6.md
       - dependency-name: typescript
-        versions: [">=7.0.0 <7.1.0"] # docs/adr/0006: dependency-cruiser 7.0'ı desteklemiyor
+        update-types: ["version-update:semver-major"]
     groups:
       npm-haftalik:
         patterns: ["*"]

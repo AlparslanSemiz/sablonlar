@@ -1,4 +1,4 @@
-# 0005: Tek dosya derlemesi, Vitest ve tek Playwright duman testi
+# 0006: Tek dosya derlemesi, Vitest ve tek Playwright duman testi
 
 Tarih: 2026-11-18
 Durum: Kabul edildi
@@ -10,7 +10,7 @@ Uygulamalar çevrimdışı dağıtılabilmeli (tek HTML dosyasını açmak yeter
 
 ## Karar
 
-`vite-plugin-singlefile` yalnız `--mode tek` ile açılır (`dist-tek/`); normal `dist/` e2e'de `vite preview` ile sunulur. Test: Vitest (core node ortamında, bileşenler jsdom), Playwright ile tek duman testi.
+`vite-plugin-singlefile` yalnız `--mode tek` ile açılır (`dist-tek/`); normal `dist/` e2e'de `vite preview` ile sunulur. Test: Vitest (core node ortamında, bileşenler jsdom), Playwright ile duman, CSP (`build` ve `build:tek` için ihlal 0) ve axe testleri. Tek dosyada gömülü JS/CSS için CSP özetleri derleme sonrası yazılır (ADR 0008).
 
 ## Değerlendirilen seçenekler
 

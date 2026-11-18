@@ -1,5 +1,5 @@
 {
-  "name": "sablon-vite-react",
+  "name": "{{ ad }}",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -12,6 +12,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.0",
     "@biomejs/biome": "^2.6.8",
     "@playwright/test": "^1.65.1",
     "@stryker-mutator/core": "^10.1.1",
@@ -40,14 +41,14 @@
     "build:tek": "vite build --mode tek",
     "preview": "vite preview",
     "lint": "biome check .",
-    "lint:fix": "biome check --write .",
+    "lint:duzelt": "biome check --write .",
     "tip": "tsc --noEmit",
-    "sinir": "depcruise src --config .dependency-cruiser.cjs",
-    "olu": "knip",
-    "boyut": "node scripts/dosya-boyu.mjs",
-    "test": "vitest run --coverage",
+    "sinir": "node scripts/sinir.mjs",
+    "olu-kod": "knip",
+    "uzunluk": "node scripts/dosya-uzunlugu.mjs --kok src --uzanti .ts,.tsx,.css,.json",
+    "test": "vitest run{% if seviye == 'urun' %} --coverage{% endif %}",
     "mutasyon": "stryker run",
-    "kontrol": "npm run lint && npm run tip && npm run boyut && npm run sinir && npm run olu && npm run test && npm run build && npm run build:tek",
+    "kontrol": "npm run lint && npm run tip && npm run uzunluk && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test && npm run build && npm run build:tek",
     "e2e": "playwright test",
     "prepare": "lefthook install || true"
   }

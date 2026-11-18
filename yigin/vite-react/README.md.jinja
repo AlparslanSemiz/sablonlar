@@ -1,0 +1,44 @@
+# {{ ad }}
+
+Tamamen tarayıcıda çalışan (çevrimdışı/masaüstü tarzı) web uygulaması. Vite + React + TypeScript (sıkı),
+Tailwind, zod. İstenirse tek bir HTML dosyasına derlenir. Seviye: **{{ seviye }}**
+({% if seviye == 'urun' %}tüm kapılar açık{% else %}prototip: ölü kod, kapsama eşiği, mutasyon, e2e ve deploy kapalı{% endif %}; ayrıntı `docs/adr/0001-seviye-ve-kapilar.md`).
+
+Bu proje [sablonlar](https://github.com/AlparslanSemiz/sablonlar) şablonundan `copier` ile üretildi
+(`.copier-answers.yml`). Şablon düzeltmelerini almak için: `uvx copier update`.
+
+## Başlangıç
+
+1. `make kur` (bağımlılıklar + commit kancası; `gitleaks` kurulu olmalı).
+2. `docs/MIMARI.md` içindeki "Adım 0" tablosunu doldur.
+3. `src/features/tasks/` örnek özelliktir: kendi özelliğine kopyala, sonra sil.
+
+## Komutlar
+
+| Komut                              | Ne yapar                                                                              |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `npm run dev`                      | Geliştirme sunucusu (CSP meta etiketi geliştirmede devre dışıdır)                     |
+| `npm run kontrol` (`make kontrol`) | lint, tip, uzunluk, sınır{% if seviye == 'urun' %}, olu-kod{% endif %}, test{% if seviye == 'urun' %} (+kapsama){% endif %}, build, build:tek |
+| `npm run lint:duzelt`              | Biçim ve otomatik düzeltmeler                                                         |
+| `npm run e2e`                      | Playwright: duman, CSP ihlali 0 (build ve build:tek), axe ciddi/kritik ihlal 0       |
+| `npm run build:tek`                | `dist-tek/index.html`: tek dosya (gömülü blok özetleri CSP'ye yazılır)                |
+| `npm run mutasyon`                 | StrykerJS (eşik {{ esik_mutasyon }}{% if seviye == 'urun' %}, haftalık CI{% else %}, prototipte CI'da yok{% endif %}) |
+
+İlk `npm run e2e` öncesi: `npx playwright install chromium`.
+
+## Düzen
+
+`src/app/` (bağlama, ErrorBoundary) → `src/features/<ad>/` (core.ts saf, use-cases.ts, yedek.ts, adaptör, components/) → `src/shared/`.
+Ayrıntı: `docs/MIMARI.md`, kararlar: `docs/adr/`, kurallar ve eşikler: `AGENTS.md`.
+
+## Veri: yedek ve karantina
+
+Arayüzdeki Yedek paneli görevleri şema sürümlü JSON olarak dışa/içe aktarır (zod doğrulama + sürüm göçü).
+İçe aktarma atomiktir: hata olursa mevcut veri aynen kalır. Okunamayan depo verisi silinmez, `{{ ad }}.tasks.v1.karantina.<zaman>`
+anahtarına taşınır ve ekranda bildirilir.
+
+## Dil
+
+Metinler `src/shared/tr.json` ve `en.json` içindedir. Varsayılan Türkçe; `?lang=en` İngilizce.
+
+Lisans: MIT.

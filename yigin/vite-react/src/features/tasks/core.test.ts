@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
   addTask,
   countOpen,
@@ -66,5 +67,11 @@ describe("şemalar", () => {
       TaskListSchema.safeParse([{ id: "", title: "a", done: false, createdAt: 1 }]).success,
     ).toBe(false);
     expect(TaskFilterSchema.safeParse("hepsi").success).toBe(false);
+  });
+});
+
+describe("CSP uyumu", () => {
+  it("zod JIT'i kapalıdır (new Function yoklaması CSP ihlali üretir)", () => {
+    expect(z.config().jitless).toBe(true);
   });
 });

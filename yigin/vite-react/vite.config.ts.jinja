@@ -1,0 +1,74 @@
+import { createHash } from "node:crypto";
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
+import type { Plugin } from "vite";
+import { viteSingleFile } from "vite-plugin-singlefile";
+import { defineConfig } from "vitest/config";
+
+const CSP_META = /<meta\s+http-equiv="Content-Security-Policy"[^>]*>/;
+const INLINE = /<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g;
+
+const sha256 = (govde: string): string =>
+  `'sha256-${createHash("sha256").update(govde).digest("base64")}'`;
+
+/** Gömülü `<script>`/`<style>` bloklarının özetlerini CSP'ye yazar (tek dosya derlemesi). */
+function ozetleriYaz(html: string): string {
+  const ozet = { script: [] as string[], style: [] as string[] };
+  for (const [, etiket, govde] of html.matchAll(INLINE)) {
+    if (govde === undefined || govde === "") continue;
+    ozet[etiket === "script" ? "script" : "style"].push(sha256(govde));
+  }
+  if (ozet.script.length === 0) throw new Error("csp: gömülü script bulunamadı");
+  return html
+    .replace("script-src 'self'", `script-src ${ozet.script.join(" ")}`)
+    .replace("style-src 'self'", `style-src ${ozet.style.join(" ") || "'none'"}`);
+}
+
+/**
+ * CSP meta etiketi (docs/adr/0008). Geliştirme sunucusunda kaldırılır (HMR satır içi betik ister).
+ * Tek dosya derlemesinde JS ve CSS HTML'e gömülür: gömülü blokların sha256 özetleri derleme
+ * sonrası `script-src`/`style-src` içine yazılır, böylece `unsafe-inline` gerekmez.
+ */
+function csp(tek: boolean): Plugin {
+  return {
+    name: "csp",
+    enforce: "post",
+    transformIndexHtml(html, ctx) {
+      return ctx.server ? html.replace(CSP_META, "") : html;
+    },
+    generateBundle: {
+      order: "post",
+      handler(_secenekler, paket) {
+        const html = paket["index.html"];
+        if (tek && html?.type === "asset" && typeof html.source === "string") {
+          html.source = ozetleriYaz(html.source);
+        }
+      },
+    },
+  };
+}
+
+// `vite build --mode tek` -> dist-tek/index.html (JS ve CSS içine gömülü, tek dosya).
+export default defineConfig(({ mode }) => {
+  const tek = mode === "tek";
+  return {
+    // csp, viteSingleFile'dan SONRA gelmeli: gömülü blokları o üretir.
+    plugins: [react(), tailwindcss(), ...(tek ? [viteSingleFile()] : []), csp(tek)],
+    build: { outDir: tek ? "dist-tek" : "dist" },
+    test: {
+      include: ["src/**/*.test.{ts,tsx}"],
+      coverage: {
+        provider: "v8",
+        include: ["src/features/*/core.ts", "src/features/*/yedek.ts"],
+{%- if seviye == 'urun' %}
+        thresholds: {
+          lines: {{ esik_kapsama }},
+          functions: {{ esik_kapsama }},
+          branches: {{ esik_kapsama }},
+          statements: {{ esik_kapsama }},
+        },
+{%- endif %}
+      },
+    },
+  };
+});

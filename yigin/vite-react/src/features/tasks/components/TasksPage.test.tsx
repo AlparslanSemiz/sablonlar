@@ -9,7 +9,7 @@ import { TasksPage } from "./TasksPage.tsx";
 function memoryDeps(): TaskDeps {
   let saved: Task[] = [];
   const store: TaskStore = {
-    load: async () => saved,
+    load: async () => ({ tasks: saved, quarantine: null }),
     save: async (tasks) => {
       saved = [...tasks];
     },
@@ -41,5 +41,26 @@ describe("TasksPage", () => {
     render(<TasksPage deps={memoryDeps()} filter="all" />);
     await user.click(screen.getByRole("button", { name: "Ekle" }));
     expect((await screen.findByRole("alert")).textContent).toBe("Başlık boş olamaz.");
+  });
+
+  it("karantinaya alınan veriyi kullanıcıya bildirir", async () => {
+    const deps = memoryDeps();
+    deps.store.load = async () => ({
+      tasks: [],
+      quarantine: { key: "x.tasks.v1.karantina.5", reason: "bozuk-json" },
+    });
+    render(<TasksPage deps={deps} filter="all" />);
+    const uyari = (await screen.findByRole("alert")).textContent ?? "";
+    expect(uyari).toContain("x.tasks.v1.karantina.5");
+    expect(uyari).toContain("bozuk JSON");
+  });
+
+  it("okuma hatasında uyarır", async () => {
+    const deps = memoryDeps();
+    deps.store.load = async () => {
+      throw new Error("kota");
+    };
+    render(<TasksPage deps={deps} filter="all" />);
+    expect((await screen.findByRole("alert")).textContent).toContain("okunamadı");
   });
 });
