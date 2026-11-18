@@ -10,7 +10,7 @@ Kapı: 2Y
 
 ## Karar
 
-Seviye: `{{ seviye }}`. Dağıtım iş akışları (`deploy`): {% if deploy %}evet{% else %}hayır{% endif %}.
+Seviye: `{{ seviye }}`. Dağıtım iş akışları (`deploy`): {% if deploy and seviye == 'urun' %}açık{% elif deploy %}cevap evet, prototipte kapalı; seviye `urun` yapılınca `copier update` ile açılır{% else %}hayır{% endif %}.
 
 | Kapı | Durum |
 |---|---|
