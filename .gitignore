@@ -26,3 +26,4 @@ reports/
 test-results
 .venv/
 .wrangler/
+*.rej

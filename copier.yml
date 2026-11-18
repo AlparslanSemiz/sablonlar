@@ -1,0 +1,105 @@
+# sablonlar: tek kaynaklı şablon sistemi (copier).
+# Yığın şablonları yigin/<ad>/ altındadır; ortak parçalar ortak/ altında durur ve yığın
+# dosyalarından `{% include 'ortak/...' %}` ile alınır (kopya elle tutulmaz).
+# Kullanım: README.md.
+_min_copier_version: "9.19.1"
+_subdirectory: "yigin/{{ yigin }}"
+_templates_suffix: .jinja
+_answers_file: .copier-answers.yml
+
+yigin:
+  type: str
+  help: Yığın
+  choices:
+    hono-workers: hono-workers
+    python-cli: python-cli
+    vite-react: vite-react
+
+ad:
+  type: str
+  help: Ürün adı (slug; küçük harf, rakam ve tire)
+  default: urun
+  validator: >-
+    {% if not (ad | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
+    Ad slug olmalı: küçük harfle başlar; küçük harf, rakam ve tek tire içerir.
+    {% endif %}
+
+ozellik:
+  type: str
+  help: İlk özelliğin adı (örnek özellik bu adla üretilir)
+  default: >-
+    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks'}[yigin] }}
+  validator: >-
+    {% if not (ozellik | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
+    Özellik adı slug olmalı: küçük harfle başlar; küçük harf, rakam ve tek tire içerir.
+    {% endif %}
+
+seviye:
+  type: str
+  help: >-
+    Seviye. prototip: knip/vulture, kapsama eşiği, mutasyon, e2e ve deploy kapalı;
+    urun: hepsi açık
+  choices:
+    prototip: prototip
+    urun: urun
+  default: urun
+
+deploy:
+  type: bool
+  help: Dağıtım/yayın iş akışları (hono deploy işi, python surum.yml) üretilsin mi?
+  default: true
+
+alan_adi:
+  type: str
+  help: Üretimdeki alan adı (CORS yalnız bu kökene izin verir)
+  default: "{{ ad }}.example.com"
+  when: "{{ yigin == 'hono-workers' }}"
+  validator: >-
+    {% if not (alan_adi | regex_search('^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$')) %}
+    Geçerli bir alan adı gerekir (ör. urun.example.com).
+    {% endif %}
+
+ci_surum:
+  type: str
+  help: Çağrılan yeniden kullanılır iş akışlarının şablon etiketi (@main kullanılmaz)
+  default: v0.1.0
+  validator: >-
+    {% if not (ci_surum | regex_search('^v[0-9]+\.[0-9]+\.[0-9]+$')) %}
+    Etiket vMAJOR.MINOR.PATCH biçiminde olmalı.
+    {% endif %}
+
+# --- Hesaplanan değerler ve gizli eşik sabitleri (sorulmaz, answers dosyasına yazılmaz) ---
+paket:
+  type: str
+  when: false
+  default: "{{ ad | replace('-', '_') }}"
+
+ozellik_py:
+  type: str
+  when: false
+  default: "{{ ozellik | replace('-', '_') }}"
+
+esik_dosya:
+  type: int
+  when: false
+  default: 300
+esik_fonksiyon:
+  type: int
+  when: false
+  default: 50
+esik_karmasiklik:
+  type: int
+  when: false
+  default: 15
+esik_parametre:
+  type: int
+  when: false
+  default: 4
+esik_kapsama:
+  type: int
+  when: false
+  default: 80
+esik_mutasyon:
+  type: int
+  when: false
+  default: 60

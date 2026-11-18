@@ -1,0 +1,15 @@
+# Commit öncesi: hızlı kapılar (saniyeler). Tam kontrol: `make kontrol`.
+pre-commit:
+  parallel: true
+  commands:
+{%- if yigin == 'python-cli' %}
+    ruff:
+      glob: "*.py"
+      run: uv run ruff format --check {staged_files} && uv run ruff check {staged_files}
+{%- else %}
+    biome:
+      glob: "*.{ts,tsx,js,mjs,cjs,json,jsonc,css}"
+      run: npx biome check --staged --no-errors-on-unmatched --files-ignore-unknown=true
+{%- endif %}
+    gitleaks:
+      run: gitleaks git --pre-commit --staged --redact --no-banner
