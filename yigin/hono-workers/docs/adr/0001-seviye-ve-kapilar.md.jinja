@@ -12,7 +12,7 @@ Her üründe aynı kapılar ilk günden açık olursa deneme amaçlı küçük i
 
 ## Karar
 
-Bu ürün **{{ seviye }}** seviyesinde üretildi. Dağıtım iş akışı (`deploy`): {% if deploy %}evet{% else %}hayır{% endif %}.
+Bu ürün **{{ seviye }}** seviyesinde üretildi. Dağıtım iş akışı (`deploy`): {% if deploy and seviye == 'urun' %}açık{% elif deploy %}cevap evet, prototipte kapalı; seviye `urun` yapılınca `copier update` ile açılır{% else %}hayır{% endif %}.
 
 | Kapı                                                  | prototip | urun |
 | ----------------------------------------------------- | -------- | ---- |
