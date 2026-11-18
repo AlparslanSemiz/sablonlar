@@ -1,0 +1,43 @@
+# Yeniden kullanılır: bağımlılık güvenlik denetimi (haftalık çağrılır).
+# node: npm audit --omit=dev (yalnız üretim bağımlılıkları); python: pip-audit.
+name: denetim
+
+on:
+  workflow_call:
+    inputs:
+      tur:
+        description: node ya da python
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  denetim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      UV_LOCKED: "1"
+      TUR: ${{ inputs.tur }}
+    steps:
+      - name: Tür geçerli mi
+        run: |
+          case "$TUR" in node | python) ;; *) echo "tur node ya da python olmalı: $TUR"; exit 1 ;; esac
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: ${{ inputs.tur == 'node' }}
+        with:
+          node-version-file: .nvmrc
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        if: ${{ inputs.tur == 'python' }}
+      - name: Denetim
+        run: |
+          if [ "$TUR" = node ]; then
+            npm audit --omit=dev
+          else
+            uv sync --locked
+            make denetim
+          fi

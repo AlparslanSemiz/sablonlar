@@ -1,3 +1,5 @@
+# Kök CI: şablonun kendisi. Her yığın x seviye geçici dizine üretilir ve üretilen üründe
+# make kontrol, kapı kırma ve copier update denenir (betikler/uret-ve-dene.sh).
 name: ci
 
 on:
@@ -12,55 +14,79 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  UV_LOCKED: "1"
+
 jobs:
-  node:
+  ortak:
+    name: ortak betikler + actionlint
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        yigin: [hono-workers, vite-react]
-    defaults:
-      run:
-        working-directory: yigin/${{ matrix.yigin }}
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24
-      - run: npm ci
-      - run: npm run kontrol
-
-  python:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: yigin/python-cli
-    env:
-      UV_LOCKED: "1"
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      - run: uv sync
-      - run: make kontrol
-
-  sir:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: gitleaks
+          node-version-file: ortak/.nvmrc
+      - name: Ortak betik testleri
+        run: node --test 'ortak/betikler/*.test.mjs'
+      - name: actionlint (sabit sürüm, sha256 doğrulamalı)
+        env:
+          ACTIONLINT_SURUM: "1.7.12"
+          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
         run: |
           set -euo pipefail
-          curl -sSfL -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
-          tar -xzf gitleaks.tgz gitleaks
-          ./gitleaks git --redact --no-banner
+          arsiv="$RUNNER_TEMP/actionlint.tgz"
+          curl -sSfL -o "$arsiv" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_SURUM}/actionlint_${ACTIONLINT_SURUM}_linux_amd64.tar.gz"
+          echo "${ACTIONLINT_SHA256}  ${arsiv}" | sha256sum -c -
+          tar -xzf "$arsiv" -C "$RUNNER_TEMP" actionlint
+          "$RUNNER_TEMP/actionlint" -color
+
+  sir:
+    uses: ./.github/workflows/sir.yml
+
+  uret:
+    name: uret ${{ matrix.yigin }} ${{ matrix.seviye }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        yigin: [hono-workers, python-cli, vite-react]
+        seviye: [prototip, urun]
+        include:
+          # Varsayılandan farklı ad ve özellik değeriyle en az bir üretim.
+          - yigin: hono-workers
+            seviye: urun
+            ek: "--ad ornek-urun --ozellik kisayol"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ortak/.nvmrc
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Üret, kontrol et, kapıları kır, copier update dene
+        env:
+          YIGIN: ${{ matrix.yigin }}
+          SEVIYE: ${{ matrix.seviye }}
+          EK: ${{ matrix.ek }}
+        run: |
+          # shellcheck disable=SC2086
+          bash betikler/uret-ve-dene.sh "$YIGIN" "$SEVIYE" $EK
+
+  e2e:
+    name: e2e vite-react (axe, CSP)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ortak/.nvmrc
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - run: make e2e
