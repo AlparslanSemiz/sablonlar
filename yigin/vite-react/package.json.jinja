@@ -41,6 +41,7 @@
     "build": "vite build",
     "build:tek": "vite build --mode tek",
     "preview": "vite preview",
+    "kapi": "python3 scripts/check_gates.py",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
     "tip": "tsc --noEmit",
@@ -50,7 +51,7 @@
     "kopya": "jscpd --config .jscpd.json",
     "test": "vitest run{% if seviye == 'urun' %} --coverage{% endif %}",
     "mutasyon": "stryker run",
-    "kontrol": "npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test && npm run build && npm run build:tek",
+    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test && npm run build && npm run build:tek",
     "e2e": "playwright test",
     "prepare": "lefthook install || true"
   }

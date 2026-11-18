@@ -137,6 +137,8 @@ test("7: ortak/ gerekli parçaları içerir", () => {
   assert.ok(adlar.some((a) => /^kurallar|AGENTS/.test(a)), "kural metni yok");
   const betikler = readdirSync(yol("ortak", "betikler"));
   assert.ok(betikler.includes("dosya-uzunlugu.mjs") && betikler.includes("sinir.mjs"));
+  for (const ad of ["check_gates.py", "kapi_ts.py", "kapi_python.py", "mimari_denetim.py", "uzunluk.py"]) assert.ok(betikler.includes(ad), `ortak/betikler/${ad} yok`);
+  assert.ok(existsSync(yol("ortak", "esikler.toml")) && existsSync(yol("ortak", "jscpd.json.jinja")), "esikler.toml ya da jscpd.json.jinja yok");
 });
 
 test("7: kural metni 11 kuralı ve eşikleri yazar", () => {
@@ -174,7 +176,7 @@ test("7: biome tabanı beş kuralı hata düzeyinde ve esikler.toml eşikleriyle
 });
 
 test("7: yığınlarda ortak parçaların elle tutulan düz kopyası yok, jinja ortak/'tan include eder", () => {
-  const ortakAdlar = ["dosya-uzunlugu.mjs", "sinir.mjs", ".nvmrc", "lefthook.yml", "gitleaks.env"];
+  const ortakAdlar = ["dosya-uzunlugu.mjs", "sinir.mjs", ".nvmrc", "lefthook.yml", "gitleaks.env", "check_gates.py", "kapi_ts.py", "kapi_python.py", "mimari_denetim.py", "esikler.toml"];
   for (const yg of TS_YIGINLARI.concat("python-cli")) {
     const dosyalar = tumDosyalar(yol("yigin", yg));
     for (const d of dosyalar) {
@@ -192,6 +194,12 @@ test("7: yığınlarda ortak parçaların elle tutulan düz kopyası yok, jinja 
     assert.match(hepsi, /include\s+'ortak\/biome\.taban\.json\.jinja'/, `${yg}: biome tabanı ortak'tan değil`);
     assert.match(hepsi, /include\s+'ortak\/betikler\/dosya-uzunlugu\.mjs'/);
     assert.match(hepsi, /include\s+'ortak\/betikler\/sinir\.mjs'/);
+  }
+  // Kapı uyumu ve mimari denetim betikleri ile eşik dosyası her yığında ortak/'tan gelir.
+  for (const yg of YIGINLAR) {
+    const hepsi = tumDosyalar(yol("yigin", yg)).filter((d) => d.endsWith(".jinja")).map((d) => readFileSync(d, "utf8")).join("\n");
+    for (const ad of ["check_gates.py", "kapi_ts.py", "kapi_python.py", "mimari_denetim.py", "esikler.toml"])
+      assert.ok(hepsi.includes(`include 'ortak/${ad === "esikler.toml" ? "" : "betikler/"}${ad}'`), `${yg}: ${ad} ortak'tan include edilmiyor`);
   }
 });
 
@@ -242,7 +250,7 @@ test("8: README ilk etiketin (v0.1.0) Alp tarafından atılacağını söyler", 
 
 // --- Ölçüt 9: hizalama ------------------------------------------------------------------
 test("9: üç yığında betik/Make adları aynı", () => {
-  const adlar = ["kontrol", "lint", "lint:duzelt", "tip", "sinir", "olu-kod", "uzunluk", "test", "mutasyon"];
+  const adlar = ["kontrol", "kapi", "lint", "lint:duzelt", "tip", "sinir", "olu-kod", "uzunluk", "kopya", "test", "mutasyon"];
   for (const yg of TS_YIGINLARI) {
     const pj = sablonDosyasi("yigin", yg, "package.json");
     for (const ad of adlar) assert.match(pj, new RegExp(`"${ad}":`), `${yg}: npm betiği yok: ${ad}`);

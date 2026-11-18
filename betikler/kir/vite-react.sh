@@ -16,6 +16,9 @@ cok-parametre|npm run lint|useMaxParams
 uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı
 uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile
 sifir-modul|npm run sinir|taranan modül sayısı 0
+esik-500|npm run kapi|KAPI UYUMU KIRMIZI
+yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban
+mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\.md yer tutucu içeriyor
 kapsama-dusuk|npm run test|does not meet
 L
 }
@@ -84,6 +87,23 @@ uygula() {
     cok-parametre)
       printf 'export function cok(a: number, b: number, c: number, d: number, e: number): number {\n  return a + b + c + d + e;\n}\n' >"$kir" ;;
     uzun-dosya | uzun-dosya-biome) for i in $(seq 1 301); do echo "export const sabit$i = $i;"; done >"$kir" ;;
+    esik-500)
+      # Eşik biome.json overrides'ında 500'e gevşetilir: kapı uyumu (check_gates) kırmızı olmalı.
+      python3 - "$urun/biome.json" <<'PY'
+import json
+import sys
+
+yol = sys.argv[1]
+ayar = json.load(open(yol, encoding="utf-8"))
+kural = {"level": "error", "options": {"maxLines": 500}}
+ayar.setdefault("overrides", []).append(
+    {"includes": ["src/**/*.ts"], "linter": {"rules": {"style": {"noExcessiveLinesPerFile": kural}}}}
+)
+json.dump(ayar, open(yol, "w", encoding="utf-8"), indent=2)
+PY
+      ;;
+    yeni-bastirma) printf '// biome-ignore lint/style/noNonNullAssertion: kir senaryosu\nexport const kirBastirma = 1;\n' >"$kir" ;;
+    mimari-yer-tutucu) printf '\n{{ x }}\n' >>"$urun/docs/MIMARI.md" ;;
     sifir-modul)
       # yapılandırma yolu yanlış: hiçbir modül taranmaz, depcruise yine de "ihlal yok" der
       sed -i 's#includeOnly: "^src|#includeOnly: "^yok-boyle-bir-yol|#' "$urun/.dependency-cruiser.cjs"

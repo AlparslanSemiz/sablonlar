@@ -31,6 +31,8 @@ jobs:
           node-version-file: ortak/.nvmrc
       - name: Ortak betik testleri
         run: node --test 'ortak/betikler/*.test.mjs'
+      - name: Ortak Python betik testleri (stdlib unittest)
+        run: python3 -m unittest discover -s ortak/betikler -p 'test_*.py'
       - name: actionlint (sabit sürüm, sha256 doğrulamalı)
         env:
           ACTIONLINT_SURUM: "1.7.12"

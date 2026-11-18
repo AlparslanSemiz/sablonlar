@@ -110,7 +110,7 @@ def json_oku(yol: Path, ad: str, bulgu: list[str]) -> Json | None:
     if not isinstance(veri, dict):
         bulgu.append(f"{ad}: kok nesne degil")
         return None
-    return as_dict(veri)
+    return cast("Json", veri)
 
 
 def birlestir(taban: Json, ust: Json) -> Json:
@@ -120,8 +120,8 @@ def birlestir(taban: Json, ust: Json) -> Json:
         eski = as_dict(taban.get(anahtar))
         if anahtar == "overrides":
             sonuc[anahtar] = as_list(taban.get(anahtar)) + as_list(deger)
-        elif isinstance(deger, dict) and eski:
-            sonuc[anahtar] = birlestir(eski, as_dict(deger))
+        elif eski and isinstance(deger, dict):
+            sonuc[anahtar] = birlestir(eski, cast("Json", deger))
         elif isinstance(deger, str) and "level" in eski:
             sonuc[anahtar] = {**eski, "level": deger}
         else:

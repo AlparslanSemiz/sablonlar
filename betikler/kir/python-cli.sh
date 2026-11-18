@@ -4,7 +4,8 @@
 #   python-cli.sh uygula <ad> <urun>     -> bozmayı üründe uygular (geri alma uret-ve-dene.sh'ın işi)
 # Senaryolar: core'a yasak import (sinir), bilişsel karmaşıklık 16 (complexipy), 0 taranan dosya (sinir),
 # 5 parametre (ruff PLR0913), 51 satırlık fonksiyon ve 301 satırlık dosya (scripts/uzunluk.py),
-# 4 iç içe blok (ruff PLR1702), kopya blok (jscpd).
+# 4 iç içe blok (ruff PLR1702), kopya blok (jscpd), eşiğin 500 yapılması (pyproject; check_gates),
+# yeni noqa (check_gates tabanı), MIMARI.md'de {{ (mimari_denetim).
 set -euo pipefail
 
 # shellcheck disable=SC2016  # $PWD kapı komutu çalışırken genişlesin diye tek tırnak
@@ -18,6 +19,9 @@ liste() {
   echo 'uzun-dosya|make uzunluk|UZUNLUK KAPISI KIRMIZI: .*dosya 301 satir'
   echo 'ic-ice-blok|make lint|too-many-nested-blocks: Too many nested blocks'
   echo 'kopya-blok|make kopya|Found [1-9][0-9]* clones'
+  echo 'esik-500|make kapi|KAPI UYUMU KIRMIZI'
+  echo 'yeni-bastirma|make kapi|noqa bastirma sayisi [0-9]+ > taban'
+  echo 'mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\.md yer tutucu içeriyor'
   # Gerçek import-linter 0 dosyayı hiç raporlamaz; çıktısı "Analyzed 0 files" olan bir araç taklit edilir.
   echo "sifir-modul|$SAHTE_PATH|SINIR KAPISI KIRMIZI: taranan dosya sayisi 0"
 }
@@ -92,6 +96,17 @@ def toplam_ve_ortalama(degerler: list[int]) -> tuple[int, float]:
     return ekstra, ortalama
 PY
       done
+      ;;
+    esik-500)
+      # Eşik pyproject'te 500'e gevşetilir: kapı uyumu (check_gates) kırmızı olmalı.
+      sed -i 's/^max-args = .*/max-args = 500/' "$urun/pyproject.toml"
+      grep -q '^max-args = 500$' "$urun/pyproject.toml"
+      ;;
+    yeni-bastirma)
+      printf 'KIR_BASTIRMA = 1  # noqa: E501\n' >"$paket/kir_bastirma.py"
+      ;;
+    mimari-yer-tutucu)
+      printf '\n{{ x }}\n' >>"$urun/docs/MIMARI.md"
       ;;
     sifir-modul)
       mkdir -p "$urun/.kir-sahte"

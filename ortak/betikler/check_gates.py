@@ -57,6 +57,13 @@ KIRMIZI = "KAPI UYUMU KIRMIZI"
 YESIL = "KAPI UYUMU YESIL"
 
 
+def regex_baslar(parca: str, onceki: str) -> bool:
+    """'/' parcasi bir regex literalinin basi mi (bir onceki anlamli parcaya gore)."""
+    if parca != "/":
+        return False
+    return not onceki or onceki[-1] in REGEX_ONCESI or onceki in REGEX_ANAHTARLARI
+
+
 def ts_yorumlari(metin: str) -> list[str]:
     """JS/TS kaynaginin yalniz // ve /* */ yorumlarini verir (dizge, sablon, regex sayilmaz)."""
     yorumlar: list[str] = []
@@ -69,9 +76,7 @@ def ts_yorumlari(metin: str) -> list[str]:
         konum = eslesme.end()
         if parca.startswith(("//", "/*")):
             yorumlar.append(parca)
-        elif parca == "/" and (
-            not onceki or onceki[-1] in REGEX_ONCESI or onceki in REGEX_ANAHTARLARI
-        ):
+        elif regex_baslar(parca, onceki):
             regex = TS_REGEX.match(metin, eslesme.start())
             konum = regex.end() if regex else konum
             onceki = ")" if regex else onceki
@@ -108,7 +113,7 @@ def dosya_yorumlari(yol: Path) -> tuple[list[str], dict[str, re.Pattern[str]]] |
 
 def bastirma_say(repo: Path) -> tuple[dict[str, int], list[str]]:
     """(f) Bastirma yorumlarini tur bazinda sayar; ayristirilamayan dosya ihlaldir."""
-    sayac = dict.fromkeys(TURLER, 0)
+    sayac: dict[str, int] = dict.fromkeys(TURLER, 0)
     bulgu: list[str] = []
     for yol in sayim_dosyalari(repo):
         try:

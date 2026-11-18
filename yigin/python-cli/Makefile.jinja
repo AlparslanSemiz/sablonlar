@@ -1,8 +1,8 @@
 # Tek kapi: CI ve ajan ayni komutu calistirir. Kapi kirilirsa kod duzeltilir, esik gevsetilmez.
-# Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni: kontrol lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon (+ karmasiklik, kopya).
+# Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni: kontrol kapi lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon (+ karmasiklik, kopya).
 RUN := uv run
 .NOTPARALLEL:
-.PHONY: kurulum kontrol lint lint\:duzelt tip sinir olu-kod uzunluk karmasiklik kopya test mutasyon denetim gizli
+.PHONY: kurulum kontrol kapi lint lint\:duzelt tip sinir olu-kod uzunluk karmasiklik kopya test mutasyon denetim gizli
 
 kurulum:
 	uv sync --locked
@@ -10,10 +10,14 @@ kurulum:
 	lefthook install
 
 {% if seviye == 'urun' -%}
-kontrol: lint tip sinir olu-kod uzunluk karmasiklik kopya test
+kontrol: kapi lint tip sinir olu-kod uzunluk karmasiklik kopya test
 {%- else -%}
-kontrol: lint tip sinir uzunluk karmasiklik kopya test
+kontrol: kapi lint tip sinir uzunluk karmasiklik kopya test
 {%- endif %}
+
+# Kapi uyumu: yapilandirmalar esikler.toml'dan gevsetilmemis, bastirma sayisi tabani asmamis (scripts/check_gates.py)
+kapi:
+	$(RUN) python scripts/check_gates.py
 
 lint:
 	$(RUN) ruff format --check

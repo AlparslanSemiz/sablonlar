@@ -177,7 +177,7 @@ def kapsama_denetle(tool: Json, e: Esikler, seviye: str) -> list[str]:
     if seviye != "urun":
         return []
     opts = as_dict(as_dict(tool.get("pytest")).get("ini_options")).get("addopts", "")
-    metin = " ".join(opts) if isinstance(opts, list) else str(opts)
+    metin = " ".join(strings(opts)) or str(opts)
     degerler = [float(d) for d in re.findall(r"--cov-fail-under[= ](\d+(?:\.\d+)?)", metin)]
     rapor = as_dict(as_dict(tool.get("coverage")).get("report")).get("fail_under")
     if isinstance(rapor, int | float) and not isinstance(rapor, bool):

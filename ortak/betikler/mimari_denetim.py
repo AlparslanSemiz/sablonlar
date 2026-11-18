@@ -1,3 +1,4 @@
+# ruff: noqa: RUF001, RUF002, RUF003  # Turkce metin: noktasiz i harfi ruff icin belirsiz karakter
 """Mimari denetim: bir repodaki şablon uyumunu denetler, bulguları satır satır basar.
 
 Kullanım: python3 mimari_denetim.py [--repo <yol>]   (bulgu varsa çıkış 1)
@@ -22,14 +23,19 @@ KURALLAR: tuple[str, ...] = (
     "7. İşlem başına bir kullanım durumu: düz fonksiyon, test birimi odur.",
     "8. Bağlama (kompozisyon) tek yerde yapılır.",
     "9. Özellikler birbirini import etmez; ortak kod `shared/` altına çıkar.",
-    "10. İş mantığı DB, HTTP ve arayüz olmadan test edilir; kenarlar gerçek bağımlılıkla (DB mock'lanmaz).",
+    "10. İş mantığı DB, HTTP ve arayüz olmadan test edilir; "
+    "kenarlar gerçek bağımlılıkla (DB mock'lanmaz).",
     "11. Sınır kuralları CI'da derlemeyi kırar; kural gevşetilmez.",
 )
 
-YER_TUTUCULAR: tuple[str, ...] = ("{{", "‹", "TODO")
+# Jinja bu dosyayı include ile işler: düz çift süslü ayraç yazılamaz, bu yüzden parçalı.
+YER_TUTUCULAR: tuple[str, ...] = ("{" + "{", "‹", "TODO")
 SECENEK_BASLIGI = "## Değerlendirilen seçenekler"
+EN_AZ_SECENEK = 2
 CI_ONEK = "AlparslanSemiz/sablonlar/.github/workflows/"
-ETIKETLI_CAGRI = re.compile(r"^AlparslanSemiz/sablonlar/\.github/workflows/[\w.-]+\.ya?ml@v\d+\.\d+\.\d+$")
+ETIKETLI_CAGRI = re.compile(
+    r"^AlparslanSemiz/sablonlar/\.github/workflows/[\w.-]+\.ya?ml@v\d+\.\d+\.\d+$"
+)
 CAGRI_SATIRI = re.compile(r"^\s*(?:-\s*)?uses:\s*(\S+)")
 KURAL_SATIRI = re.compile(r"^(1[01]|[1-9])\. ")
 
@@ -73,9 +79,11 @@ def _adr_bulgulari(yol: Path, ad: str) -> list[str]:
     for bolum in ("## Bağlam", "## Karar"):
         if bolum not in (s.strip() for s in satirlar):
             bulgular.append(f"{ad}: '{bolum}' eksik")
-    if any(s.startswith("Kapı:") and "1Y" in s for s in satirlar):
-        if _bolum_madde_sayisi(satirlar, SECENEK_BASLIGI) < 2:
-            bulgular.append(f"{ad}: 1Y kararında '{SECENEK_BASLIGI}' altında en az 2 seçenek olmalı")
+    bir_y = any(s.startswith("Kapı:") and "1Y" in s for s in satirlar)
+    if bir_y and _bolum_madde_sayisi(satirlar, SECENEK_BASLIGI) < EN_AZ_SECENEK:
+        bulgular.append(
+            f"{ad}: 1Y kararında '{SECENEK_BASLIGI}' altında en az {EN_AZ_SECENEK} seçenek olmalı"
+        )
     return bulgular
 
 
@@ -128,7 +136,7 @@ def _cagri_hedefi(satir: str) -> str | None:
 
 
 def ci_bulgulari(repo: Path) -> list[str]:
-    """ci.yml ortak iş akışlarını vX.Y.Z etiketiyle çağırmalı; @main, @master ve etiketsiz çağrı yok."""
+    """ci.yml ortak iş akışlarını vX.Y.Z etiketiyle çağırmalı (@main ve etiketsiz çağrı yok)."""
     metin = _oku(repo / ".github" / "workflows" / "ci.yml")
     if metin is None:
         return [".github/workflows/ci.yml yok"]
