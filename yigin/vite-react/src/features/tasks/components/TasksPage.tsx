@@ -35,7 +35,9 @@ export function TasksPage({ deps, filter }: Props) {
     loadTasks(deps)
       .then((loaded) => {
         setTasks(loaded.tasks);
-        setNotice(loaded.quarantine);
+        // StrictMode efekti iki kez çalıştırır: ilk okuma veriyi karantinaya taşır, ikincisi
+        // quarantine=null döner. Uyarıyı null ile ezme; yalnız yenisi varsa değiştir.
+        setNotice((onceki) => loaded.quarantine ?? onceki);
       })
       .catch(() => setLoadFailed(true));
   }, [deps]);
