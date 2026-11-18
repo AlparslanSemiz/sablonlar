@@ -1,0 +1,56 @@
+# Tek kapi: CI ve ajan ayni komutu calistirir. Kapi kirilirsa kod duzeltilir, esik gevsetilmez.
+# Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni: kontrol lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon.
+RUN := uv run
+.NOTPARALLEL:
+.PHONY: kurulum kontrol lint lint\:duzelt tip sinir olu-kod uzunluk test mutasyon denetim gizli
+
+kurulum:
+	uv sync --locked
+	lefthook install
+
+{% if seviye == 'urun' -%}
+kontrol: lint tip sinir olu-kod uzunluk test
+{%- else -%}
+kontrol: lint tip sinir uzunluk test
+{%- endif %}
+
+lint:
+	$(RUN) ruff format --check
+	$(RUN) ruff check
+
+lint\:duzelt:
+	$(RUN) ruff format
+	$(RUN) ruff check --fix
+
+tip:
+	$(RUN) pyright
+
+# import-linter + taranan dosya sayisi (0 ise kirmizi): scripts/sinir.py
+sinir:
+	$(RUN) python scripts/sinir.py
+
+olu-kod:
+	$(RUN) vulture
+
+uzunluk:
+	$(RUN) pytest tests/test_kalite.py -o addopts=
+
+test:
+	$(RUN) pytest
+{%- if seviye == 'urun' %}
+	$(RUN) coverage report --include="src/{{ paket }}/features/*/core.py" --fail-under={{ esik_kapsama }}
+{%- endif %}
+
+mutasyon:
+	uv run --group mutation mutmut run
+{%- if seviye == 'urun' %}
+	uv run --group mutation python scripts/mutasyon_esik.py --esik {{ esik_mutasyon }}
+{%- else %}
+	uv run --group mutation mutmut results
+{%- endif %}
+
+denetim:
+	$(RUN) pip-audit
+
+gizli:
+	gitleaks git --redact -v

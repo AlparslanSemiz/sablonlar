@@ -1,0 +1,42 @@
+"""Istege bagli JSON log bicimi. Kisisel veri yazilmaz.
+
+JSON satiri yalniz sabit alanlari tasir: zaman, duzey, logger adi, mesaj ve (varsa) istisna turu.
+`extra` alanlari, istisna mesaji ve izleme (traceback) yazilmaz; bunlar kisisel veri tasiyabilir.
+"""
+
+import json
+import logging
+from datetime import UTC, datetime
+from typing import Literal, TextIO
+
+LogFormat = Literal["text", "json"]
+TEXT_FORMAT = "%(asctime)s %(levelname)s %(name)s: %(message)s"
+
+
+class JsonFormatter(logging.Formatter):
+    """Her kaydi tek satirlik JSON'a cevirir."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        payload = {
+            "time": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds"),
+            "level": record.levelname,
+            "logger": record.name,
+            "message": record.getMessage(),
+        }
+        if record.exc_info is not None and record.exc_info[0] is not None:
+            payload["exception"] = record.exc_info[0].__name__
+        return json.dumps(payload, ensure_ascii=False)
+
+
+def build_handler(log_format: LogFormat, stream: TextIO) -> logging.Handler:
+    """Secilen bicime gore bir akis isleyicisi kurar."""
+    handler = logging.StreamHandler(stream)
+    handler.setFormatter(
+        JsonFormatter() if log_format == "json" else logging.Formatter(TEXT_FORMAT)
+    )
+    return handler
+
+
+def configure_logging(level: str, log_format: LogFormat, stream: TextIO) -> None:
+    """Kok logger'i kurar; onceki isleyicilerin yerine gecer."""
+    logging.basicConfig(level=level, handlers=[build_handler(log_format, stream)], force=True)
