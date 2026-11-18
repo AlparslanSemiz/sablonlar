@@ -148,17 +148,29 @@ test("7: kural metni 11 kuralı ve eşikleri yazar", () => {
     assert.ok(m.includes(sayi) || m.includes(degisken), `eşik ${sayi} yok`);
 });
 
-test("7: biome tabanı üç kuralı hata düzeyinde ve 50/4/15 eşikleriyle taşır", () => {
-  const taban = JSON.parse(oku("ortak", "biome.taban.json"));
-  const kurallar = taban.linter.rules.complexity;
+test("7: biome tabanı beş kuralı hata düzeyinde ve esikler.toml eşikleriyle taşır", () => {
+  // Şablon, esikler.toml değerleriyle doldurulur (üretimin yaptığı işin aynısı).
+  const esik = new Map(oku("ortak", "esikler.toml").split("\n").map((s) => /^([a-z_]+) = (\d+)$/.exec(s.trim())).filter(Boolean).map((e) => [e[1], e[2]]));
+  const ad = { esik_karmasiklik: "bilissel_karmasiklik", esik_fonksiyon: "fonksiyon_satir", esik_parametre: "parametre", esik_ic_ice: "ic_ice_blok", esik_dosya: "dosya_satir" };
+  const metin = oku("ortak", "biome.taban.json.jinja").replace(/\{\{\s*(\w+)\s*\}\}/g, (_, d) => esik.get(ad[d]));
+  const taban = JSON.parse(metin);
   const duzey = (k) => (typeof k === "string" ? k : k.level);
   const secenek = (k) => (typeof k === "string" ? {} : (k.options ?? {}));
-  assert.equal(duzey(kurallar.noExcessiveLinesPerFunction), "error");
-  assert.equal(duzey(kurallar.useMaxParams), "error");
-  assert.equal(duzey(kurallar.noExcessiveCognitiveComplexity), "error");
-  assert.equal(Object.values(secenek(kurallar.noExcessiveLinesPerFunction)).find((v) => typeof v === "number"), 50);
-  assert.equal(secenek(kurallar.useMaxParams).max, 4);
-  assert.equal(Object.values(secenek(kurallar.noExcessiveCognitiveComplexity)).find((v) => typeof v === "number"), 15);
+  const r = taban.linter.rules;
+  assert.equal(duzey(r.complexity.noExcessiveLinesPerFunction), "error");
+  assert.equal(duzey(r.complexity.useMaxParams), "error");
+  assert.equal(duzey(r.complexity.noExcessiveCognitiveComplexity), "error");
+  assert.equal(duzey(r.style.noExcessiveLinesPerFile), "error");
+  assert.equal(duzey(r.nursery.noExcessiveNestedBlocks), "error");
+  assert.equal(secenek(r.complexity.noExcessiveLinesPerFunction).maxLines, 50);
+  assert.equal(secenek(r.complexity.useMaxParams).max, 4);
+  assert.equal(secenek(r.complexity.noExcessiveCognitiveComplexity).maxAllowedComplexity, 15);
+  assert.equal(secenek(r.style.noExcessiveLinesPerFile).maxLines, 300);
+  assert.equal(secenek(r.nursery.noExcessiveNestedBlocks).max, 3);
+  const testOverride = taban.overrides.find((o) => o.includes.includes("**/*.test.ts"));
+  assert.equal(testOverride.linter.rules.complexity.noExcessiveLinesPerFunction, "off");
+  assert.equal(testOverride.linter.rules.style.noExcessiveLinesPerFile, "off");
+  assert.equal(testOverride.linter.rules.complexity.useMaxParams, undefined, "test override yalnız uzunluk kurallarını kapatır");
 });
 
 test("7: yığınlarda ortak parçaların elle tutulan düz kopyası yok, jinja ortak/'tan include eder", () => {
@@ -177,7 +189,7 @@ test("7: yığınlarda ortak parçaların elle tutulan düz kopyası yok, jinja 
     const dosyalar = tumDosyalar(yol("yigin", yg)).filter((d) => d.endsWith(".jinja"));
     const hepsi = dosyalar.map((d) => readFileSync(d, "utf8")).join("\n");
     assert.match(hepsi, /include\s+'ortak\/\.nvmrc'/, `${yg}: .nvmrc ortak'tan değil`);
-    assert.match(hepsi, /include\s+'ortak\/biome\.taban/, `${yg}: biome tabanı ortak'tan değil`);
+    assert.match(hepsi, /include\s+'ortak\/biome\.taban\.json\.jinja'/, `${yg}: biome tabanı ortak'tan değil`);
     assert.match(hepsi, /include\s+'ortak\/betikler\/dosya-uzunlugu\.mjs'/);
     assert.match(hepsi, /include\s+'ortak\/betikler\/sinir\.mjs'/);
   }

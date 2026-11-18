@@ -1,0 +1,29 @@
+{#- Kopya kod yapılandırması (jscpd 5.4.3, deterministik mod: --semantic ve --similarity yok).
+    Eşikler ortak/esikler.toml'dan gelir (copier.yml esik_kopya_*); yığına göre yol ve format. -#}
+{
+  "mode": "strict",
+  "minTokens": {{ esik_kopya_min_token }},
+  "minLines": {{ esik_kopya_min_satir }},
+  "threshold": {{ esik_kopya_yuzde }},
+{%- if yigin == 'python-cli' %}
+  "format": ["python"],
+  "path": ["src", "scripts"],
+{%- else %}
+  "format": ["typescript", "tsx"],
+  "path": ["src"],
+{%- endif %}
+  "ignore": [
+    "**/node_modules/**",
+    "**/.venv/**",
+    "**/dist/**",
+    "**/coverage/**",
+    "**/reports/**",
+    "**/*.test.*",
+    "**/*.spec.*",
+    "**/tests/**",
+    "**/test/**",
+    "**/e2e/**"
+  ],
+  "gitignore": true,
+  "reporters": ["console"]
+}

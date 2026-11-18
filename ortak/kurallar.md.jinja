@@ -18,9 +18,10 @@
 |---|---|
 | Dosya uzunluğu | ≤ {{ esik_dosya }} satır (test hariç) |
 | Fonksiyon uzunluğu | ≤ {{ esik_fonksiyon }} satır |
-| Bilişsel karmaşıklık | ≤ {{ esik_karmasiklik }} (Python'da ruff C901 ≤ 10) |
+| Bilişsel karmaşıklık | ≤ {{ esik_karmasiklik }} (TS: biome, Python: complexipy) |
 | Parametre sayısı | ≤ {{ esik_parametre }} |
-| İç içe girinti | ≤ 3 (erken dönüş) |
+| İç içe blok | ≤ {{ esik_ic_ice }} (erken dönüş; TS: biome nursery, Python: ruff PLR1702) |
+| Kopya kod | jscpd, kopya blok yüzdesi ≤ %{{ esik_kopya_yuzde }} (en az {{ esik_kopya_min_satir }} satır ve {{ esik_kopya_min_token }} token) |
 | Tip kaçışı | `any`/`Any`, `@ts-ignore`/`# type: ignore` yok |
 | Döngüsel bağımlılık | 0 |
 | Sınır denetimi | taranan modül sayısı 0 ise kapı kırılır (sessiz yeşil yok) |
@@ -35,7 +36,7 @@
 
 ## Kapıyı asla gevşetme
 
-Kapı kırılırsa kod düzeltilir. Eşik, biome/ruff/depcruise/import-linter/knip/vulture/tsconfig kuralı ve
+Kapı kırılırsa kod düzeltilir. Eşik, biome/ruff/complexipy/jscpd/depcruise/import-linter/knip/vulture/tsconfig kuralı ve
 kapsama eşiği değiştirilmez; `biome-ignore`, `@ts-ignore`, `noqa`, `type: ignore` ya da sınır muafiyeti
 eklenmez. Eşik gerçekten yanlışsa ADR yazılır ve şablonun sahibine sorulur; tek üründe sessizce
 gevşetmek yasaktır.
