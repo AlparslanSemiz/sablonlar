@@ -25,6 +25,34 @@ Temiz mimari sınırları, kod kalitesi kapıları ve CI ilk commit'ten hazırd�
 
 Sözleşme: çalışırken `/openapi.json`. Hata biçimi: RFC 9457 (`application/problem+json`).
 
+## Güvenlik kenarı
+
+`src/index.ts` ara katmanları şu sırayla bağlar: istek kimliği + env doğrulaması → güvenlik başlıkları ve CORS → hız sınırı.
+Ayrıntı ve gerekçe: `docs/adr/0005-guvenlik-kenari-ve-uuidv7.md`.
+
+- **CORS:** yalnız `ALLOWED_ORIGIN` (tek köken, ör. `https://urun.example.com`). Boşsa hiçbir köken izin almaz.
+- **Hız sınırı:** `RATE_LIMITER` bağlaması (`wrangler.jsonc` `ratelimits`). Yerelde bağlama yoksa istek geçer ve uyarı loglanır;
+  `staging`/`production`'da bağlama yoksa 503 döner. Aşılınca 429 `application/problem+json` + `Retry-After`.
+- **Yetki:** `src/shared/authorize.ts` tek merkezi fonksiyon; varsayılan olarak reddeder. Route'lara satır içi rol kontrolü yazma.
+- **Kimlik:** kayıt kimlikleri UUIDv7 (`src/shared/ids.ts`).
+
+## Ortamlar
+
+`wrangler.jsonc` üst düzeyi yerel/test içindir; `vars`, `d1_databases` ve `ratelimits` ortamlara kalıtılmaz, bu yüzden
+`env.staging` ve `env.production` bloklarında ayrı ayrı yazılıdır. Yerelde `cp .dev.vars.example .dev.vars`
+(`ENVIRONMENT=development`). Deploy her zaman `npx wrangler deploy --env staging|production`.
+Gözlem (`observability`) açık: Cloudflare panelinde Workers Logs.
+
+## Veri yeri ve yedek (D1)
+
+- **AB konumu:** veritabanı yalnız oluşturulurken jurisdiction ile AB'ye sabitlenir, sonradan değişmez:
+  `npx wrangler d1 create <ad> --jurisdiction eu`. Her ortam (staging, production) için ayrı veritabanı aç.
+- **Yedek:** D1 Time Travel son 30 güne kadar belirli ana geri dönmeyi sağlar
+  (`npx wrangler d1 time-travel info <ad>`, `... restore <ad> --timestamp=<an>`). Bu yedek Cloudflare hesabına bağlıdır;
+  buna ek olarak haftalık dışa aktarım al ve hesap dışında sakla:
+  `npx wrangler d1 export <ad> --remote --output=yedek-$(date +%F).sql` (zamanlı iş olarak kur).
+  Canlıya çıkmadan önce bir yedeği boş bir veritabanına geri yükleyip dene.
+
 ## Belgeler
 
 `AGENTS.md` (kurallar ve eşikler), `docs/MIMARI.md`, `docs/adr/`, `GLOSSARY.md`, `RISKS.md`.

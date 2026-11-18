@@ -8,9 +8,9 @@ export default defineConfig({
   test: {
     coverage: {
       provider: "istanbul",
-      include: ["src/features/*/core.ts"],
+      include: ["src/features/*/core.ts", "src/shared/authorize.ts", "src/shared/ids.ts"],
       reporter: ["text", "json-summary"],
-      // Çekirdekte satır kapsaması eşiği; düşürmek yasak (docs/MIMARI.md, kod-kalitesi).
+      // Çekirdek ve saf paylaşılan kodda kapsama eşiği; düşürmek yasak (docs/MIMARI.md, kod-kalitesi).
       thresholds: { lines: 80, statements: 80, branches: 80, functions: 80 },
     },
     projects: [

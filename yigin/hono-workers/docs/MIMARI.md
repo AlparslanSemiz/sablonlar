@@ -35,17 +35,17 @@ Tarih: {{TARIH}} · Tür: Web uygulaması / API (şablon) · Kademe: 1 (prototip
 
 ## Adım 1: Tek yönlü kapılar (şablon varsayılanları)
 
-| #   | Karar [1Y]                     | Varsayılan                                    | Seçim                               | Gerekçe                                                | ADR  |
-| --- | ------------------------------ | --------------------------------------------- | ----------------------------------- | ------------------------------------------------------ | ---- |
-| 1   | Amaç ve platform               | Profilden                                     | {{...}}                             |                                                        |      |
-| 2   | Veri sınıflandırması, gizlilik | Kişisel veri en aza, AB'de                    | {{...}}                             | Logda kişisel veri yok (şablon)                        |      |
-| 3   | Yığın ve barındırma            | TS + Hono + Cloudflare Workers                | Aynı                                | Referans yığın                                         |      |
-| 4   | Ana veri deposu                | SQLite/D1                                     | D1, düz SQL                         | ORM'siz, göç dosyası tek kaynak                        | 0001 |
-| 5   | Kimlik ve yetki                | Hazır kütüphane, tek merkezi yetki fonksiyonu | {{...}}                             | Şablonda kimlik yok                                    |      |
-| 6   | Veri modeli, kimlik biçimi     | UUID, UTC                                     | UUID (`crypto.randomUUID`), ISO UTC |                                                        |      |
-| 7   | API sözleşmesi                 | REST + OpenAPI, /v1, RFC 9457                 | Aynı                                | Sözleşme önce                                          | 0002 |
-| 8   | Kod ve varlık lisansı          | K27                                           | MIT (kod)                           |                                                        |      |
-| 9   | Yedek, RPO/RTO                 | Günlük dışa aktarım, RPO 24 sa                | {{...}}                             | Ürün canlıya çıkmadan kurulur ve bir kez geri yüklenir |      |
+| #   | Karar [1Y]                     | Varsayılan                                    | Seçim                                  | Gerekçe                                                | ADR  |
+| --- | ------------------------------ | --------------------------------------------- | -------------------------------------- | ------------------------------------------------------ | ---- |
+| 1   | Amaç ve platform               | Profilden                                     | {{...}}                                |                                                        |      |
+| 2   | Veri sınıflandırması, gizlilik | Kişisel veri en aza, AB'de                    | {{...}}                                | Logda kişisel veri yok (şablon)                        |      |
+| 3   | Yığın ve barındırma            | TS + Hono + Cloudflare Workers                | Aynı                                   | Referans yığın                                         |      |
+| 4   | Ana veri deposu                | SQLite/D1                                     | D1, düz SQL                            | ORM'siz, göç dosyası tek kaynak                        | 0001 |
+| 5   | Kimlik ve yetki                | Hazır kütüphane, tek merkezi yetki fonksiyonu | `authorize()` iskeleti, varsayılan red | Şablonda kimlik doğrulama yok                          | 0005 |
+| 6   | Veri modeli, kimlik biçimi     | UUID, UTC                                     | UUIDv7 (`src/shared/ids.ts`), ISO UTC  |                                                        | 0005 |
+| 7   | API sözleşmesi                 | REST + OpenAPI, /v1, RFC 9457                 | Aynı                                   | Sözleşme önce                                          | 0002 |
+| 8   | Kod ve varlık lisansı          | K27                                           | MIT (kod)                              |                                                        |      |
+| 9   | Yedek, RPO/RTO                 | Günlük dışa aktarım, RPO 24 sa                | {{...}}                                | Ürün canlıya çıkmadan kurulur ve bir kez geri yüklenir |      |
 
 ## Adım 2: Katman tablosu (şablonun seçimi)
 
@@ -63,31 +63,31 @@ Tarih: {{TARIH}} · Tür: Web uygulaması / API (şablon) · Kademe: 1 (prototip
 
 ## Adım 3: Modüller ve temiz mimari
 
-| Modül              | Sorumluluk (tek cümle)                                                  | Sahip olduğu veri | Bağımlı olduğu modüller |
-| ------------------ | ----------------------------------------------------------------------- | ----------------- | ----------------------- |
-| `links` (örnek)    | Kısa bağlantıları oluşturur ve listeler.                                | `links` tablosu   | `shared`                |
-| `shared`           | Saf yardımcılar: Result, AppError/Problem tipi, kimlik/kod üretimi.     | Yok               | Yok                     |
-| `platform`         | Hono ara katmanları: istek kimliği, JSON log, RFC 9457 hata yakalayıcı. | Yok               | `shared`, `env`         |
-| {{ürün modülleri}} | {{...}}                                                                 | {{...}}           | {{...}}                 |
+| Modül              | Sorumluluk (tek cümle)                                                                                        | Sahip olduğu veri | Bağımlı olduğu modüller |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------- | ----------------------- |
+| `links` (örnek)    | Kısa bağlantıları oluşturur ve listeler.                                                                      | `links` tablosu   | `shared`                |
+| `shared`           | Saf yardımcılar: Result, AppError/Problem tipi, UUIDv7/kod üretimi, `authorize()`.                            | Yok               | Yok                     |
+| `platform`         | Hono ara katmanları: istek kimliği, JSON log, güvenlik başlıkları/CORS, hız sınırı, RFC 9457 hata yakalayıcı. | Yok               | `shared`, `env`         |
+| {{ürün modülleri}} | {{...}}                                                                                                       | {{...}}           | {{...}}                 |
 
 Sınır denetimi aracı: dependency-cruiser (`.dependency-cruiser.cjs`): core/use-cases ↛ hono, D1, platform, route; özellikler birbirini import etmez; döngü yok. CI'da çalışır.
 
 ## Adım 4: Kalan alanlar
 
-| Alan                              | Durum             | Karar / gerekçe                                                                                   |
-| --------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------- |
-| Güvenlik ve tehdit modeli         | Ürün doldurur     | Şablonda: girdi kenarda zod, sır yok, gitleaks, http(s) dışı adres reddi                          |
-| Yapay zekâ / LLM                  | Uygulanamaz       | Şablonda LLM yok; eklenirse eval ve bütçe tavanı ADR'si                                           |
-| Kalite hedefleri, SLO, performans | Ürün doldurur     | Adım 6                                                                                            |
-| Erişilebilirlik ve çok dillilik   | Uygulanamaz       | Şablon yalnız API; hata `title` metinleri Türkçe, istemci kendi dilini seçer                      |
-| Test stratejisi                   | Karar             | Çekirdekte birim + sahte store; kenarda gerçek D1; core kapsama ≥ %80, haftalık mutasyon ≥ %60    |
-| CI/CD, ortamlar                   | Karar / ertelendi | CI aynı `kontrol` komutu; deploy kapalı (2026-11-18, ilk üründe açılır)                           |
-| Tedarik zinciri                   | Karar             | Kilit dosyası, Dependabot haftalık gruplu, actions tam SHA ile sabit, install-script izin listesi |
-| Sırlar ve yapılandırma            | Karar             | `env.ts` zod doğrulaması, yalnız `.dev.vars.example`/`.env.example`, gerçek sır `wrangler secret` |
-| Gözlem ve işletim                 | Karar / ertelendi | İstek kimlikli JSON log (kişisel veri yok); hata takibi ve ayakta kalma kontrolü canlıdan önce    |
-| Maliyet ve kota                   | Ürün doldurur     | Varsayılan 0 € (Workers/D1 ücretsiz katman)                                                       |
-| Pipeline türü                     | Uygulanamaz       | Veri/video hattı değil                                                                            |
-| Riskler ve sözlük                 | Karar             | `RISKS.md`, `GLOSSARY.md`                                                                         |
+| Alan                              | Durum             | Karar / gerekçe                                                                                                                      |
+| --------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Güvenlik ve tehdit modeli         | Ürün doldurur     | Şablonda: girdi kenarda zod, sır yok, gitleaks, http(s) dışı adres reddi, güvenlik başlıkları, tek köken CORS, hız sınırı (ADR 0005) |
+| Yapay zekâ / LLM                  | Uygulanamaz       | Şablonda LLM yok; eklenirse eval ve bütçe tavanı ADR'si                                                                              |
+| Kalite hedefleri, SLO, performans | Ürün doldurur     | Adım 6                                                                                                                               |
+| Erişilebilirlik ve çok dillilik   | Uygulanamaz       | Şablon yalnız API; hata `title` metinleri Türkçe, istemci kendi dilini seçer                                                         |
+| Test stratejisi                   | Karar             | Çekirdekte birim + sahte store; kenarda gerçek D1; core kapsama ≥ %80, haftalık mutasyon ≥ %60                                       |
+| CI/CD, ortamlar                   | Karar / ertelendi | CI aynı `kontrol` komutu; deploy kapalı (2026-11-18, ilk üründe açılır)                                                              |
+| Tedarik zinciri                   | Karar             | Kilit dosyası, Dependabot haftalık gruplu, actions tam SHA ile sabit, install-script izin listesi                                    |
+| Sırlar ve yapılandırma            | Karar             | `env.ts` zod doğrulaması, yalnız `.dev.vars.example`/`.env.example`, gerçek sır `wrangler secret`                                    |
+| Gözlem ve işletim                 | Karar / ertelendi | İstek kimlikli JSON log, Workers observability açık (kişisel veri yok); hata takibi ve ayakta kalma kontrolü canlıdan önce           |
+| Maliyet ve kota                   | Ürün doldurur     | Varsayılan 0 € (Workers/D1 ücretsiz katman)                                                                                          |
+| Pipeline türü                     | Uygulanamaz       | Veri/video hattı değil                                                                                                               |
+| Riskler ve sözlük                 | Karar             | `RISKS.md`, `GLOSSARY.md`                                                                                                            |
 
 ## Adım 5: Kesişen konular
 
@@ -104,7 +104,7 @@ Sınır denetimi aracı: dependency-cruiser (`.dependency-cruiser.cjs`): core/us
 - [x] LICENSE, AGENTS.md, `docs/adr/`
 - [ ] Yedek ve bir kez geri yükleme denemesi (ürün)
 
-**İlk kullanıcıdan önce (ürün):** hata takibi, hız sınırı, HTTPS/CORS yalnız kendi alan adı, kritik akış testleri, kişisel veri varsa gizlilik/silme akışı, bütçe uyarısı, public olmadan geçmiş taraması.
+**İlk kullanıcıdan önce (ürün):** hata takibi, hız sınırı ve CORS şablonda hazır (ADR 0005; `ALLOWED_ORIGIN` ve `namespace_id` ürüne göre ayarla), kritik akış testleri, kişisel veri varsa gizlilik/silme akışı, bütçe uyarısı, public olmadan geçmiş taraması.
 
 ## Adım 6: Kalite senaryoları (ürün doldurur)
 
