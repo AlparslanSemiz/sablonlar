@@ -38,6 +38,8 @@ const DEGISKENLER = {
   esik_ic_ice: "ic_ice_blok",
   esik_kapsama: "kapsama",
   esik_mutasyon: "mutasyon",
+  esik_mutasyon_dusuk: "mutasyon_dusuk",
+  esik_mutasyon_yuksek: "mutasyon_yuksek",
   esik_dal: "dal_sayisi",
   esik_kopya_min_token: "kopya_min_token",
   esik_kopya_min_satir: "kopya_min_satir",
@@ -57,6 +59,29 @@ test("esikler.toml: biçim geçerli, anahtarlar benzersiz, beklenen değerler", 
   for (const [k, v] of Object.entries(beklenen)) assert.equal(ESIKLER.get(k), v, `${k}`);
   for (const k of ["dal_sayisi", "kopya_min_token", "kopya_min_satir", "kopya_yuzde"])
     assert.ok(ESIKLER.has(k), `anahtar yok: ${k}`);
+  assert.equal(ESIKLER.get("mutasyon_dusuk"), 60);
+  assert.equal(ESIKLER.get("mutasyon_yuksek"), 80);
+});
+
+test("esikler.toml: mutasyon_yuksek >= mutasyon_dusuk >= mutasyon (stryker high/low/break)", () => {
+  const [y, d, m] = ["mutasyon_yuksek", "mutasyon_dusuk", "mutasyon"].map((k) => ESIKLER.get(k));
+  assert.ok(y >= d && d >= m, `sıra bozuk: yuksek=${y} dusuk=${d} mutasyon=${m}`);
+});
+
+test("esikler.toml anahtarları ile copier.yml esik_* değişkenleri birebir eşleşir", () => {
+  const y = oku("copier.yml");
+  const copierDegiskenleri = [...y.matchAll(/^(esik_[a-z0-9_]+):/gm)].map((e) => e[1]).sort();
+  assert.deepEqual(copierDegiskenleri, Object.keys(DEGISKENLER).sort());
+  assert.deepEqual([...ESIKLER.keys()].sort(), Object.values(DEGISKENLER).sort());
+});
+
+test("stryker.config.json.jinja: high, low ve break esikler.toml değişkenlerinden gelir", () => {
+  for (const yg of ["hono-workers", "vite-react"]) {
+    const s = oku("yigin", yg, "stryker.config.json.jinja");
+    assert.match(s, /"high":\s*\{\{ esik_mutasyon_yuksek \}\}/, `${yg}: high`);
+    assert.match(s, /"low":\s*\{\{ esik_mutasyon_dusuk \}\}/, `${yg}: low`);
+    assert.match(s, /"break":\s*\{\{ esik_mutasyon \}\}/, `${yg}: break`);
+  }
 });
 
 test("esikler.toml: ayrıştırıcı biçim dışı satırı ve yinelenen anahtarı reddeder", () => {

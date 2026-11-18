@@ -108,6 +108,14 @@ esik_mutasyon:
   type: int
   when: false
   default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('mutasyon') }}"
+esik_mutasyon_dusuk:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('mutasyon_dusuk') }}"
+esik_mutasyon_yuksek:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('mutasyon_yuksek') }}"
 esik_dal:
   type: int
   when: false

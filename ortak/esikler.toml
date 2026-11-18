@@ -29,6 +29,10 @@ ic_ice_blok = 3
 kapsama = 80
 # Core mutasyon puanı, yüzde (yalnız urun seviyesi, haftalık CI).
 mutasyon = 60
+# Stryker raporlama rengi (kapı değil): bu puanın altı kırmızı/sarı. mutasyon_yuksek >= mutasyon_dusuk >= mutasyon.
+mutasyon_dusuk = 60
+# Stryker raporlama rengi (kapı değil): bu puanın üstü yeşil.
+mutasyon_yuksek = 80
 # Fonksiyon başına en çok dal (ruff PLR0912).
 dal_sayisi = 12
 # jscpd: kopya sayılan en az token.

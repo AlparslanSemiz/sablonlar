@@ -3,6 +3,6 @@
   "testRunner": "vitest",
   "mutate": ["src/features/*/core.ts", "src/features/*/yedek.ts"],
   "reporters": ["clear-text", "html"],
-  "thresholds": { "high": 80, "low": 60, "break": 60 },
+  "thresholds": { "high": {{ esik_mutasyon_yuksek }}, "low": {{ esik_mutasyon_dusuk }}, "break": {{ esik_mutasyon }} },
   "coverageAnalysis": "perTest"
 }

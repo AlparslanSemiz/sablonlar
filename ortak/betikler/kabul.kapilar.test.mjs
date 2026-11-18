@@ -73,9 +73,7 @@ test("kabul 1: copier.yml, pyproject, jscpd, stryker ve uzunluk argümanında el
   assert.ok(!/--(fonksiyon|dosya)\s+\d/.test(sablon("yigin", "python-cli", "Makefile")), "python uzunluk argümanı düz sayı");
 });
 
-// Bilinen boşluk: stryker.config.json düz dosya ve "break": 60 elle yazılı; esik_mutasyon'dan üretilmesi için
-// dosyanın .jinja olması gerekir (plan dışı dosya). todo: kırmızı sayılmaz ama raporda görünür.
-test("kabul 1: stryker break eşiği esikler.toml'dan üretilir (düz sayı yok)", { todo: "stryker.config.json .jinja olmalı (plan dışı)" }, () => {
+test("kabul 1: stryker break eşiği esikler.toml'dan üretilir (düz sayı yok)", () => {
   for (const yg of TS_YIGINLARI) assert.ok(!/"break":\s*\d/.test(sablon("yigin", yg, "stryker.config.json")), `${yg}: stryker break düz sayı`);
 });
 
