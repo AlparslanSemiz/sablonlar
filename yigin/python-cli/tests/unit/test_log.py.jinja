@@ -1,0 +1,97 @@
+"""JSON log testleri: sabit alanlar, kisisel veri yok, bicim secimi."""
+
+import io
+import json
+import logging
+import sys
+
+import pytest
+
+from {{ paket }}.shared.config import Settings
+from {{ paket }}.shared.log import (
+    JsonFormatter,
+    build_handler,
+    configure_logging,
+)
+
+
+def make_record(message: str = "merhaba", *args: object) -> logging.LogRecord:
+    return logging.LogRecord("app.test", logging.WARNING, __file__, 1, message, args or None, None)
+
+
+def test_json_formatter_emits_fixed_fields_on_one_line() -> None:
+    line = JsonFormatter().format(make_record("deger %s", 42))
+    data = json.loads(line)
+    assert "\n" not in line
+    assert set(data) == {"time", "level", "logger", "message"}
+    assert data["level"] == "WARNING"
+    assert data["logger"] == "app.test"
+    assert data["message"] == "deger 42"
+    assert data["time"].endswith("+00:00")
+
+
+def test_json_formatter_keeps_non_ascii_text() -> None:
+    data = json.loads(JsonFormatter().format(make_record("\u00e7al\u0131\u015ft\u0131")))
+    assert data["message"] == "\u00e7al\u0131\u015ft\u0131"
+
+
+def test_json_formatter_never_writes_extra_fields() -> None:
+    record = make_record()
+    vars(record)["email"] = "kisi@example.invalid"
+    assert "example.invalid" not in JsonFormatter().format(record)
+
+
+def test_json_formatter_writes_exception_type_only() -> None:
+    try:
+        raise ValueError("gizli ayrinti kisi@example.invalid")
+    except ValueError:
+        record = logging.LogRecord(
+            "app.test", logging.ERROR, __file__, 1, "hata", None, sys.exc_info()
+        )
+    data = json.loads(JsonFormatter().format(record))
+    assert data["exception"] == "ValueError"
+    assert "gizli" not in json.dumps(data)
+    assert "Traceback" not in json.dumps(data)
+
+
+def test_build_handler_text_format_is_not_json() -> None:
+    stream = io.StringIO()
+    handler = build_handler("text", stream)
+    handler.handle(make_record("duz"))
+    assert stream.getvalue().endswith("WARNING app.test: duz\n")
+    assert not stream.getvalue().startswith("{")
+
+
+def test_build_handler_json_format_writes_json_lines() -> None:
+    stream = io.StringIO()
+    build_handler("json", stream).handle(make_record("j"))
+    assert json.loads(stream.getvalue())["message"] == "j"
+
+
+def test_configure_logging_replaces_handlers_and_sets_level() -> None:
+    root = logging.getLogger()
+    saved_handlers, saved_level = root.handlers[:], root.level
+    stream = io.StringIO()
+    try:
+        configure_logging("DEBUG", "json", stream)
+        assert len(root.handlers) == 1
+        logging.getLogger("app.x").debug("iz")
+        assert json.loads(stream.getvalue())["level"] == "DEBUG"
+    finally:
+        root.handlers[:] = saved_handlers
+        root.setLevel(saved_level)
+
+
+def test_settings_log_format_defaults_to_text_and_reads_env(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("APP_LOG_FORMAT", raising=False)
+    assert Settings().log_format == "text"
+    monkeypatch.setenv("APP_LOG_FORMAT", "json")
+    assert Settings().log_format == "json"
+
+
+def test_settings_rejects_unknown_log_format(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("APP_LOG_FORMAT", "xml")
+    with pytest.raises(ValueError, match="log_format"):
+        Settings()

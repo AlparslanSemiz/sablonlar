@@ -5,11 +5,16 @@ import { createLogger } from "./logger";
 
 const GECERLI_ISTEK_KIMLIGI = /^[A-Za-z0-9_-]{8,64}$/;
 
-let onbellek: Env | undefined;
-// İzolat başına bir kez doğrulanır; hatalıysa her istek 500 problem+json alır.
+// Ham env nesnesi başına bir kez doğrulanır (Workers'ta nesne izolat boyunca aynıdır; testte her
+// çağrı kendi nesnesini verir, önbellek sızmaz). Hatalıysa her istek 500 problem+json alır.
+const onbellek = new WeakMap<object, Env>();
 function envAl(raw: Record<string, unknown>): Env {
-  onbellek ??= parseEnv(raw);
-  return onbellek;
+  let env = onbellek.get(raw);
+  if (!env) {
+    env = parseEnv(raw);
+    onbellek.set(raw, env);
+  }
+  return env;
 }
 
 export const requestContext: MiddlewareHandler<AppEnv> = async (c, next) => {

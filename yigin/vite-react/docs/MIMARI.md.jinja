@@ -1,0 +1,120 @@
+# Mimari Karar Belgesi: < ad >
+
+Tür: masaüstü/çevrimdışı web uygulaması · Seviye: < seviye > (`docs/adr/0001-seviye-ve-kapilar.md`) · Kademe: 1 (tek geliştirici)
+
+> Üretimden sonra önce "Adım 0" doldurulur; `<...>` yer tutucuları gerçek değerlerle değişir. Kurallar: `temiz-mimari.md`, `kod-kalitesi.md`.
+
+## İlkeler
+
+- Varsayılanla başla, kanıtla sap; her sapma ADR ister (`docs/adr/`).
+- [1Y] kararlara zaman harca, [2Y] kararları ucuz değiştir.
+- Kurallar yazılı kalmaz, denetlenir: `npm run kontrol`.
+
+## Adım 0: Ürün profili (yeni ürün doldurur)
+
+| Soru                             | Cevap                                                      | Etkilediği karar             |
+| -------------------------------- | ---------------------------------------------------------- | ---------------------------- |
+| Ürün tek cümlede ne yapıyor?     | <ÜRÜN_CÜMLESİ>                                           | Modül sınırları              |
+| Ürün türü?                       | Çevrimdışı web uygulaması (şablon sabit)                   | Yığın                        |
+| Kullanıcı kim, ilk yıl kaç kişi? | <KULLANICI>                                              | Dağıtım                      |
+| Sıralı ilk 3 kalite hedefi?      | <KALİTE_1>, <KALİTE_2>, <KALİTE_3>                   | Test çıtası                  |
+| Neler yapılmayacak?              | <YAPILMAYACAKLAR> (şablonda: sunucu, hesap, senkron yok) | Kapsam                       |
+| Web/mobil/masaüstü, SEO?         | Tarayıcı ve tek HTML dosyası; SEO yok                      | Arayüz                       |
+| Gerçek zamanlı özellik?          | Yok                                                        | —                            |
+| Veri türü ve boyutu?             | <VERİ>; şablonda küçük JSON (localStorage)               | Depo (ADR 0003)              |
+| Uzun süren iş / dosya yükleme?   | <İŞ> / <DOSYA> (dosya içe aktarma varsa zod ile)       | Web Worker gerekir mi        |
+| Giriş / roller?                  | Yok                                                        | —                            |
+| Kişisel veri?                    | <KİŞİSEL_VERİ>; şablonda yok, veri cihazdan çıkmaz       | Gizlilik                     |
+| LLM?                             | Yok                                                        | —                            |
+| Çevrimdışı çalışmalı mı?         | Evet, zorunlu                                              | Yerel-öncelikli              |
+| Aylık bütçe?                     | 0 €                                                        | Barındırma: statik/tek dosya |
+| Haftalık saat, ilk sürüm?        | <SAAT> / <HAFTA>                                       | —                            |
+| Ne kadar yaşayacak?              | <ÖMÜR>                                                   | Kalite çıtası                |
+
+## Adım 1: Tek yönlü kapılar
+
+| #   | Karar [1Y]                      | Varsayılan                        | Seçim                                                             | Gerekçe                                       | ADR  |
+| --- | ------------------------------- | --------------------------------- | ----------------------------------------------------------------- | --------------------------------------------- | ---- |
+| 1   | Amaç ve platform                | Profilden                         | Tarayıcı, çevrimdışı                                              | Sunucu maliyeti ve bakımı yok                 | —    |
+| 2   | Veri sınıflandırması            | Kişisel veri en aza               | Veri cihazda kalır, dışarı gitmez                                 | GDPR yükü yok                                 | —    |
+| 3   | Yığın ve barındırma             | Vite + React                      | Vite + React + TS; statik ya da tek HTML                          | Radar varsayılanı                             | 0002 |
+| 4   | Ana veri deposu                 | SQLite/D1                         | localStorage, port arkasında                                      | Sunucusuz; ihtiyaç büyürse IndexedDB          | 0003 |
+| 5   | Kimlik ve yetki                 | Hazır kütüphane                   | Uygulanamaz (hesap yok)                                           | Tek kullanıcı, yerel veri                     | —    |
+| 6   | Veri modeli, kimlik, çevrimdışı | UUIDv7, UTC, çevrimiçi + önbellek | `crypto.randomUUID`, zaman damgası ms (UTC); çevrimdışı-öncelikli | Sunucu yok. UUIDv7 sıralama gerekirse eklenir | 0003 |
+| 7   | API sözleşmesi                  | REST + OpenAPI                    | Uygulanamaz (API yok); sınır sözleşmesi zod şemaları              | Dış sınır: depo, dosya, URL                   | —    |
+| 8   | Lisans                          | K27                               | Kod MIT; varlıklar CC0/CC BY, font OFL                            | NC/ND yok                                     | —    |
+| 9   | Yedek, RPO/RTO                  | Günlük dışa aktarım               | Yedek paneli: şema sürümlü JSON dışa/içe aktarma; bozuk veri karantinaya | Veri cihazda; kullanıcı yedeğini kendisi alır | 0008 |
+
+## Adım 2: Katman tablosu
+
+| Katman                                                                           | Varsayılan           | Seçim                                                            |
+| -------------------------------------------------------------------------------- | -------------------- | ---------------------------------------------------------------- |
+| Repo                                                                             | Ürün başına tek repo | Aynı                                                             |
+| Arayüz                                                                           | Vite + React         | Aynı (ADR 0002)                                                  |
+| UI                                                                               | Tailwind + shadcn/ui | Tailwind v4, shadcn yok (ADR 0004)                               |
+| Mobil                                                                            | Responsive web / PWA | Responsive web                                                   |
+| API, arka uç, ORM, cache, kuyruk, gerçek zamanlı, dosya depolama, e-posta, ödeme | Çeşitli              | Uygulanamaz (sunucu yok)                                         |
+| Analitik                                                                         | Çerezsiz             | Yok (çevrimdışı)                                                 |
+| Doğrulama                                                                        | zod                  | zod, her sınırda: depo okuma, dosya içe aktarma, URL parametresi |
+| Test                                                                             | Vitest               | Vitest + Testing Library + Playwright (ADR 0006)                 |
+| Derleyici                                                                        | —                    | TypeScript 6 (ADR 0007)                                          |
+
+## Adım 3: Modüller ve temiz mimari
+
+Kurallar `temiz-mimari.md`'de. Yön: `app/ → features/ → shared/`.
+
+| Modül                    | Sorumluluk (tek cümle)                                                       | Sahip olduğu veri | Bağımlı olduğu modüller |
+| ------------------------ | ---------------------------------------------------------------------------- | ----------------- | ----------------------- |
+| `app`                    | Özellikleri ve adaptörleri birbirine bağlar, URL parametrelerini okur        | Yok               | features, shared        |
+| `features/tasks` (örnek) | Görev ekleme, tamamlama ve listeleme kurallarını yönetir                     | Görev listesi     | shared                  |
+| `shared`                 | Özelliklerin ortak, saf yardımcıları (Result, i18n, URL parametresi, kimlik) | Mesaj kataloğu    | Yok                     |
+| <YENİ_ÖZELLİK>         | <SORUMLULUK>                                                               | <VERİ>          | <BAĞIMLILIK>          |
+
+Özellik içi düzen: `core.ts` (saf kurallar, zod şemaları, port), `use-cases.ts` (düz fonksiyonlar), `*-store.ts` (adaptör), `components/` (React), `*.test.ts(x)`.
+
+Sınır denetimi aracı: dependency-cruiser (`npm run sinir`), `.dependency-cruiser.cjs`. Ek olarak Biome core'da `window`, `document`, `localStorage`, `fetch` global'lerini yasaklar. Barrel dosyası yoktur (Biome `noBarrelFile`).
+
+## Adım 4: Kalan alanlar
+
+| Alan                              | Durum                  | Karar / gerekçe                                                                                           |
+| --------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| Güvenlik ve tehdit modeli         | Karar                  | Sunucu yok; ana risk XSS: React kaçışı, `dangerouslySetInnerHTML` yok, tüm girdi zod'dan geçer, CSP meta etiketi (ADR 0008) |
+| Yapay zekâ / LLM                  | Uygulanamaz            | LLM yok                                                                                                   |
+| Kalite hedefleri, SLO, performans | Ertelendi (2026-11-18) | Ürün profili gelince; tek dosya boyutu izlenir                                                            |
+| Erişilebilirlik ve çok dillilik   | Karar                  | Biome a11y kuralları kapıda; metinler tr.json/en.json; `lang` özniteliği `setLocale` ile                  |
+| Test stratejisi                   | Karar                  | Core birim (node), bileşen testleri, e2e (duman, CSP, axe); seviye urun: core kapsama ≥ %{{ esik_kapsama }}, haftalık mutasyon ≥ %{{ esik_mutasyon }}            |
+| CI/CD, ortamlar                   | Karar                  | `ci.yml`: şablonun yeniden kullanılır iş akışları (node-kontrol, sir{% if seviye == 'urun' %}, haftalık mutasyon ve denetim{% endif %}); deploy ürüne göre eklenir                                                        |
+| Tedarik zinciri                   | Karar                  | Actions tam SHA ile sabit (şablonda), Dependabot haftalık gruplu, `package-lock.json`, `npm audit` (haftalık denetim)                   |
+| Sırlar ve yapılandırma            | Karar                  | Sır yok; gitleaks kanca ve CI'da; env gerekirse zod ile açılışta                                          |
+| Gözlem ve işletim                 | Ertelendi (2026-11-18) | Sunucu yok; istemci hata takibi ürün yayına çıkarken                                                      |
+| Maliyet ve kota                   | Karar                  | 0 €; statik barındırma                                                                                    |
+| Pipeline türü                     | Uygulanamaz            | Video/veri hattı yok                                                                                      |
+| Riskler ve sözlük                 | Karar                  | `RISKS.md`, `GLOSSARY.md`                                                                                 |
+
+## Adım 5: Kesişen konular
+
+- [x] Tipli config doğrulaması: env yok (`.env.example` açıklamalı); URL parametresi zod ile
+- [x] gitleaks commit öncesi (lefthook) ve CI'da
+- [x] Veri göçü: kayıt biçimi sürümlü (`surum`), göç fonksiyonu `yedek.ts` içinde (ADR 0008)
+- [ ] RFC 9457 hata biçimi, istek logu: uygulanamaz (API yok)
+- [x] Kod kalitesi kapıları, tek `make kontrol`, kanca ve CI
+- [ ] Otomatik deploy: ürüne göre eklenir
+- [x] LICENSE, AGENTS.md, `docs/adr/`
+- [x] Yedek: dışa/içe aktarma paneli (ADR 0008)
+
+## Adım 6: Kalite senaryoları
+
+| Kalite              | Uyarı               | Yanıt                                      | Ölçü                                 |
+| ------------------- | ------------------- | ------------------------------------------ | ------------------------------------ |
+| Çevrimdışı çalışma  | Ağ yok              | Uygulama tek HTML'den açılır, veri cihazda | `dist-tek/index.html` ağsız açılır   |
+| Değiştirilebilirlik | Depo motoru değişir | Yalnız yeni adaptör yazılır                | core ve use-cases dosyaları değişmez |
+| Doğruluk            | Bozuk depo verisi   | Zod reddeder, veri karantinaya alınır, uygulama çökmez | `local-storage-store.test.ts` |
+
+## Riskler ve açık sorular
+
+Bkz. `RISKS.md`. Açık soru: ürün büyürse IndexedDB'ye ne zaman geçilir?
+
+## İlk PR'lar
+
+1. P0: şablondan repo, Adım 0 doldurma, ad değişikliği
+2. İlk gerçek özellik `features/<ad>/`; `tasks` silinir

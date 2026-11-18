@@ -1,0 +1,178 @@
+"""Kapi betiklerinin testleri: sinir (import-linter) ve mutasyon esigi."""
+
+import json
+import sys
+import tomllib
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+
+from scripts import mutasyon_esik, sinir
+
+KOK = Path(__file__).resolve().parents[2]
+FIKSTUR = Path(__file__).parent / "fikstur" / "lint_imports_cikti.txt"
+KIRIK_CIKTI = (
+    "Analyzed 12 files, 20 dependencies.\n\nYasak: BROKEN\n\nContracts: 2 kept, 1 broken.\n"
+)
+
+
+def which_none(_name: str) -> None:
+    return None
+
+
+def which_fake(name: str) -> str:
+    return f"/yok/{name}"
+
+
+def test_parse_analyzed_reads_real_import_linter_output() -> None:
+    count = sinir.parse_analyzed(FIKSTUR.read_text(encoding="utf-8"))
+    assert count is not None
+    assert count > 0
+
+
+def test_real_output_fixture_is_green() -> None:
+    assert sinir.evaluate(0, FIKSTUR.read_text(encoding="utf-8")) == []
+
+
+@pytest.mark.parametrize(
+    ("line", "expected"),
+    [
+        ("Analyzed 0 files, 0 dependencies.", 0),
+        ("Analyzed 1 files, 0 dependencies.", 1),
+        ("Analyzed 1 file, 1 dependency.", 1),
+        ("Analyzed 26 files, 34 dependencies.", 26),
+        ("Analyzed many files, 3 dependencies.", None),
+        ("", None),
+    ],
+)
+def test_parse_analyzed_cases(line: str, expected: int | None) -> None:
+    assert sinir.parse_analyzed(line) == expected
+
+
+def test_evaluate_fails_when_zero_files_even_if_exit_code_is_zero() -> None:
+    problems = sinir.evaluate(
+        0, "Analyzed 0 files, 0 dependencies.\n\nContracts: 3 kept, 0 broken."
+    )
+    assert len(problems) == 1
+    assert "0" in problems[0]
+
+
+def test_evaluate_fails_when_count_cannot_be_parsed() -> None:
+    problems = sinir.evaluate(0, "Contracts: 3 kept, 0 broken.")
+    assert len(problems) == 1
+    assert "bulunamadi" in problems[0]
+
+
+def test_evaluate_fails_when_contract_is_broken() -> None:
+    problems = sinir.evaluate(1, KIRIK_CIKTI)
+    assert len(problems) == 1
+    assert "cikis kodu 1" in problems[0]
+
+
+def test_evaluate_reports_every_problem() -> None:
+    assert len(sinir.evaluate(2, "bozuk cikti")) == 2
+
+
+def test_run_returns_exit_code_and_combined_output() -> None:
+    code, output = sinir.run(
+        [sys.executable, "-c", "import sys; print('a'); sys.stderr.write('b')"]
+    )
+    assert code == 0
+    assert "a" in output
+    assert "b" in output
+
+
+def test_main_fails_when_tool_is_missing(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(sinir.shutil, "which", which_none)
+    assert sinir.main() == 1
+    assert "bulunamadi" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    ("returncode", "output", "expected"),
+    [
+        (0, FIKSTUR.read_text(encoding="utf-8"), 0),
+        (0, "Analyzed 0 files, 0 dependencies.", 1),
+        (1, KIRIK_CIKTI, 1),
+        (0, "", 1),
+    ],
+)
+def test_main_exit_code_combines_both_checks(
+    monkeypatch: pytest.MonkeyPatch, returncode: int, output: str, expected: int
+) -> None:
+    def fake_run(_command: Sequence[str]) -> tuple[int, str]:
+        return returncode, output
+
+    monkeypatch.setattr(sinir.shutil, "which", which_fake)
+    monkeypatch.setattr(sinir, "run", fake_run)
+    assert sinir.main() == expected
+
+
+def test_score_follows_mutmut_badge_formula() -> None:
+    stats = {"total": 12, "skipped": 2, "killed": 5, "timeout": 1, "survived": 4}
+    assert mutasyon_esik.score(stats) == pytest.approx(60.0)
+
+
+def test_score_is_none_without_tested_mutants() -> None:
+    assert mutasyon_esik.score({"total": 3, "skipped": 3, "killed": 0}) is None
+    assert mutasyon_esik.score({}) is None
+
+
+@pytest.mark.parametrize(("killed", "ok"), [(5, False), (6, True), (10, True)])
+def test_evaluate_threshold_boundary_is_inclusive(killed: int, ok: bool) -> None:
+    result = mutasyon_esik.evaluate({"total": 10, "killed": killed}, 60)
+    assert (result is None) is ok
+
+
+def test_evaluate_fails_without_mutants() -> None:
+    assert mutasyon_esik.evaluate({"total": 0}, 60) is not None
+
+
+def write_stats(tmp_path: Path, content: object) -> Path:
+    path = tmp_path / "stats.json"
+    path.write_text(json.dumps(content), encoding="utf-8")
+    return path
+
+
+def test_load_stats_reads_valid_json(tmp_path: Path) -> None:
+    path = write_stats(tmp_path, {"total": 4, "killed": 3})
+    assert mutasyon_esik.load_stats(path) == {"total": 4, "killed": 3}
+
+
+@pytest.mark.parametrize("content", [[1, 2], {"total": "dort"}, "metin"])
+def test_load_stats_rejects_unexpected_shape(tmp_path: Path, content: object) -> None:
+    with pytest.raises(ValueError, match="beklenen bicimde degil"):
+        mutasyon_esik.load_stats(write_stats(tmp_path, content))
+
+
+def test_load_stats_rejects_missing_and_broken_files(tmp_path: Path) -> None:
+    with pytest.raises(ValueError, match="okunamadi"):
+        mutasyon_esik.load_stats(tmp_path / "yok.json")
+    broken = tmp_path / "bozuk.json"
+    broken.write_text("{", encoding="utf-8")
+    with pytest.raises(ValueError, match="okunamadi"):
+        mutasyon_esik.load_stats(broken)
+
+
+def test_main_threshold_passes_and_fails(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    path = write_stats(tmp_path, {"total": 10, "killed": 6})
+    assert mutasyon_esik.main(["--esik", "60", "--girdi", str(path)]) == 0
+    assert "%60.0" in capsys.readouterr().out
+    assert mutasyon_esik.main(["--esik", "61", "--girdi", str(path)]) == 1
+    assert "KIRMIZI" in capsys.readouterr().err
+
+
+def test_main_fails_on_unreadable_input(tmp_path: Path) -> None:
+    assert mutasyon_esik.main(["--esik", "60", "--girdi", str(tmp_path / "yok.json")]) == 1
+
+
+def test_mutmut_source_paths_exist() -> None:
+    config = tomllib.loads((KOK / "pyproject.toml").read_text(encoding="utf-8"))
+    paths = config["tool"]["mutmut"]["source_paths"]
+    assert paths
+    assert all((KOK / path).is_file() for path in paths)

@@ -1,0 +1,53 @@
+# 0001: Ürün seviyesi: {{ seviye }}
+
+Tarih: üretim anı (`.copier-answers.yml` ve git geçmişi)
+Durum: Kabul edildi
+Kapı: 2Y
+
+## Bağlam
+
+Her üründe aynı kapılar ilk günden açık olursa deneme amaçlı küçük işler yavaşlar; hiç açılmazsa ürün
+çürür. Şablon iki seviye sunar ve seçim üretimde bir kez yapılır. Kural metinleri ve eşikler (dosya ≤
+{{ esik_dosya }} satır, fonksiyon ≤ {{ esik_fonksiyon }} satır, parametre ≤ {{ esik_parametre }}, bilişsel karmaşıklık ≤ {{ esik_karmasiklik }}) iki seviyede de aynıdır; seviye yalnız pahalı kapıları açar ya da kapatır.
+
+## Karar
+
+Bu ürün **{{ seviye }}** seviyesinde üretildi. Dağıtım iş akışı (`deploy`): {% if deploy and seviye == 'urun' %}açık{% elif deploy %}cevap evet, prototipte kapalı; seviye `urun` yapılınca `copier update` ile açılır{% else %}hayır{% endif %}.
+
+| Kapı                                                  | prototip | urun |
+| ----------------------------------------------------- | -------- | ---- |
+| biome (biçim, lint, 50/4/15)                          | açık     | açık |
+| tsc (strict)                                          | açık     | açık |
+| dosya uzunluğu ≤ {{ esik_dosya }}                                 | açık     | açık |
+| sınır (depcruise; 0 modül = kırmızı)                  | açık     | açık |
+| gitleaks (`gitleaks git`; kanca ve CI)                | açık     | açık |
+| ölü kod (knip, `olu-kod`)                             | kapalı   | açık |
+| core kapsama eşiği ≥ %{{ esik_kapsama }}                           | kapalı   | açık |
+| mutasyon (Stryker, break {{ esik_mutasyon }}, haftalık)            | kapalı   | açık |
+| haftalık bağımlılık denetimi (`npm audit --omit=dev`) | kapalı   | açık |
+| deploy işi (`vars.CF_ENABLED`, `deploy=evet` ise)     | yok      | {% if deploy %}açık{% else %}yok{% endif %} |
+
+"Kapalı" betik yok demek değildir: `npm run olu-kod` ve `npm run mutasyon` prototipte de vardır ve elle
+çalıştırılabilir; yalnız `make kontrol` ve `ci.yml` onları zorunlu tutmaz.
+{% if seviye == 'prototip' %}
+Ürün ciddileşince seviye yükseltilir: `copier update` ile `seviye` cevabı `urun` yapılır (kontrol betiği,
+kapsama eşiği ve `ci.yml` işleri şablondan gelir).
+{%- endif %}
+
+Bağımlılık güncellemeleri: Dependabot yalnız `typescript` için major sürümü yok sayar; gerekçe
+`docs/adr/0005-typescript-6-ve-arac-surumleri.md`.
+
+## Değerlendirilen seçenekler
+
+- **Tek seviye (hep tam kapı):** küçük denemelerde sürtünme yaratır.
+- **Kapıları elle seçmek:** her ürün farklı bir kapı kümesine sahip olur; şablon güncellemesi zorlaşır.
+- **İki seviye:** seçildi.
+
+## Sonuçlar
+
+- \+ Prototip hızlı kalır; urun ilk günden tam kapıyla başlar.
+- − Prototipte kapsama ve mutasyon bilgisi yoktur; geçişte test borcu çıkabilir.
+
+## Çıkış planı
+
+Seviye değişimi kapı eklemekten ibarettir (yukarıdaki tablo); veri ya da kod biçimi değişmez.

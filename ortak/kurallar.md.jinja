@@ -1,0 +1,41 @@
+## 11 kural (özet; tam metin `temiz-mimari.md`)
+
+1. Çekirdek (core) dışarıyı bilmez: framework, veritabanı, dosya sistemi, ağ ve tarayıcı yok.
+2. Bağımlılık içe doğru akar: adaptörler ve kenarlar çekirdeği import eder, tersi olmaz.
+3. Port'u kullanan tanımlar (arayüz) çekirdekte durur; adaptör uygular.
+4. G/Ç (SQL, fetch, dosya, depolama) yalnız adaptör dosyalarında.
+5. Girdi kenarda şemayla ayrıştırılır; değişmezleri çekirdek korur.
+6. Sınırdan düz veri geçer; satır, istek ya da framework nesnesi geçmez.
+7. İşlem başına bir kullanım durumu: düz fonksiyon, test birimi odur.
+8. Bağlama (kompozisyon) tek yerde yapılır.
+9. Özellikler birbirini import etmez; ortak kod `shared/` altına çıkar.
+10. İş mantığı DB, HTTP ve arayüz olmadan test edilir; kenarlar gerçek bağımlılıkla (DB mock'lanmaz).
+11. Sınır kuralları CI'da derlemeyi kırar; kural gevşetilmez.
+
+## Eşikler{% if seviye == 'urun' %} (ilk günden açık){% else %} (prototip seviyesi: işaretliler kapalı){% endif %}
+
+| Ölçü | Eşik |
+|---|---|
+| Dosya uzunluğu | ≤ {{ esik_dosya }} satır (test hariç) |
+| Fonksiyon uzunluğu | ≤ {{ esik_fonksiyon }} satır |
+| Bilişsel karmaşıklık | ≤ {{ esik_karmasiklik }} (Python'da ruff C901 ≤ 10) |
+| Parametre sayısı | ≤ {{ esik_parametre }} |
+| İç içe girinti | ≤ 3 (erken dönüş) |
+| Tip kaçışı | `any`/`Any`, `@ts-ignore`/`# type: ignore` yok |
+| Döngüsel bağımlılık | 0 |
+| Sınır denetimi | taranan modül sayısı 0 ise kapı kırılır (sessiz yeşil yok) |
+{% if seviye == 'urun' -%}
+| Core satır kapsaması | ≥ %{{ esik_kapsama }} |
+| Core mutasyon puanı | ≥ %{{ esik_mutasyon }} (haftalık CI) |
+{% else -%}
+| Core satır kapsaması | kapalı (prototip) |
+| Core mutasyon puanı | kapalı (prototip) |
+{% endif -%}
+| Birim test süresi | < 60 sn |
+
+## Kapıyı asla gevşetme
+
+Kapı kırılırsa kod düzeltilir. Eşik, biome/ruff/depcruise/import-linter/knip/vulture/tsconfig kuralı ve
+kapsama eşiği değiştirilmez; `biome-ignore`, `@ts-ignore`, `noqa`, `type: ignore` ya da sınır muafiyeti
+eklenmez. Eşik gerçekten yanlışsa ADR yazılır ve şablonun sahibine sorulur; tek üründe sessizce
+gevşetmek yasaktır.

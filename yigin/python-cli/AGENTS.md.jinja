@@ -1,0 +1,43 @@
+# AGENTS.md
+
+{{ ad }}: Python 3.12 CLI/araç/veri hattı. Seviye: **{{ seviye }}**{% if seviye == 'prototip' %} (ölü kod, kapsama eşiği, mutasyon ve deploy kapalı){% endif %}. Ajan ve insan aynı çıtayı görür.
+
+## Komutlar
+
+- `uv sync --locked`: kurulum; `make kurulum` commit öncesi kancayı da açar (lefthook ve gitleaks sistemde kurulu olmalı)
+- `make kontrol`: tek kapı. Sırayla `lint`, `tip`, `sinir`{% if seviye == 'urun' %}, `olu-kod`{% endif %}, `uzunluk`, `test`. Her değişiklikten sonra çalıştır; kırmızıysa merge yok.
+- `make lint`: ruff biçim ve lint denetimi; `make lint:duzelt`: biçimle ve otomatik düzelt
+- `make tip`: pyright strict (`src`, `tests`, `scripts`)
+- `make sinir`: import-linter; çıkış kodu ve taranan dosya sayısı birlikte denetlenir (0 dosya = kırmızı)
+- `make olu-kod`: vulture{% if seviye == 'prototip' %} (prototipte `kontrol` içinde değil){% endif %}
+- `make uzunluk`: dosya uzunluğu; `make test`: pytest{% if seviye == 'urun' %} + core kapsaması{% endif %}
+- `make mutasyon`: mutmut{% if seviye == 'urun' %} + puan eşiği (≥ %{{ esik_mutasyon }}); haftalık CI{% else %} (prototipte elle){% endif %}
+- `make denetim`: pip-audit; `make gizli`: `gitleaks git`
+
+{% include 'ortak/kurallar.md.jinja' %}
+
+## Python eşleşmeleri
+
+| Eşik | Araç |
+|---|---|
+| Dosya ≤ {{ esik_dosya }} satır | `tests/test_kalite.py` (`make uzunluk`) |
+| Fonksiyon ≤ {{ esik_fonksiyon }} satır | ruff PLR0915 |
+| Karmaşıklık | ruff C901 ≤ 10 (bilişsel karmaşıklık ≤ {{ esik_karmasiklik }} için vekil, daha sıkı) |
+| Parametre ≤ {{ esik_parametre }} | ruff PLR0913/PLR0917 |
+| İç içe blok ≤ 3 | ruff PLR1702 |
+| `Any`/`# type: ignore` yok | ruff ANN401, PGH003; pyright `enableTypeIgnoreComments=false` |
+| Sınır sözleşmeleri | import-linter (`pyproject.toml`), `scripts/sinir.py` |
+{%- if seviye == 'urun' %}
+| Core mutasyon puanı ≥ %{{ esik_mutasyon }} | `scripts/mutasyon_esik.py` (mutmut `export-cicd-stats`) |
+{%- endif %}
+
+## Çalışma kuralları
+
+- Önce test, sonra kod. Hata düzeltmesi önce hatayı yakalayan testle başlar.
+- Üç kuralı: mantık üçüncü kez yazılınca `shared/` altına çıkar.
+- Port yalnız testte sahte gerekiyorsa ya da gerçekten değişecekse eklenir.
+- SQL değişikliği: yeni numaralı dosya `features/<ad>/migrations/NNNN_ad.sql`; eskisine dokunulmaz.
+- Alan terimleri `GLOSSARY.md` içinde; bilinçli kestirmeler `RISKS.md` içinde.
+- Sır, token, e-posta, kişisel veri repoya ve loga girmez; yalnız `.env.example`.
+- Actions'lar tam commit SHA ile sabitlenir; ortak iş akışları etiketle (`@{{ ci_surum }}`) çağrılır, `@main` yok.
+- Şablondan gelen dosyalar (`.copier-answers.yml`, ortak kurallar, lefthook) elle bölünmez; düzeltme şablona yapılır, `copier update` ile alınır.

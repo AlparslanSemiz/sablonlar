@@ -1,0 +1,133 @@
+[project]
+name = "{{ ad }}"
+version = "0.1.0"
+description = "{{ ad }}: Python CLI / arac / veri hatti"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic-settings>=2.16.3",
+]
+
+[dependency-groups]
+dev = [
+    "import-linter==2.17",
+    "pip-audit>=2.10.1",
+    "pyright>=1.1.414",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.5",
+    "vulture>=2.16",
+]
+mutation = [
+    "mutmut>=3.8.1",
+]
+
+[project.scripts]
+{{ ad }} = "{{ paket }}.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "{{ paket }}"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "."]
+
+[tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "C90", "DTZ", "ARG", "PTH",
+    "PT", "RET", "RUF", "S", "SIM", "T20", "TID", "ANN", "PGH", "PL", "ERA",
+    "PLR1702",
+]
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = {{ esik_parametre }}
+max-positional-args = {{ esik_parametre }}
+max-branches = 12
+max-statements = {{ esik_fonksiyon }}
+max-nested-blocks = 3
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.isort]
+# Ad ne olursa olsun testler ve betikler ayri bolumde ve sirasi sabit kalir.
+known-local-folder = ["tests", "scripts"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004", "ARG001"]
+
+[tool.pyright]
+include = ["src", "tests", "scripts"]
+pythonVersion = "3.12"
+typeCheckingMode = "strict"
+enableTypeIgnoreComments = false
+reportUnnecessaryTypeIgnoreComment = "error"
+reportMissingParameterType = "error"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+{%- if seviye == 'urun' %}
+addopts = "-ra --strict-markers --cov={{ paket }} --cov-report=term-missing:skip-covered --cov-fail-under={{ esik_kapsama }}"
+{%- else %}
+addopts = "-ra --strict-markers --cov={{ paket }} --cov-report=term-missing:skip-covered"
+{%- endif %}
+
+[tool.coverage.run]
+source = ["src/{{ paket }}"]
+branch = true
+
+[tool.vulture]
+paths = ["src", "tests", "scripts", "vulture_whitelist.py"]
+min_confidence = 60
+
+[tool.importlinter]
+root_package = "{{ paket }}"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Katmanlar: cli > features > shared"
+type = "layers"
+layers = ["{{ paket }}.cli", "{{ paket }}.features", "{{ paket }}.shared"]
+
+[[tool.importlinter.contracts]]
+name = "Cekirdek ve kullanim durumlari G/S ve adaptor import etmez"
+type = "forbidden"
+source_modules = ["{{ paket }}.features.*.core", "{{ paket }}.features.*.use_cases"]
+forbidden_modules = [
+    "sqlite3", "httpx", "requests", "urllib", "urllib3", "http", "socket",
+    "os", "subprocess", "shutil", "pathlib", "tempfile", "glob", "io",
+    "{{ paket }}.features.*.adapters",
+]
+
+[[tool.importlinter.contracts]]
+name = "Ozellikler birbirinden bagimsiz"
+type = "independence"
+modules = ["{{ paket }}.features.*"]
+
+[tool.mutmut]
+source_paths = [
+    "src/{{ paket }}/features/notes/core.py",
+    "src/{{ paket }}/features/notes/use_cases.py",
+]
+also_copy = [
+    "src/{{ paket }}/__init__.py",
+    "src/{{ paket }}/shared/",
+    "src/{{ paket }}/features/__init__.py",
+]
+pytest_add_cli_args_test_selection = [
+    "tests/unit/test_notes_core.py",
+    "tests/unit/test_notes_use_cases.py",
+]
+pytest_add_cli_args = ["-o", "addopts="]

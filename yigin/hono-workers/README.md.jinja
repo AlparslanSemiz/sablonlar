@@ -1,0 +1,75 @@
+# {{ ad }}
+
+Hono + Cloudflare Workers + D1 API'si (TypeScript sıkı). Seviye: **{{ seviye }}** (`docs/adr/0001-seviye-ve-kapilar.md`).
+Temiz mimari sınırları, kod kalitesi kapıları ve CI ilk commit'ten hazırdır. Bu repo `sablonlar` şablonunun
+`hono-workers` yığınından üretildi; şablon düzeltmelerini `uvx copier update` alır (cevaplar `.copier-answers.yml`).
+
+## İlk kurulum
+
+1. `cp .dev.vars.example .dev.vars`; `npm ci --ignore-scripts`; `make kontrol` yeşil olmalı.
+2. Her ortam için ayrı veritabanı aç (AB konumuyla, aşağıya bak) ve çıkan kimlikleri `wrangler.jsonc` içindeki
+   üç `database_id` alanına yaz (üst düzey = yerel/test, `env.staging`, `env.production`):
+   `npx wrangler d1 create {{ ad }}-db --jurisdiction eu`, `... {{ ad }}-db-staging ...`, `... {{ ad }}-db-production ...`.
+3. `wrangler.jsonc` içindeki `ALLOWED_ORIGIN` değerleri (`https://{{ alan_adi }}` ve `https://staging.{{ alan_adi }}`) ve
+   Rate Limiting `namespace_id` sayıları ürüne göre gözden geçirilir.
+4. `docs/MIMARI.md` içindeki Adım 0 (ürün profili) alanlarını doldur; sapma varsa `docs/adr/`'ye ADR ekle.
+5. Örnek özellik `src/features/links/` yeni özelliğin kalıbıdır: kopyala, yeniden adlandır; ürüne gerekmiyorsa sil
+   (migrations/0001 ve `src/index.ts` içindeki bağlamayla birlikte).{% if ozellik != 'links' %} İlk özelliğin adı olarak `{{ ozellik }}` seçildi; örnek `links` kalıbını bu ada çevirerek başla.{% endif %}
+6. `LICENSE` ve `docs/adr/` içindeki kararları ürüne göre gözden geçir.
+
+## Komutlar
+
+| Komut                                | Ne yapar                                                                 |
+| ------------------------------------ | ------------------------------------------------------------------------ |
+| `make kontrol` (= `npm run kontrol`) | biome, tsc, dosya uzunluğu, dependency-cruiser (0 modül kırmızı){% if seviye == 'urun' %}, knip, vitest + kapsama{% else %}, vitest{% endif %} |
+| `npm run dev`                        | `wrangler dev` (önce `npm run db:yerel`)                                 |
+| `npm run lint:duzelt`                | biome ile biçim ve güvenli düzeltmeler                                   |
+| `npm run mutasyon`                   | StrykerJS, `features/*/core.ts`{% if seviye == 'urun' %} (puan < %{{ esik_mutasyon }} ise kırmızı; haftalık CI){% else %} (prototipte elle){% endif %} |
+
+Sözleşme: çalışırken `/openapi.json`. Hata biçimi: RFC 9457 (`application/problem+json`).
+
+## Güvenlik kenarı
+
+`src/index.ts` ara katmanları şu sırayla bağlar: istek kimliği + env doğrulaması → güvenlik başlıkları ve CORS → hız sınırı.
+Ayrıntı ve gerekçe: `docs/adr/0006-guvenlik-kenari-ve-uuidv7.md`.
+
+- **CORS:** yalnız `ALLOWED_ORIGIN` (tek köken, ör. `https://{{ alan_adi }}`). Boşsa hiçbir köken izin almaz.
+- **Hız sınırı:** `RATE_LIMITER` bağlaması (`wrangler.jsonc` `ratelimits`). Yerelde bağlama yoksa istek geçer ve uyarı loglanır;
+  `staging`/`production`'da bağlama yoksa 503 döner. Aşılınca 429 `application/problem+json` + `Retry-After`.
+- **Yetki:** `src/shared/authorize.ts` tek merkezi fonksiyon; varsayılan olarak reddeder. Route'lara satır içi rol kontrolü yazma.
+- **Kimlik:** kayıt kimlikleri UUIDv7 (`src/shared/ids.ts`).
+
+## Ortamlar
+
+`wrangler.jsonc` üst düzeyi yerel/test içindir; `vars`, `d1_databases` ve `ratelimits` ortamlara kalıtılmaz, bu yüzden
+`env.staging` ve `env.production` bloklarında ayrı ayrı yazılıdır. Yerelde `cp .dev.vars.example .dev.vars`
+(`ENVIRONMENT=development`). Deploy her zaman `npx wrangler deploy --env staging|production`.
+Gözlem (`observability`) açık: Cloudflare panelinde Workers Logs.
+
+## Veri yeri ve yedek (D1)
+
+- **AB konumu:** veritabanı yalnız oluşturulurken jurisdiction ile AB'ye sabitlenir, sonradan değişmez:
+  `npx wrangler d1 create {{ ad }}-db --jurisdiction eu`. Her ortam (staging, production) için ayrı veritabanı aç.
+- **Yedek:** D1 Time Travel son 30 güne kadar belirli ana geri dönmeyi sağlar
+  (`npx wrangler d1 time-travel info {{ ad }}-db-production`, `... restore {{ ad }}-db-production --timestamp=<an>`). Bu yedek Cloudflare hesabına bağlıdır;
+  buna ek olarak haftalık dışa aktarım al ve hesap dışında sakla:
+  `npx wrangler d1 export {{ ad }}-db-production --remote --output=yedek-$(date +%F).sql` (zamanlı iş olarak kur).
+  Canlıya çıkmadan önce bir yedeği boş bir veritabanına geri yükleyip dene.
+
+## Belgeler
+
+`AGENTS.md` (kurallar ve eşikler), `docs/MIMARI.md`, `docs/adr/`, `GLOSSARY.md`, `RISKS.md`.
+{% if deploy and seviye == 'urun' -%}
+## Deploy
+
+`.github/workflows/ci.yml` içindeki deploy işi hazırdır ama repo değişkeni `CF_ENABLED=true` olana dek kendini atlar
+(GitHub > Settings > Secrets and variables > Actions > Variables). Açmadan önce:
+
+1. GitHub'da `staging` ve `production` Environment'larını oluştur (production için onay kuralı ekle).
+2. Secrets: `CLOUDFLARE_API_TOKEN` (yalnız Workers + D1 düzenleme izni), `CLOUDFLARE_ACCOUNT_ID`.
+3. `wrangler.jsonc` içindeki `database_id` değerlerini gerçek kimliklerle değiştir.
+4. Değişken: `CF_ENABLED=true`. Deploy yalnız `main`'e push'ta ve kontrol yeşilse çalışır; önce staging, sonra production.
+5. İlk deploy'dan sonra canlıda `/health`'i elle çağırıp doğrula.
+{%- else -%}
+Bu üründe deploy işi üretilmedi (`deploy`: {% if deploy %}evet, ama seviye prototip{% else %}hayır{% endif %}); elle `npx wrangler deploy --env staging|production`.
+{%- endif %}

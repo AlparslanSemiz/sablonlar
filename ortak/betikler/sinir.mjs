@@ -1,0 +1,69 @@
+// Kapı: dependency-cruiser sınır denetimi. İhlal varsa ya da taranan modül sayısı 0 ise çıkış 1.
+// "0 modules cruised, no violations" sessiz yeşildir (TS 7 olayı); burada başarısızlıktır.
+// Kullanım: node scripts/sinir.mjs [depcruise argümanları]   (öntanımlı: src --config .dependency-cruiser.cjs)
+// Bu dosya ortak/ altında tek kaynaktır; ürünlere copier ile gelir, elle düzenlenmez.
+import { spawnSync } from "node:child_process";
+import { pathToFileURL } from "node:url";
+
+const ONTANIMLI = ["src", "--config", ".dependency-cruiser.cjs"];
+
+/** depcruise JSON çıktısını değerlendirir: { tamam, mesajlar, taranan, ihlal }. */
+export function degerlendir(cikti) {
+  const ozet = cikti?.summary;
+  if (!ozet || typeof ozet.totalCruised !== "number" || !Array.isArray(ozet.violations)) {
+    return {
+      tamam: false,
+      mesajlar: ["depcruise çıktısı beklenen biçimde değil (summary yok)"],
+      taranan: 0,
+      ihlal: 0,
+    };
+  }
+  const mesajlar = [];
+  const hatalar = ozet.violations.filter((v) => v.rule?.severity === "error");
+  for (const v of hatalar) mesajlar.push(`${v.rule.name}: ${v.from} -> ${v.to}`);
+  if (ozet.totalCruised === 0) {
+    mesajlar.push(
+      "taranan modül sayısı 0: kapı hiçbir şeyi denetlemiyor (yol, tsconfig ya da TS sürümünü kontrol et)",
+    );
+  }
+  return {
+    tamam: mesajlar.length === 0,
+    mesajlar,
+    taranan: ozet.totalCruised,
+    ihlal: hatalar.length,
+  };
+}
+
+function depcruiseCalistir(args) {
+  return spawnSync("npx", ["--no-install", "depcruise", ...args, "--output-type", "json"], {
+    encoding: "utf8",
+    maxBuffer: 256 * 1024 * 1024,
+  });
+}
+
+/** Çıkış kodunu döndürür; çalıştırıcı ve çıktı yazıcı testte değiştirilebilir. */
+export function calis(args, { calistir = depcruiseCalistir, yaz = console } = {}) {
+  const sonuc = calistir(args.length > 0 ? args : ONTANIMLI);
+  let cikti;
+  try {
+    cikti = JSON.parse(sonuc.stdout ?? "");
+  } catch {
+    yaz.error(
+      `sınır kapısı: depcruise JSON üretmedi (çıkış ${sonuc.status})\n${sonuc.stderr ?? ""}`,
+    );
+    return 1;
+  }
+  const d = degerlendir(cikti);
+  if (!d.tamam) {
+    yaz.error(
+      `sınır kapısı kırıldı (taranan modül ${d.taranan}, ihlal ${d.ihlal}):\n${d.mesajlar.join("\n")}`,
+    );
+    return 1;
+  }
+  yaz.log(`sınır: tamam (${d.taranan} modül tarandı, 0 ihlal)`);
+  return 0;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  process.exit(calis(process.argv.slice(2)));
+}

@@ -1,0 +1,52 @@
+# 0001: Ürün seviyesi: {{ seviye }}
+
+Tarih: üretim anı (`.copier-answers.yml` ve git geçmişi)
+Durum: Kabul edildi
+Kapı: 2Y
+
+## Bağlam
+
+Her üründe aynı kapılar ilk günden açık olursa deneme amaçlı küçük işler yavaşlar; hiç açılmazsa ürün
+çürür. Şablon iki seviye sunar ve seçim üretimde bir kez yapılır. Kural metinleri ve eşikler (dosya ≤
+{{ esik_dosya }} satır, fonksiyon ≤ {{ esik_fonksiyon }} satır, parametre ≤ {{ esik_parametre }}, bilişsel karmaşıklık ≤ {{ esik_karmasiklik }}) iki seviyede de aynıdır; seviye yalnız pahalı kapıları açar ya da kapatır.
+
+## Karar
+
+Bu ürün **{{ seviye }}** seviyesinde üretildi.
+
+| Kapı                                   | prototip | urun |
+| -------------------------------------- | -------- | ---- |
+| biome (biçim, lint, 50/4/15, a11y)     | açık     | açık |
+| tsc (strict)                           | açık     | açık |
+| dosya uzunluğu ≤ {{ esik_dosya }}                  | açık     | açık |
+| sınır (depcruise; 0 modül = kırmızı)   | açık     | açık |
+| gitleaks (kanca ve CI)                 | açık     | açık |
+| build ve build:tek                     | açık     | açık |
+| ölü kod (knip, `olu-kod`)              | kapalı   | açık |
+| core kapsama eşiği ≥ %{{ esik_kapsama }}            | kapalı   | açık |
+| mutasyon (Stryker, break {{ esik_mutasyon }}, haftalık)  | kapalı   | açık |
+| e2e (Playwright: duman, CSP, axe) CI'da | kapalı   | açık |
+| haftalık bağımlılık denetimi (npm audit) | kapalı   | açık |
+
+"Kapalı" betik yok demek değildir: `npm run olu-kod`, `npm run mutasyon` ve `npm run e2e` prototipte de
+vardır ve elle çalıştırılabilir; yalnız `make kontrol` ve `ci.yml` onları zorunlu tutmaz.
+{% if seviye == 'prototip' %}
+Ürün ciddileşince seviye yükseltilir: ölü kod ve kapsama eşiğini `kontrol`/`test` betiklerine ve
+`vite.config.ts`'e, e2e/mutasyon/denetim işlerini `ci.yml`'ye ekle (ya da şablondan `urun` seviyesiyle
+yeniden üretip farkı al).
+{%- endif %}
+
+## Değerlendirilen seçenekler
+
+- **Tek seviye (hep tam kapı):** küçük denemelerde sürtünme yaratır.
+- **Kapıları elle seçmek:** her ürün farklı bir kapı kümesine sahip olur; şablon güncellemesi zorlaşır.
+- **İki seviye:** seçildi.
+
+## Sonuçlar
+
+- \+ Prototip hızlı kalır; urun ilk günden tam kapıyla başlar.
+- − Prototipte kapsama ve mutasyon bilgisi yoktur; geçişte test borcu çıkabilir.
+
+## Çıkış planı
+
+Seviye değişimi kapı eklemekten ibarettir (yukarıdaki tablo); veri ya da kod biçimi değişmez.

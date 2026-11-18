@@ -1,0 +1,47 @@
+# 0001: Seviye ve kapı tablosu
+
+Tarih: 2026-11-18
+Durum: Kabul edildi
+Kapı: 2Y
+
+## Bağlam
+
+Ürün açılırken `seviye` sorusu cevaplandı: **{{ seviye }}**. Seviye hangi kapıların açık olduğunu belirler; kapı açıkken gevşetilmez.
+
+## Karar
+
+Seviye: `{{ seviye }}`. Dağıtım iş akışları (`deploy`): {% if deploy and seviye == 'urun' %}açık{% elif deploy %}cevap evet, prototipte kapalı; seviye `urun` yapılınca `copier update` ile açılır{% else %}hayır{% endif %}.
+
+| Kapı | Durum |
+|---|---|
+| ruff biçim ve lint (`make lint`), pyright strict (`make tip`) | açık |
+| Sınır denetimi (`make sinir`, 0 dosya = kırmızı) | açık |
+| Dosya uzunluğu ≤ {{ esik_dosya }} (`make uzunluk`), fonksiyon ≤ {{ esik_fonksiyon }}, parametre ≤ {{ esik_parametre }} | açık |
+| Birim ve entegrasyon testleri (`make test`) | açık |
+| `gitleaks git` (kanca ve CI) | açık |
+{%- if seviye == 'urun' %}
+| Ölü kod (`make olu-kod`, vulture) | açık |
+| Core kapsama eşiği ≥ %{{ esik_kapsama }} | açık |
+| Core mutasyon puanı ≥ %{{ esik_mutasyon }} (haftalık CI) | açık |
+| Bağımlılık denetimi (pip-audit, haftalık CI) | açık |
+{%- else %}
+| Ölü kod (`make olu-kod`, vulture) | kapalı (prototip; `make kontrol` içinde değil, elle çalışır) |
+| Core kapsama eşiği | kapalı (prototip; kapsama raporu yine yazılır) |
+| Core mutasyon puanı | kapalı (prototip; `make mutasyon` elle) |
+| Bağımlılık denetimi, haftalık CI | kapalı (prototip; `make denetim` elle) |
+{%- endif %}
+| Sürüm iş akışı (`surum.yml`) | {% if deploy and seviye == 'urun' %}açık{% else %}yok{% endif %} |
+
+## Değerlendirilen seçenekler
+
+- **Her şey her zaman açık:** küçük denemede hız keser, kapılar devre dışı bırakılır ya da gevşetilir.
+- **Kapıları elle kapatmak:** sessiz gevşetme; reddedildi. Seviye değişimi `copier update` ile soruyu değiştirerek yapılır ve bu ADR güncellenir.
+
+## Sonuçlar
+
+- \+ Kapıların durumu açık ve tek yerde yazılı.
+- − İki seviye bakım yükü getirir; ortak parçalar şablonda tek kaynaktır.
+
+## Çıkış planı
+
+Prototipten ürüne geçişte `copier update` ile `seviye` soruyu `urun` yapılır; eksik testler ve kapsama açığı kapatılır.

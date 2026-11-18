@@ -12,8 +12,8 @@ module.exports = {
       name: "core-is-pure",
       severity: "error",
       comment:
-        "core.ts ve use-cases.ts React, react-dom ya da tarayıcı depolama adaptörlerini import etmez (kural 1, 2, 4).",
-      from: { path: "^src/features/[^/]+/(core|use-cases)\\.ts$" },
+        "core.ts, use-cases.ts ve yedek.ts React, react-dom ya da tarayıcı depolama adaptörlerini import etmez (kural 1, 2, 4).",
+      from: { path: "^src/features/[^/]+/(core|use-cases|yedek)\\.ts$" },
       to: {
         path: [
           "^node_modules/(react|react-dom)/",

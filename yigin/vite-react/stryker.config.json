@@ -1,8 +1,8 @@
 {
   "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker/master/packages/core/schema/stryker-core.schema.json",
   "testRunner": "vitest",
-  "mutate": ["src/features/*/core.ts"],
+  "mutate": ["src/features/*/core.ts", "src/features/*/yedek.ts"],
   "reporters": ["clear-text", "html"],
-  "thresholds": { "high": 80, "low": 60, "break": null },
+  "thresholds": { "high": 80, "low": 60, "break": 60 },
   "coverageAnalysis": "perTest"
 }

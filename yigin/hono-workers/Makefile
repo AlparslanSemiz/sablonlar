@@ -1,3 +1,9 @@
-.PHONY: kontrol
-kontrol:
-	npm run kontrol
+# Betik adları npm ile aynıdır (kontrol lint tip sinir olu-kod uzunluk test mutasyon).
+.PHONY: kur kontrol lint lint-duzelt tip sinir olu-kod uzunluk test mutasyon
+kur:
+	npm ci --ignore-scripts
+	npx lefthook install
+kontrol lint tip sinir olu-kod uzunluk test mutasyon:
+	npm run $@
+lint-duzelt:
+	npm run lint:duzelt
