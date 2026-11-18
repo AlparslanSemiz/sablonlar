@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "sablon-hono-workers",
+  "name": "{{ ad }}",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
@@ -21,7 +21,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "sablon-db",
+      "database_name": "{{ ad }}-db",
       // Yeni üründe: `npx wrangler d1 create <ad> --jurisdiction eu` çıktısındaki kimliği yaz.
       // Bu değer sır değildir ama ürüne özeldir; şablonda sahte kalır.
       "database_id": "00000000-0000-0000-0000-000000000000",
@@ -36,17 +36,17 @@
 
   "env": {
     "staging": {
-      "name": "sablon-hono-workers-staging",
+      "name": "{{ ad }}-staging",
       "observability": { "enabled": true, "head_sampling_rate": 1 },
       "vars": {
         "ENVIRONMENT": "staging",
         "LOG_LEVEL": "info",
-        "ALLOWED_ORIGIN": "https://staging.example.com"
+        "ALLOWED_ORIGIN": "https://staging.{{ alan_adi }}"
       },
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "sablon-db-staging",
+          "database_name": "{{ ad }}-db-staging",
           "database_id": "00000000-0000-0000-0000-000000000000",
           "migrations_dir": "migrations"
         }
@@ -56,17 +56,17 @@
       ]
     },
     "production": {
-      "name": "sablon-hono-workers-production",
+      "name": "{{ ad }}-production",
       "observability": { "enabled": true, "head_sampling_rate": 1 },
       "vars": {
         "ENVIRONMENT": "production",
         "LOG_LEVEL": "info",
-        "ALLOWED_ORIGIN": "https://example.com"
+        "ALLOWED_ORIGIN": "https://{{ alan_adi }}"
       },
       "d1_databases": [
         {
           "binding": "DB",
-          "database_name": "sablon-db-production",
+          "database_name": "{{ ad }}-db-production",
           "database_id": "00000000-0000-0000-0000-000000000000",
           "migrations_dir": "migrations"
         }

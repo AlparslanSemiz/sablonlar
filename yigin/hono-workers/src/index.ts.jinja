@@ -14,7 +14,7 @@ const app = new OpenAPIHono<AppEnv>({
   defaultHook: (sonuc, c) => {
     if (sonuc.success) return;
     return problemResponse(c, {
-      type: "https://sablon.invalid/problems/validation",
+      type: "https://{{ alan_adi }}/problems/validation",
       title: "Geçersiz istek",
       status: 422,
       errors: sonuc.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
@@ -48,7 +48,7 @@ app.route(
 
 app.doc31("/openapi.json", {
   openapi: "3.1.0",
-  info: { title: "Şablon API", version: "0.1.0" },
+  info: { title: "{{ ad }} API", version: "0.1.0" },
 });
 
 export default app;

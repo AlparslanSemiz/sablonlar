@@ -1,0 +1,29 @@
+# AGENTS.md
+
+{{ ad }}: Hono + Cloudflare Workers + D1 API'si (seviye: {{ seviye }}). Yanıtlar ve belgeler Türkçe. `CLAUDE.md` bu dosyayı aynen alır.
+
+## Komutlar
+
+- `make kontrol` (= `npm run kontrol`): biome, dosya uzunluğu, `tsc --noEmit`, sınır (dependency-cruiser; 0 modül kırmızı){% if seviye == 'urun' %}, ölü kod (knip){% endif %}, vitest{% if seviye == 'urun' %} + kapsama{% endif %}. Commit/PR öncesi yeşil olmalı. CI aynısını çalıştırır.
+- `npm run lint:duzelt`: biçim ve güvenli lint düzeltmeleri.
+- `npm run db:yerel`: yerel D1'e göçleri uygular. `npm run dev`: yerel sunucu.
+{%- if seviye == 'urun' %}
+- `npm run mutasyon`: StrykerJS (haftalık CI; puan < %{{ esik_mutasyon }} ise kırılır).
+{%- else %}
+- `npm run mutasyon` ve `npm run olu-kod`: prototipte `make kontrol` içinde değil; elle çalıştırılabilir.
+{%- endif %}
+- Yeni ürün alanı: `docs/MIMARI.md` Adım 0; kararlar `docs/adr/`.
+
+Bu dosyadaki kurallar ve eşikler şablondaki `ortak/` kaynağından gelir; elle düzenlenmez, `copier update` ile güncellenir.
+
+{% include 'ortak/kurallar.md.jinja' %}
+## Bu yığına özgü
+
+- Çekirdek (`core.ts`, `use-cases.ts`) hono, D1, fs ve ağ import etmez; port (`LinkStore`) core'da, adaptör `d1-store.ts`'de; G/Ç yalnız `d1-store.ts` ve `platform/` altında.
+- Bağlama tek yerde: `src/index.ts`. Girdi kenarda zod ile ayrıştırılır; çekirdek `Result` döner.
+- Klasörler: `src/features/<ad>/{core,use-cases,routes,d1-store}.ts` + testler, `src/shared/` (saf), `src/platform/` (adaptör), `migrations/` (yalnız ileri eklenir), `src/env.ts` (zod ile env doğrulama).
+- Beklenen hatalar `Result`, beklenmeyenler `AppError`/istisna; tek global yakalayıcı RFC 9457 `application/problem+json` döner.
+- Loglar istek kimlikli JSON; kişisel veri (IP, kullanıcı ajanı, gövde, sorgu dizgisi) loglanmaz.
+- Yetki yalnız `src/shared/authorize.ts` içindeki `authorize()` ile; varsayılan red. Route'lara satır içi rol kontrolü yazma.
+- Sır repoya girmez; yalnız `.dev.vars.example` / `.env.example`. Commit öncesi lefthook (biome + gitleaks) çalışır.
+- Yeni terim `GLOSSARY.md`'ye; bilinçli kestirme `RISKS.md`'ye tarihli yazılır.

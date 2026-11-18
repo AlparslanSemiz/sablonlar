@@ -1,71 +1,102 @@
+# Yeniden kullanılır iş akışları şablon reposundan, etiketle çağrılır ({{ ci_surum }}, sabit etiket; @main değil).
+# Seviye: {{ seviye }}.
 name: ci
 
 on:
   push:
     branches: [main]
   pull_request:
+{%- if seviye == 'urun' %}
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+{%- endif %}
 
 permissions:
   contents: read
 
-concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   kontrol:
+{%- if seviye == 'urun' %}
+    if: github.event_name != 'schedule'
+{%- endif %}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/node-kontrol.yml@{{ ci_surum }}
+
+  sir:
+{%- if seviye == 'urun' %}
+    if: github.event_name != 'schedule'
+{%- endif %}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }}
+{%- if seviye == 'urun' %}
+
+  # Haftalık; PR'ı kırmaz. Mutasyon puanı < %{{ esik_mutasyon }} ise kırmızı.
+  mutasyon:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    uses: AlparslanSemiz/sablonlar/.github/workflows/mutasyon.yml@{{ ci_surum }}
+    with:
+      tur: node
+
+  denetim:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    uses: AlparslanSemiz/sablonlar/.github/workflows/denetim.yml@{{ ci_surum }}
+    with:
+      tur: node
+{%- endif %}
+{%- if deploy and seviye == 'urun' %}
+
+  # Deploy: repo değişkeni CF_ENABLED='true' değilse iş kendini atlar (README "Deploy").
+  # Yalnız main'e push'ta, kontrol ve sır taraması yeşilse çalışır; önce staging, sonra production.
+  deploy-staging:
+    needs: [kontrol, sir]
+{%- raw %}
+    if: ${{ vars.CF_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+{%- endraw %}
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 10
+    environment: staging
+    concurrency: deploy-staging
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
           persist-credentials: false
-
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
           cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+{%- raw %}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+{%- endraw %}
+          preCommands: npx wrangler d1 migrations apply DB --remote --env staging
+          command: deploy --env staging
 
-      - name: Sırları tara (gitleaks)
-        run: |
-          set -euo pipefail
-          curl -sSfL -o gitleaks.tgz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
-          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tgz" | sha256sum -c -
-          tar -xzf gitleaks.tgz gitleaks
-          ./gitleaks git --redact --no-banner
-          rm -f gitleaks gitleaks.tgz
-
-      - run: npm ci
-      - name: Tüm kapılar (biome, tip, sınır, ölü kod, test)
-        run: npm run kontrol
-
-  # --- DEPLOY (kapalı) -------------------------------------------------------
-  # Açmak için (docs/MIMARI.md "CI/CD" satırına da not düş):
-  #   1. GitHub repo ayarlarında Environment oluştur: "production" (onay kuralı ekle).
-  #   2. Secrets: CLOUDFLARE_API_TOKEN (yalnız Workers + D1 düzenleme izni), CLOUDFLARE_ACCOUNT_ID.
-  #   3. wrangler.jsonc içindeki database_id'yi gerçek D1 kimliğiyle değiştir.
-  #   4. Aşağıdaki bloğun yorumunu kaldır. Deploy yalnız `kontrol` yeşilse ve main'de çalışır.
-  #   5. İlk deploy'dan sonra canlıda /health'i elle çağırıp çalıştığını doğrula.
-  #
-  # deploy:
-  #   needs: kontrol
-  #   if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-  #   runs-on: ubuntu-24.04
-  #   environment: production
-  #   timeout-minutes: 10
-  #   steps:
-  #     - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-  #       with:
-  #         persist-credentials: false
-  #     - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-  #       with:
-  #         node-version-file: .nvmrc
-  #         cache: npm
-  #     - run: npm ci
-  #     - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
-  #       with:
-  #         apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-  #         accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-  #         preCommands: npx wrangler d1 migrations apply DB --remote
-  #         command: deploy
+  deploy-production:
+    needs: deploy-staging
+{%- raw %}
+    if: ${{ vars.CF_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+{%- endraw %}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    environment: production
+    concurrency: deploy-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+{%- raw %}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+{%- endraw %}
+          preCommands: npx wrangler d1 migrations apply DB --remote --env production
+          command: deploy --env production
+{%- endif %}

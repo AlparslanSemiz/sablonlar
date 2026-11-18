@@ -1,19 +1,19 @@
 {
-  "name": "sablon-hono-workers",
+  "name": "{{ ad }}",
   "version": "0.1.0",
   "scripts": {
     "dev": "wrangler dev",
-    "kontrol": "npm run lint && npm run uzunluk && npm run tip && npm run sinir && npm run olu-kod && npm run test",
+    "kontrol": "npm run lint && npm run tip && npm run uzunluk && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
     "tip": "tsc --noEmit",
-    "sinir": "depcruise src --config .dependency-cruiser.cjs",
+    "sinir": "node scripts/sinir.mjs",
     "olu-kod": "knip",
-    "test": "vitest run --coverage",
+    "test": "vitest run{% if seviye == 'urun' %} --coverage{% endif %}",
     "mutasyon": "stryker run",
     "db:yerel": "wrangler d1 migrations apply DB --local",
     "prepare": "lefthook install",
-    "uzunluk": "node scripts/dosya-uzunlugu.mjs"
+    "uzunluk": "node scripts/dosya-uzunlugu.mjs --kok src --uzanti .ts"
   },
   "type": "module",
   "dependencies": {
@@ -37,7 +37,7 @@
     "wrangler": "^4.164.0"
   },
   "private": true,
-  "description": "Hono + Cloudflare Workers + D1 ürün şablonu",
+  "description": "{{ ad }}: Hono + Cloudflare Workers + D1 API'si",
   "engines": {
     "node": ">=22"
   },
