@@ -1,0 +1,43 @@
+name: surum
+
+# v* etiketi atilinca: kontrol, uv build, SHA256SUMS ve GitHub release.
+# Yazma izni yalniz release isinde.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  UV_LOCKED: "1"
+
+jobs:
+  surum:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - run: uv sync
+      - name: make kontrol
+        run: make kontrol
+      - name: Etiket ile surum ayni mi
+        run: |
+          version="$(uv version --short)"
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "etiket $GITHUB_REF_NAME, pyproject surumu v$version"; exit 1; }
+      - name: uv build
+        run: uv build
+      - name: SHA256SUMS
+        working-directory: dist
+        run: sha256sum -- *.whl *.tar.gz > SHA256SUMS
+      - name: GitHub release
+        env:
+{%- raw %}
+          GH_TOKEN: ${{ github.token }}
+{%- endraw %}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.whl dist/*.tar.gz dist/SHA256SUMS --title "$GITHUB_REF_NAME" --generate-notes --verify-tag

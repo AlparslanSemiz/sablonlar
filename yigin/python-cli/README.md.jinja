@@ -1,0 +1,61 @@
+# {{ ad }}
+
+Python CLI, araç ve veri hattı projesi (seviye: **{{ seviye }}**). `sablonlar` şablonundan `copier` ile üretildi; şablon düzeltmelerini `copier update` ile alırsın (`.copier-answers.yml` silinmez, elle düzenlenmez).
+
+Hazır gelenler: Python 3.12, uv, `src/` düzeni, sınır denetimi (import-linter), sıkı tip (pyright), ruff, pytest, CI (ortak iş akışları), commit öncesi kanca (lefthook + `gitleaks git`), isteğe bağlı JSON log ve örnek bir özellik (`notes`: SQLite'a not ekle/listele){% if seviye == 'urun' %}, vulture, core kapsama eşiği, haftalık mutasyon ve denetim{% endif %}{% if deploy and seviye == 'urun' %}, etiketle sürüm iş akışı (`surum.yml`){% endif %}.
+
+## Hızlı başlangıç
+
+```
+uv sync --locked
+cp .env.example .env
+uv run {{ ad }} notes add "ilk not"
+uv run {{ ad }} notes list
+make kontrol
+```
+
+`make kurulum` bağımlılıkları kurar ve commit öncesi kancayı açar (sistemde `lefthook` ve `gitleaks` olmalı).
+
+## Komutlar
+
+| Komut | Ne yapar |
+|---|---|
+| `make kontrol` | tek kapı: lint, tip, sınır{% if seviye == 'urun' %}, ölü kod{% endif %}, uzunluk, test (CI ile aynı) |
+| `make lint` / `make lint:duzelt` | ruff denetimi / biçimle ve düzelt |
+| `make tip` | pyright strict |
+| `make sinir` | import-linter; taranan dosya sayısı 0 ise kırmızı |
+| `make olu-kod` | vulture{% if seviye == 'prototip' %} (prototipte `kontrol` dışında){% endif %} |
+| `make uzunluk` | dosya uzunluğu (≤ {{ esik_dosya }} satır) |
+| `make test` | pytest{% if seviye == 'urun' %} + core kapsaması (≥ %{{ esik_kapsama }}){% endif %} |
+| `make mutasyon` | mutmut{% if seviye == 'urun' %} + puan eşiği (≥ %{{ esik_mutasyon }}); haftalık CI{% else %} (prototipte elle){% endif %} |
+| `make denetim` | pip-audit (bağımlılık açıkları) |
+| `make gizli` | `gitleaks git` ile geçmiş taraması |
+
+## JSON log
+
+Log varsayılan olarak düz metindir. JSON için `APP_LOG_FORMAT=json` ya da `{{ ad }} --log-format json ...`. Satırda yalnız zaman, düzey, logger adı, mesaj ve istisna türü bulunur; kişisel veri yazılmaz. Düzey: `APP_LOG_LEVEL`.
+
+## Düzen
+
+```
+src/{{ paket }}/cli.py              giriş ve bağlama noktası
+src/{{ paket }}/features/<ad>/      core.py (saf kurallar + port), use_cases.py, adapters.py
+src/{{ paket }}/shared/             config, log, hata tabanı (G/S yok)
+scripts/                    sinir.py, mutasyon_esik.py (kapı betikleri; testli)
+```
+
+Yeni özellik: `features/notes` klasörünü kopyala, adı değiştir, `cli.py` içinde bağla; `pyproject.toml` içindeki mutmut `source_paths` ve `pytest_add_cli_args_test_selection` satırlarına ekle. Sınır sözleşmeleri joker (`{{ paket }}.features.*`) kullandığı için ayrıca değişiklik gerekmez. Örnek özellik `notes` olarak kalır.
+{% if deploy and seviye == 'urun' %}
+## Sürüm
+
+`pyproject.toml` içindeki sürümü yükselt, `v<sürüm>` etiketini at: `surum.yml` kontrolü çalıştırır, `uv build` ile paketler, `SHA256SUMS` üretir ve GitHub release açar.
+{% endif %}
+## Şablondan güncelleme
+
+```
+copier update --defaults
+```
+
+Çakışma olursa işaretleri çöz, sonra `make kontrol`. Ortak iş akışlarının etiketi (`ci_surum`, şu an `{{ ci_surum }}`) `.copier-answers.yml` içindedir.
+
+Kurallar ve eşikler: `AGENTS.md`. Mimari: `docs/MIMARI.md`. Kararlar: `docs/adr/`. Lisans: MIT.
