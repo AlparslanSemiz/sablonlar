@@ -13,3 +13,7 @@ Kodda, testte ve belgede aynı ad kullanılır.
 | Görev (Task)        | Başlığı olan, tamamlanabilir kayıt                                                        |
 | Filtre              | `all`, `open` ya da `done`; `?filter=` URL parametresi                                    |
 | Tek dosya derlemesi | `npm run build:tek` çıktısı: `dist-tek/index.html`                                        |
+| Yedek               | `{ surum, gorevler }` biçimli JSON; depo ve dışa aktarma dosyası aynı biçimdir (`yedek.ts`) |
+| Göç                 | Eski sürüm yedeğini güncel sürüme çeviren fonksiyon (`GOCLER` tablosu)                    |
+| Karantina           | Okunamayan depo verisinin silinmeden `<anahtar>.karantina.<zaman>` anahtarına taşınması   |
+| Seviye              | `prototip` ya da `urun`; hangi kapıların açık olduğunu belirler (ADR 0001)                |

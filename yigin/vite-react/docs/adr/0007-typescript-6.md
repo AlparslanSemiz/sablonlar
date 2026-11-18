@@ -1,4 +1,4 @@
-# 0006: TypeScript 6'da sabit (7.0 değil)
+# 0007: TypeScript 6'da sabit (7.0 değil)
 
 Tarih: 2026-11-18
 Durum: Kabul edildi
@@ -21,6 +21,10 @@ TypeScript 7.0.2 çıktı (yerel derleyici), ama dependency-cruiser 18.8 onun AP
 
 - \+ Sınır denetimi gerçekten çalışır (kırılan örnekle kanıtlandı).
 - − Yerel derleyicinin hız kazancı ertelenir.
+
+## Dependabot
+
+Dependabot'ta yalnız `typescript` paketinin major güncellemesi yok sayılır (`update-types: version-update:semver-major`); minor ve patch gelmeye devam eder, diğer paketlerde hiçbir güncelleme yok sayılmaz. Gerekçe: major atlayışı (7.0) sınır kapısını sessizce kırdığı için elle, kapı denenerek yapılmalıdır. Sınır betiği ayrıca 0 modül taranırsa kırmızıdır, yani atlama olsa bile fark edilir.
 
 ## Çıkış planı
 

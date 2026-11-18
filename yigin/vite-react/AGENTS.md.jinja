@@ -1,0 +1,29 @@
+# AGENTS.md
+
+{{ ad }}: çevrimdışı çalışan Vite + React uygulaması (seviye: {{ seviye }}). Yanıtlar ve belgeler Türkçe.
+
+## Komutlar
+
+- `make kontrol` (ya da `npm run kontrol`): biome, tsc, dosya uzunluğu, sınır (depcruise){% if seviye == 'urun' %}, ölü kod (knip){% endif %}, vitest{% if seviye == 'urun' %} + kapsama{% endif %}, build, build:tek. Her değişiklikten sonra çalıştır; CI aynısını çalıştırır.
+- `npm run lint:duzelt`: biçim ve otomatik düzeltmeler.
+{%- if seviye == 'urun' %}
+- `npm run e2e`: Playwright duman, CSP ve axe testleri (CI'da da çalışır).
+- `npm run mutasyon`: StrykerJS (haftalık CI; puan < %{{ esik_mutasyon }} ise kırılır).
+{%- else %}
+- `npm run e2e`: Playwright duman, CSP ve axe testleri (prototip seviyesinde CI'da koşmaz; yerelde çalıştırılabilir).
+{%- endif %}
+
+Bu dosyadaki kurallar ve eşikler şablondaki `ortak/` kaynağından gelir; elle düzenlenmez, `copier update` ile güncellenir.
+
+{% include 'ortak/kurallar.md.jinja' %}
+## Bu yığına özgü
+
+- Çekirdek: `core.ts`, `use-cases.ts`, `yedek.ts` (React, DOM ve depolama yok); port `TaskStore` core.ts'de; adaptör `*-store.ts`.
+- Bağlama tek yerde: `src/app/compose.ts`. Dışarıdan gelen her şey (localStorage, yedek dosyası, URL parametresi) zod ile ayrıştırılır; tip tek kaynağı şemadır (`z.infer`).
+- Okunamayan depo verisi silinmez, `<anahtar>.karantina.<zaman>` anahtarına taşınır ve kullanıcıya bildirilir (`docs/adr/0008`).
+- İçe aktarma atomiktir: doğrulama ya da göç hatasında eski veri aynen kalır.
+- Barrel dosyası (`index.ts` ile toplu dışa aktarım) yok.
+- Kullanıcıya görünen metin `src/shared/tr.json` + `en.json` içindedir; koda gömme.
+- CSP `index.html` içindeki meta etiketindedir; gevşetme (`unsafe-inline`, `unsafe-eval`).
+- Alan terimleri `GLOSSARY.md`; bilinçli kestirmeler `RISKS.md`; 1Y kararlar `docs/adr/`.
+- Sır, token, kişisel bilgi repoya girmez (gitleaks).
