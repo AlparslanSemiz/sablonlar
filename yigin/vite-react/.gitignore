@@ -8,3 +8,8 @@ test-results
 playwright-report
 *.local
 .env
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.complexipy_cache/

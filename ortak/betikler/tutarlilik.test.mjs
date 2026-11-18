@@ -147,3 +147,14 @@ test("denetim kendini sınar: ihlalli iş akışı yakalanır", () => {
   for (const parca of ["ubuntu-24.04 değil", "timeout-minutes yok", "SHA'ya sabit değil", "persist-credentials", "dal adıyla", "permissions yok"])
     assert.match(sonuc, new RegExp(parca));
 });
+
+// Üründe make kontrol Python betiklerini, ruff'ı ve complexipy'yi koşar; önbellekleri çalışma ağacını kirletmemeli.
+const PYTHON_ONBELLEK_SATIRLARI = ["__pycache__/", "*.pyc", ".pytest_cache/", ".ruff_cache/", ".complexipy_cache/"];
+
+test("üç yığının .gitignore'u Python önbellek satırlarının hepsini içerir", () => {
+  for (const yigin of ["python-cli", "hono-workers", "vite-react"]) {
+    const satirlar = new Set(oku(`yigin/${yigin}/.gitignore`).split("\n").map((s) => s.trim()));
+    for (const satir of PYTHON_ONBELLEK_SATIRLARI)
+      assert.ok(satirlar.has(satir), `yigin/${yigin}/.gitignore: ${satir} yok`);
+  }
+});

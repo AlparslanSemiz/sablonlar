@@ -11,3 +11,4 @@ data/
 .env
 dist/
 node_modules/
+.complexipy_cache/
