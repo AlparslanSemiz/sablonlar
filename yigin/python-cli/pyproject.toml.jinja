@@ -12,6 +12,7 @@ dependencies = [
 
 [dependency-groups]
 dev = [
+    "complexipy==9.0.0",
     "import-linter==2.17",
     "pip-audit>=2.10.1",
     "pyright>=1.1.414",
@@ -42,21 +43,20 @@ src = ["src", "."]
 [tool.ruff.lint]
 preview = true
 explicit-preview-rules = true
+# Karmasiklik icin complexipy (bilissel) calisir. PLR0913/PLR0917/PLR1702 acikca secilir;
+# PLR0917 ve PLR1702 preview kurali, explicit-preview-rules ile yalniz bu kodlar acilir.
 select = [
-    "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "C90", "DTZ", "ARG", "PTH",
+    "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "DTZ", "ARG", "PTH",
     "PT", "RET", "RUF", "S", "SIM", "T20", "TID", "ANN", "PGH", "PL", "ERA",
-    "PLR1702",
+    "PLR0913", "PLR0917", "PLR1702",
 ]
-
-[tool.ruff.lint.mccabe]
-max-complexity = 10
 
 [tool.ruff.lint.pylint]
 max-args = {{ esik_parametre }}
 max-positional-args = {{ esik_parametre }}
-max-branches = 12
+max-branches = {{ esik_dal }}
 max-statements = {{ esik_fonksiyon }}
-max-nested-blocks = 3
+max-nested-blocks = {{ esik_ic_ice }}
 
 [tool.ruff.lint.flake8-tidy-imports]
 ban-relative-imports = "all"
@@ -67,6 +67,10 @@ known-local-folder = ["tests", "scripts"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "ARG001"]
+
+[tool.complexipy]
+paths = ["src", "scripts"]
+max-complexity-allowed = {{ esik_karmasiklik }}
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]

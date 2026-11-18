@@ -1,17 +1,18 @@
 # Tek kapi: CI ve ajan ayni komutu calistirir. Kapi kirilirsa kod duzeltilir, esik gevsetilmez.
-# Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni: kontrol lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon.
+# Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni: kontrol lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon (+ karmasiklik, kopya).
 RUN := uv run
 .NOTPARALLEL:
-.PHONY: kurulum kontrol lint lint\:duzelt tip sinir olu-kod uzunluk test mutasyon denetim gizli
+.PHONY: kurulum kontrol lint lint\:duzelt tip sinir olu-kod uzunluk karmasiklik kopya test mutasyon denetim gizli
 
 kurulum:
 	uv sync --locked
+	npm ci --ignore-scripts
 	lefthook install
 
 {% if seviye == 'urun' -%}
-kontrol: lint tip sinir olu-kod uzunluk test
+kontrol: lint tip sinir olu-kod uzunluk karmasiklik kopya test
 {%- else -%}
-kontrol: lint tip sinir uzunluk test
+kontrol: lint tip sinir uzunluk karmasiklik kopya test
 {%- endif %}
 
 lint:
@@ -32,8 +33,17 @@ sinir:
 olu-kod:
 	$(RUN) vulture
 
+# Fonksiyon (def'ten son satira) ve dosya uzunlugu, testler haric: scripts/uzunluk.py (stdlib ast)
 uzunluk:
-	$(RUN) pytest tests/test_kalite.py -o addopts=
+	$(RUN) python scripts/uzunluk.py --kok src --kok scripts --fonksiyon {{ esik_fonksiyon }} --dosya {{ esik_dosya }}
+
+# Bilissel karmasiklik (complexipy; sinir ve yollar pyproject.toml [tool.complexipy])
+karmasiklik:
+	$(RUN) complexipy
+
+# Kopya kod (jscpd, deterministik mod; esikler .jscpd.json, ortak esikler.toml'dan uretilir)
+kopya:
+	npx --no-install jscpd
 
 test:
 	$(RUN) pytest

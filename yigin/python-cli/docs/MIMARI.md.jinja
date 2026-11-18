@@ -109,7 +109,8 @@ Sınır denetimi aracı: import-linter (sürüm `uv.lock` ile sabit), CI'da ve `
 | Kalite | Uyarı | Yanıt | Ölçü |
 |---|---|---|---|
 | Değiştirilebilirlik | Core'a `sqlite3` import edilir | `lint-imports` kırılır | CI kırmızı |
-| Okunabilirlik | Karmaşıklığı 10'u aşan fonksiyon | `ruff check` (C901) kırılır | CI kırmızı |
+| Okunabilirlik | Bilişsel karmaşıklığı {{ esik_karmasiklik }}'i, fonksiyon uzunluğu {{ esik_fonksiyon }} satırı ya da dosya {{ esik_dosya }} satırı aşar | `make karmasiklik` (complexipy) ve `make uzunluk` kırılır | CI kırmızı |
+| Okunabilirlik | Kopya blok eklenir | `make kopya` (jscpd) kırılır | CI kırmızı |
 | Test edilebilirlik | Yeni kural eklenir | Sahte store ile DB'siz test | {% if seviye == 'urun' %}Core kapsaması ≥ %{{ esik_kapsama }}, mutasyon ≥ %{{ esik_mutasyon }}{% else %}Prototip: kapsama eşiği ve mutasyon kapalı{% endif %} |
 
 ## Ölçeğe göre seviye

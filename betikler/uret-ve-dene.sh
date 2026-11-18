@@ -90,7 +90,8 @@ uret() {
 kur() {
   adim "kurulum"
   if [ "$YIGIN" = python-cli ]; then
-    (cd "$URUN" && kos uv sync --locked -q)
+    # Python ürününde yalnız jscpd için Node araçları var (yaşam döngüsü betiği yok).
+    (cd "$URUN" && kos uv sync --locked -q && kos npm ci --ignore-scripts --silent)
   else
     (cd "$URUN" && kos npm ci --ignore-scripts --silent)
   fi
