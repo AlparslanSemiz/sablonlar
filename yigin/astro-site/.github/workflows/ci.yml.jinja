@@ -20,7 +20,7 @@ jobs:
 {%- if seviye == 'urun' %}
     if: github.event_name != 'schedule'
 {%- endif %}
-    uses: AlparslanSemiz/sablonlar/.github/workflows/node-kontrol.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/node-kontrol.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
     with:
       e2e: {{ 'true' if seviye == 'urun' else 'false' }}
 
@@ -28,24 +28,24 @@ jobs:
 {%- if seviye == 'urun' %}
     if: github.event_name != 'schedule'
 {%- endif %}
-    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
 {%- if seviye == 'urun' %}
 
   # Lighthouse CI bütçesi (lighthouserc.json) ve lychee kırık link (lychee.toml); yalnız urun seviyesi.
   site-denetim:
     if: github.event_name != 'schedule'
-    uses: AlparslanSemiz/sablonlar/.github/workflows/site-denetim.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/site-denetim.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
 
   # Haftalık; PR'ı kırmaz. Mutasyon puanı < %{{ esik_mutasyon }} ise kırmızı.
   mutasyon:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    uses: AlparslanSemiz/sablonlar/.github/workflows/mutasyon.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/mutasyon.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
     with:
       tur: node
 
   denetim:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    uses: AlparslanSemiz/sablonlar/.github/workflows/denetim.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/denetim.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
     with:
       tur: node
 {%- endif %}
@@ -70,7 +70,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: npm
+          package-manager-cache: false # yayın işi: derleme önbelleği zehirlenmesi (zizmor cache-poisoning)
       - run: npm ci --ignore-scripts
       - run: npm run build
       - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3

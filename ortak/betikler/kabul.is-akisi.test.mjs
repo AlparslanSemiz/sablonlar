@@ -34,6 +34,7 @@ function blok(metin, anahtar, girinti) {
   if (bas < 0) return "";
   const cikti = [satirlar[bas]];
   for (const s of satirlar.slice(bas + 1)) {
+    if (/^\s*\{%/.test(s)) continue; // jinja denetim satırları blok sınırı değildir
     if (s.trim() !== "" && s.search(/\S/) <= girinti) break;
     cikti.push(s);
   }
@@ -175,7 +176,7 @@ test("9: node-kontrol.yml PR'da oasdiff breaking --fail-on ERR koşar, tabanda d
 
 test("9: hono-workers ci.yml.jinja kontrol işine openapi: docs/openapi.json verir; diğer yığınlar vermez", () => {
   const hono = oku("yigin", "hono-workers", ".github", "workflows", "ci.yml.jinja");
-  assert.match(blok(hono, "kontrol", 2), /with:\s*\n\s+openapi:\s*docs\/openapi\.json/);
+  assert.match(blok(hono, "kontrol", 2), /with:\s*\n(?:\s*#[^\n]*\n)*\s+openapi:\s*docs\/openapi\.json/);
   for (const y of ["vite-react", "astro-site", "python-cli"]) {
     assert.doesNotMatch(oku("yigin", y, ".github", "workflows", "ci.yml.jinja"), /openapi:/, `${y} openapi girdisi vermemeli`);
   }

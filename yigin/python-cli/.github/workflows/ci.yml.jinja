@@ -20,25 +20,25 @@ jobs:
 {%- if seviye == 'urun' %}
     if: github.event_name != 'schedule'
 {%- endif %}
-    uses: AlparslanSemiz/sablonlar/.github/workflows/python-kontrol.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/python-kontrol.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
 
   sir:
 {%- if seviye == 'urun' %}
     if: github.event_name != 'schedule'
 {%- endif %}
-    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
 {%- if seviye == 'urun' %}
 
   # Haftalik; PR'i kirmaz. Mutasyon puani < %{{ esik_mutasyon }} ise kirmizi.
   mutasyon:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    uses: AlparslanSemiz/sablonlar/.github/workflows/mutasyon.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/mutasyon.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
     with:
       tur: python
 
   denetim:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    uses: AlparslanSemiz/sablonlar/.github/workflows/denetim.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/denetim.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
     with:
       tur: python
 {%- endif %}
