@@ -56,6 +56,23 @@ root_package = "pkg"
 name = "katmanlar"
 type = "layers"
 layers = ["pkg.a", "pkg.b"]
+broken_contract_guidance = "Ust katman alt katmani import eder; yonu duzelt."
+[[tool.importlinter.contracts]]
+name = "kardesler"
+type = "acyclic_siblings"
+ancestors = ["pkg.shared", "pkg.features.*"]
+broken_contract_guidance = "Dongudeki ortak parcayi alt module tasi."
+[[tool.importlinter.contracts]]
+name = "adaptorler"
+type = "protected"
+protected_modules = ["pkg.features.*.adapters"]
+allowed_importers = ["pkg.cli"]
+broken_contract_guidance = "Adaptoru yalniz cli import eder."
+[[tool.importlinter.contracts]]
+name = "ozel"
+type = "private_modules"
+packages_with_private_modules = ["pkg"]
+broken_contract_guidance = "Ozel modulu disaridan import etme."
 """
 MAKEFILE = "uzunluk:\n\t$(RUN) python scripts/uzunluk.py --dosya 300 --fonksiyon 50\n"
 JSCPD = {
@@ -466,6 +483,30 @@ class PythonTesti(Temel):
                 metin = (self.kok / "pyproject.toml").read_text(encoding="utf-8")
                 yaz(self.kok, "pyproject.toml", metin.replace(bolum, "tool.baska"))
                 self.kirmizi("yapilandirma yok")
+
+    def test_importlinter_guidance_ve_zorunlu_turler(self) -> None:
+        guidance = 'broken_contract_guidance = "Ust katman alt katmani import eder; yonu duzelt."\n'
+        yok = "'katmanlar': broken_contract_guidance yok"
+        vakalar = [
+            (guidance, "", yok),
+            (guidance, 'broken_contract_guidance = "   "\n', yok),
+            ('"acyclic_siblings"', '"independence"', "acyclic_siblings sozlesmesi yok"),
+            ('"protected"', '"forbidden"', "protected sozlesmesi yok"),
+            ('"private_modules"', '"layers"', "private_modules sozlesmesi yok"),
+        ]
+        for eski, yeni, parca in vakalar:
+            with self.subTest(parca=parca, yeni=yeni):
+                self.py()
+                metin_degistir(self.kok, "pyproject.toml", eski, yeni)
+                self.kirmizi(parca)
+
+    def test_importlinter_guidance_her_sozlesmede(self) -> None:
+        self.py()
+        metin = (self.kok / "pyproject.toml").read_text(encoding="utf-8")
+        satirlar = [s for s in metin.splitlines() if not s.startswith("broken_contract_guidance")]
+        yaz(self.kok, "pyproject.toml", "\n".join(satirlar))
+        for ad in ("katmanlar", "kardesler", "adaptorler", "ozel"):
+            self.kirmizi(f"'{ad}': broken_contract_guidance yok")
 
     def test_golge_yapilandirma(self) -> None:
         self.py()

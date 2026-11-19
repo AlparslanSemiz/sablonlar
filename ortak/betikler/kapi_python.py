@@ -19,6 +19,7 @@ RUFF_DEGERLERI = (
     ("max-positional-args", "parametre"),
     ("max-nested-blocks", "ic_ice_blok"),
 )
+ZORUNLU_SOZLESME_TURLERI = ("acyclic_siblings", "protected", "private_modules")
 GOLGE_DOSYALAR = ("ruff.toml", ".ruff.toml", ".importlinter")
 UZUNLUK_BAYRAKLARI = (
     ("dosya_satir", re.compile(r"--(?:dosya|sinir|max-dosya|dosya-satir)[= ](\d+)")),
@@ -156,7 +157,7 @@ def complexipy_denetle(tool: Json, e: Esikler) -> list[str]:
 
 
 def importlinter_denetle(tool: Json) -> list[str]:
-    """import-linter: sozlesme var, ignore_imports yok."""
+    """import-linter: sozlesme var, ignore_imports yok, her sozlesmede guidance, uc tur mevcut."""
     ayar = as_dict(tool.get("importlinter"))
     if not ayar:
         return ["pyproject [tool.importlinter]: yapilandirma yok"]
@@ -165,10 +166,19 @@ def importlinter_denetle(tool: Json) -> list[str]:
     if "ignore_imports" in ayar:
         bulgu.append("pyproject [tool.importlinter]: ignore_imports kullanilamaz")
     for sozlesme in sozlesmeler:
+        ad = sozlesme.get("name")
         if "ignore_imports" in sozlesme:
-            bulgu.append(
-                f"pyproject importlinter sozlesmesi {sozlesme.get('name')!r}: ignore_imports"
-            )
+            bulgu.append(f"pyproject importlinter sozlesmesi {ad!r}: ignore_imports")
+        rehber = sozlesme.get("broken_contract_guidance")
+        if not isinstance(rehber, str) or not rehber.strip():
+            bulgu.append(f"pyproject importlinter sozlesmesi {ad!r}: broken_contract_guidance yok")
+    turler = {sozlesme.get("type") for sozlesme in sozlesmeler}
+    if sozlesmeler:
+        bulgu.extend(
+            f"pyproject [tool.importlinter]: {tur} sozlesmesi yok"
+            for tur in ZORUNLU_SOZLESME_TURLERI
+            if tur not in turler
+        )
     return bulgu
 
 
