@@ -1,0 +1,97 @@
+---
+// Tek taban yerleşim: <head> (Seo), atlama bağlantısı, gezinti, dil seçimi, içerik ve yasal alt bilgi.
+// Satır içi script/stil yoktur (CSP). Stiller derlemede ayrı CSS dosyasına çıkar.
+import Seo from "../components/Seo.astro";
+import { ceviri } from "../i18n";
+import { type Dil, site } from "../lib/site";
+
+interface Props {
+  dil: Dil;
+  /** Dil önekinden sonraki yol ("" ya da "iletisim/"); 404 gibi dilsiz sayfada verilmez. */
+  yol?: string;
+  baslik: string;
+  aciklama: string;
+  noindex?: boolean;
+  diller?: Dil[];
+  jsonLdVeri?: Record<string, unknown>;
+}
+
+const { dil, diller = site.diller, ...seo } = Astro.props;
+const t = ceviri(dil);
+const aktifYol = seo.yol ?? "";
+const analitikToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
+const gezinti = [
+  { yol: "", ad: t.gezinti.ana },
+  { yol: "iletisim/", ad: t.gezinti.iletisim },
+];
+---
+<!doctype html>
+<html lang={dil}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <Seo dil={dil} diller={diller} {...seo} />
+    {
+      analitikToken !== "" && (
+        <script
+          is:inline
+          defer
+          src="https://static.cloudflareinsights.com/beacon.min.js"
+          data-cf-beacon={JSON.stringify({ token: analitikToken })}
+        />
+      )
+    }
+  </head>
+  <body>
+    <a class="atla" href="#icerik">{t.atla}</a>
+    <header>
+      <nav aria-label={t.gezinti.etiket}>
+        {gezinti.map((g) => <a href={`/${dil}/${g.yol}`} aria-current={g.yol === aktifYol ? "page" : undefined}>{g.ad}</a>)}
+      </nav>
+      <nav aria-label={t.gezinti.dilSec} class="diller">
+        {diller.map((d) => <a href={`/${d}/${aktifYol}`} lang={d} hreflang={d} aria-current={d === dil ? "true" : undefined}>{ceviri(d).dilAdi}</a>)}
+      </nav>
+    </header>
+    <main id="icerik"><slot /></main>
+    <footer>
+      <nav aria-label={t.altBilgi.etiket}>
+        <a href={`/${dil}/impressum/`}>{t.altBilgi.impressum}</a>
+        <a href={`/${dil}/datenschutz/`}>{t.altBilgi.datenschutz}</a>
+      </nav>
+    </footer>
+  </body>
+</html>
+
+<style is:global>
+  :root {
+    color-scheme: light;
+    --metin: #1a1a1a;
+    --zemin: #ffffff;
+    --vurgu: #0b4fa8;
+    --cizgi: #595959;
+  }
+  body {
+    margin: 0 auto;
+    max-width: 46rem;
+    padding: 1rem;
+    font: 1.0625rem/1.6 system-ui, sans-serif;
+    color: var(--metin);
+    background: var(--zemin);
+  }
+  a { color: var(--vurgu); }
+  a:focus-visible, button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 3px solid var(--vurgu);
+    outline-offset: 2px;
+  }
+  header { display: flex; flex-wrap: wrap; gap: 1rem; justify-content: space-between; }
+  nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+  footer { margin-top: 3rem; border-top: 1px solid var(--cizgi); padding-top: 1rem; }
+  .atla { position: absolute; left: -10000px; }
+  .atla:focus { position: static; }
+  [aria-current] { font-weight: 700; }
+  label { display: block; margin-top: 1rem; font-weight: 600; }
+  input, textarea { box-sizing: border-box; width: 100%; padding: 0.5rem; border: 1px solid var(--cizgi); font: inherit; }
+  button { margin-top: 1rem; padding: 0.6rem 1.2rem; border: 0; color: #fff; background: var(--vurgu); font: inherit; cursor: pointer; }
+  .durum { display: none; margin-top: 1rem; padding: 0.75rem; border: 2px solid var(--cizgi); }
+  .durum:target { display: block; }
+</style>

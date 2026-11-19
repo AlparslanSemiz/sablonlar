@@ -1,0 +1,22 @@
+---
+// Yasal bilgi: yalnız site.config.json'daki yasal alanlardan (şablonda gerçek kişi bilgisi yok;
+// ‹...› yer tutucuları mimari_denetim ile yakalanır). noindex: sitemap'te yok.
+
+import { ceviri } from "../../i18n";
+import Taban from "../../layouts/Taban.astro";
+import { type Dil, dilYollari, site } from "../../lib/site";
+
+export const getStaticPaths = dilYollari;
+const dil = Astro.params.dil as Dil;
+const t = ceviri(dil);
+---
+<Taban dil={dil} yol="impressum/" noindex baslik={t.impressum.seoBaslik} aciklama={t.impressum.seoAciklama}>
+  <h1>{t.impressum.baslik}</h1>
+  <h2>{t.impressum.saglayici}</h2>
+  <p>{site.yasal.sorumlu}</p>
+  <h2>{t.impressum.adres}</h2>
+  <p>{site.yasal.adres}</p>
+  <h2>{t.impressum.iletisim}</h2>
+  <p>{t.impressum.iletisimMetni} <a href={`/${dil}/iletisim/`}>{t.gezinti.iletisim}</a></p>
+  <p>{t.impressum.uyari}</p>
+</Taban>

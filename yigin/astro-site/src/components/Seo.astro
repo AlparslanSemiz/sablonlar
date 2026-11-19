@@ -1,0 +1,49 @@
+---
+// <head> SEO: title, description, canonical, hreflang (+ x-default = ana dil), Open Graph, Twitter,
+// JSON-LD ve noindex. OG görseli astro:assets ile işlenir (özetli, önbelleklenebilir dosya adı).
+import { getImage } from "astro:assets";
+import ogGorsel from "../assets/og.png";
+import { alternatifler, jsonLd, jsonLdMetni, ogYerel, sayfaUrl } from "../lib/seo";
+import { type Dil, kok, site } from "../lib/site";
+
+interface Props {
+  dil: Dil;
+  /** Dil önekinden sonraki yol ("" ya da "iletisim/"). Verilmezse canonical ve hreflang yazılmaz (404). */
+  yol?: string;
+  baslik: string;
+  aciklama: string;
+  noindex?: boolean;
+  /** Sayfanın var olduğu diller (öntanım: hepsi). */
+  diller?: Dil[];
+  /** Hazır JSON-LD (öntanım: ana sayfa WebSite, diğerleri WebPage). */
+  jsonLdVeri?: Record<string, unknown>;
+}
+
+const { dil, yol, baslik, aciklama, noindex = false, diller = site.diller, jsonLdVeri } = Astro.props;
+const tamBaslik = `${baslik} | ${site.ad}`;
+const gorsel = await getImage({ src: ogGorsel, width: 1200, height: 630, format: "png" });
+const ogUrl = new URL(gorsel.src, `${kok}/`).href;
+const kanonik = yol === undefined ? undefined : sayfaUrl({ kok, dil, yol });
+const alternatifListesi =
+  yol === undefined ? [] : alternatifler({ kok, diller, anaDil: site.anaDil, yol });
+const veri = jsonLdVeri ?? jsonLd({ kok, dil, yol: yol ?? "", ad: site.ad, baslik: tamBaslik, aciklama });
+---
+<title>{tamBaslik}</title>
+<meta name="description" content={aciklama} />
+{noindex && <meta name="robots" content="noindex,follow" />}
+{kanonik && <link rel="canonical" href={kanonik} />}
+{alternatifListesi.map((a) => <link rel="alternate" hreflang={a.hreflang} href={a.href} />)}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content={site.ad} />
+<meta property="og:title" content={tamBaslik} />
+<meta property="og:description" content={aciklama} />
+<meta property="og:locale" content={ogYerel(dil)} />
+{kanonik && <meta property="og:url" content={kanonik} />}
+<meta property="og:image" content={ogUrl} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content={tamBaslik} />
+<meta name="twitter:description" content={aciklama} />
+<meta name="twitter:image" content={ogUrl} />
+<script is:inline type="application/ld+json" set:html={jsonLdMetni(veri)} />

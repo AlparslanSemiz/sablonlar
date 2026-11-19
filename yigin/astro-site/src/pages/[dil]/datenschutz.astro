@@ -1,0 +1,29 @@
+---
+// Gizlilik bildirimi: sorumlu bilgisi site.config.json'dan; bekleme listesi bölümü yalnız
+// waitlist modülü üretildiyse (bekleme.astro var) görünür. noindex: sitemap'te yok.
+
+import { ceviri } from "../../i18n";
+import Taban from "../../layouts/Taban.astro";
+import { type Dil, dilYollari, site } from "../../lib/site";
+
+export const getStaticPaths = dilYollari;
+const dil = Astro.params.dil as Dil;
+const t = ceviri(dil).datenschutz;
+const beklemeVar = Object.keys(import.meta.glob("./bekleme.astro")).length > 0;
+---
+<Taban dil={dil} yol="datenschutz/" noindex baslik={t.seoBaslik} aciklama={t.seoAciklama}>
+  <h1>{t.baslik}</h1>
+  <h2>{t.sorumluBaslik}</h2>
+  <p>{site.yasal.sorumlu}<br />{site.yasal.adres}</p>
+  <h2>{t.barindirmaBaslik}</h2>
+  <p>{t.barindirma}</p>
+  <h2>{t.cerezBaslik}</h2>
+  <p>{t.cerez}</p>
+  <h2>{t.formBaslik}</h2>
+  <p>{t.form}</p>
+  <h2>{t.analitikBaslik}</h2>
+  <p>{t.analitik}</p>
+  {beklemeVar && (<><h2>{t.beklemeBaslik}</h2><p>{t.bekleme}</p></>)}
+  <h2>{t.haklarBaslik}</h2>
+  <p>{t.haklar}</p>
+</Taban>

@@ -1,0 +1,15 @@
+---
+import IletisimFormu from "../../components/IletisimFormu.astro";
+import { ceviri } from "../../i18n";
+import Taban from "../../layouts/Taban.astro";
+import { type Dil, dilYollari } from "../../lib/site";
+
+export const getStaticPaths = dilYollari;
+const dil = Astro.params.dil as Dil;
+const t = ceviri(dil);
+---
+<Taban dil={dil} yol="iletisim/" baslik={t.iletisim.seoBaslik} aciklama={t.iletisim.seoAciklama}>
+  <h1>{t.iletisim.baslik}</h1>
+  <p>{t.iletisim.giris}</p>
+  <IletisimFormu dil={dil} />
+</Taban>
