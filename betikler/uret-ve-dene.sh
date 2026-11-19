@@ -150,7 +150,7 @@ geri_al() {
 
 # Bir kir betiğinin satırlarını sınar ve uygular: ad|komut|regex (üçü de dolu).
 kir_betigi() {
-  local betik="$1" ad komut regex cikti="$TMP/kir.cikti" satir liste
+  local betik="$1" ad komut regex cikti="$TMP/kir.cikti" satir liste grep_rc
   liste="$(bash "$betik" liste "$URUN")" || hata "$(basename "$betik") liste başarısız"
   while IFS= read -r satir; do
     [ -n "$satir" ] || continue
@@ -162,8 +162,15 @@ kir_betigi() {
     if (cd "$URUN" && kos bash -c "$komut") >"$cikti" 2>&1; then
       cat "$cikti"; hata "kapı '$ad' kırılmadı (komut 0 döndü): $komut"
     fi
-    grep -Eq "$regex" "$cikti" || { cat "$cikti"; hata "kapı '$ad' beklenen çıktıyı vermedi: /$regex/"; }
-    echo "kırmızı (beklenen): $(grep -Em1 "$regex" "$cikti")"
+    # '-e': '-' ile başlayan regex grep'e seçenek olarak geçmesin. rc=1 eşleşme yok, rc=2 grep/regex hatası.
+    grep_rc=0
+    grep -Eq -e "$regex" "$cikti" || grep_rc=$?
+    if [ "$grep_rc" -eq 1 ]; then
+      cat "$cikti"; hata "kapı '$ad' beklenen çıktıyı vermedi: /$regex/"
+    elif [ "$grep_rc" -ne 0 ]; then
+      hata "regex/grep hatası: $regex"
+    fi
+    echo "kırmızı (beklenen): $(grep -Em1 -e "$regex" "$cikti")"
     geri_al
     (cd "$URUN" && kos bash -c "$komut") >"$cikti" 2>&1 || { cat "$cikti"; hata "geri aldıktan sonra kapı '$ad' yeşile dönmedi"; }
     echo "geri alındı, yeşil: $komut"

@@ -310,3 +310,20 @@ test("kabul 10: RISKS.md'lerde 'araçla denetlenmiyor' kalmamıştır; kalan bo�
     assert.match(m, /2026-11-\d\d/, `${yg}: tarihli satır yok`);
   }
 });
+
+// --- kir regex'i '-' ile başlayabilir: grep'e -e ile verilir ------------------------------
+test("kir: uret-ve-dene.sh içindeki her grep -E ... \"$regex\" çağrısı -e kullanır; '--sinir' regex'i eşleşir", () => {
+  const satirlar = oku("betikler", "uret-ve-dene.sh").split("\n");
+  const cagrilar = satirlar.filter((s) => /grep -E\w*\b.*"\$regex"/.test(s));
+  assert.ok(cagrilar.length >= 2, "regex ile grep çağrısı bulunamadı");
+  for (const s of cagrilar) {
+    assert.match(s, /grep -E\w* -e "\$regex"/, `grep -E çağrısı -e içermiyor: ${s.trim()}`);
+  }
+  const kir = oku("betikler", "kir", "hono-workers.boyut.sh").match(/^boyut-sinir-gevsetme\|[^|]*\|(.+)$/m);
+  assert.ok(kir, "hono-workers.boyut.sh regex satırı yok");
+  const r = spawnSync("grep", ["-E", "-e", kir[1]], {
+    input: "KAPI UYUMU KIRMIZI: scripts.boyut --sinir 500 > worker_kb 300 kB\n",
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 0, `grep -E -e rc=${r.status}: ${r.stderr}`);
+});
