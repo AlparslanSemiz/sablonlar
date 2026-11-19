@@ -1,0 +1,21 @@
+# Kopyala: cp .dev.vars.example .dev.vars   (.dev.vars git'e girmez)
+# Gerçek sırlar buraya YAZILMAZ; canlıda `wrangler secret put` ile verilir.
+# Yerelde bu dosya wrangler.jsonc'taki vars değerlerini ezer.
+ENVIRONMENT=development
+LOG_LEVEL=debug
+# CORS için izinli tek köken (yerel arayüz). Boş bırakılırsa hiçbir köken izin almaz.
+ALLOWED_ORIGIN=http://localhost:5173
+{%- if 'zamanli' in profiller %}
+# zamanli profili (hepsi secret; yalnız ad, değer yazma). Boş kanal = kanal kapalı.
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+TELEGRAM_WEBHOOK_SECRET=
+DISCORD_WEBHOOK_URL=
+{%- endif %}
+{%- if 'llm' in profiller %}
+# llm profili: anahtar yalnız secret (`npx wrangler secret put LLM_API_KEY`). Boşsa uç 503 döner.
+LLM_API_KEY=
+{%- endif %}
+# Yalnız CI/deploy için (yerelde gerekmez). Değerleri GitHub Secrets'a koy, repoya değil.
+CLOUDFLARE_ACCOUNT_ID=
+CLOUDFLARE_API_TOKEN=

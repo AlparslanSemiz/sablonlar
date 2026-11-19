@@ -1,0 +1,38 @@
+# 0008: Zamanlı işler (cron), idempotency ve bildirim kanalları
+
+Tarih: 2026-11-19
+Durum: Kabul edildi
+Kapı: 2Y
+
+## Bağlam
+
+`zamanli` profili seçildi: ürün belirli saatlerde iş çalıştırıp Telegram ve/veya Discord'a haber verecek. Cloudflare cron tetikleyicisi bir isteğe bağlı değildir (`scheduled` işleyicisi), aynı tetik yeniden teslim edilebilir (en az bir kez) ve çalışma süresi sınırlıdır. Çift bildirim, takılı kalan iş ve sessiz hata üç gerçek risktir.
+
+## Karar
+
+- **İşleyici:** `src/index.ts` varsayılan dışa aktarımı `Object.assign(app, { scheduled })` olur; Workers çalışma zamanı `fetch` ve `scheduled`'i aynı nesneden okur, testler `app.request` ile aynı nesneyi kullanır. Başarısızlık fırlatılır: Cloudflare çağrıyı hatalı işaretler ve Workers Logs'ta görünür.
+- **İşler:** `src/features/zamanli/core.ts` içindeki `ISLER` tablosu (`ad`, `cron`, `mesaj`). Her `cron` satırı `wrangler.jsonc` `env.production.triggers.crons` içinde de yazılır; `core.test.ts` ikisinin aynı olduğunu denetler (sürüklenme kırmızı). Staging'de cron kapalıdır (gerçek kanallara mesaj gitmesin).
+- **Idempotency:** iş anahtarı `cron|planlı an` (`isAnahtari`). D1 `zamanli_isler` (göç `0004`) tek ifadeyle anahtarı talep eder (`INSERT ... ON CONFLICT DO UPDATE ... WHERE`): kayıt yoksa eklenir; `hata` durumundaki ya da 15 dakikadan eski `calisiyor` (çöken çalışmadan kalan) kayıt yeniden alınır; `tamam` ya da başka çalışmanın tuttuğu kayıt alınamaz ve iş atlanır. Bildirim başarısızsa kayıt `hata` olur, aynı tetik yeniden gelirse iş yeniden denenir.
+- **Bildirim portu:** çekirdek `Bildirici` port'unu tanımlar; adaptörler `bildirim.ts`'tedir: Telegram `sendMessage` ve Discord gelen-webhook. Yapılandırılmayan kanal yoktur. En az bir kanal başarılıysa iş başarılı sayılır (bir kanalın çökmesi öbür kanala çift mesaj göndermez); hiç kanal yoksa ya da hepsi başarısızsa iş `hata` olur. Belirteç ve webhook adresi yalnız secret'tır; loglanmaz.
+- **Telegram gelen webhook:** `POST /v1/zamanli/telegram`. Telegram `setWebhook` çağrısına verilen `secret_token`, her istekte `X-Telegram-Bot-Api-Secret-Token` başlığıyla gelir; sabit zamanlı karşılaştırılır (yanlış: 401, sır tanımsız: uç kapalı, 404). Yalnız `TELEGRAM_CHAT_ID` sohbetinin `/durum` komutu yanıtlanır; başka sohbet yok sayılır.
+- **CPU/zaman bütçesi:** bir çalışmanın saat bütçesi 5 sn (`ZAMAN_BUTCESI_MS`); eski kayıtların temizliği en çok 5 parti × 200 satırdır (`MAKS_PARTI`, `PARTI_BOYUTU`), bütçe bitince kalan iş sonraki çalışmaya kalır. **CPU sınırı notu:** cron çağrısı da Worker CPU süresi sınırına tabidir; ücretsiz planda çağrı başına çok kısa (on milisaniye mertebesi), ücretli planda çok daha uzun bir CPU süresi tanınır ve G/Ç beklemesi (ağ, D1) CPU süresi sayılmaz. Uzun ya da CPU yoğun iş bu işleyiciye konmaz; Queues ya da parçalara bölünmüş cron kullanılır. Rakamlar Cloudflare tarafında değişebilir: canlıya çıkmadan "Workers limits" sayfasından doğrula.
+- **Hesap başına 5 cron:** ücretsiz planda hesap başına en çok 5 cron tetikleyicisi vardır (ücretli planda çok daha fazla). Sayı hesaptaki bütün Worker'ların toplamıdır; bu şablon yalnız production'da cron açar (staging kapalı) ve `core.test.ts` production cron sayısının 5'i geçmediğini denetler. Aynı hesapta başka ürünler de cron kullanıyorsa toplamı elle say.
+- **Sırlar:** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET` (en az 16 karakter), `DISCORD_WEBHOOK_URL`: hepsi `wrangler secret put`; `.dev.vars.example` yalnız adları taşır.
+
+## Değerlendirilen seçenekler
+
+- **KV ile idempotency anahtarı:** KV eventually-consistent; iki eşzamanlı tetik ikisi de "yok" görür. D1'in tek ifadeli koşullu yazısı bunu kapatır.
+- **Durable Object alarmı:** Tek örnek garantisi güçlü ama ek kavram, ek maliyet ve test yükü; tek Worker + D1 yeterli.
+- **İş başına Queue:** Uzun/çok adımlı iş için doğru; bu profilin işi kısa bildirimdir. Gerekirse ürün ekler.
+- **Bildirimi `waitUntil` ile arka plana atmak:** Hata görünmez olur ve kayıt `tamam` yazılır; sonucu beklemek kaydı doğru tutar.
+
+## Sonuçlar
+
+- \+ Yeniden teslim edilen tetik çift bildirim üretmez; hata görünür ve yeniden denenebilir.
+- \- Bir kanal başarılı, öbürü başarısızken iş `tamam` sayılır (başarısız kanal sessiz kalabilir; log satırı `zamanlı iş` yalnız sonucu yazar).
+- \- `calisiyor` kaydı çökmeden sonra 15 dakika boyunca yeniden denenemez.
+- \- Cron ifadeleri iki yerde (kod ve wrangler) yazılır; sürüklenmeyi yalnız test yakalar.
+
+## Çıkış planı (2Y)
+
+Bildirim kanalı eklemek/değiştirmek yalnız `bildirim.ts` ve env şemasıdır (`Bildirici` port'u sabit). Zamanlayıcı başka bir sisteme taşınırsa `calistir` use-case'i aynı kalır, yalnız `index.ts` bağlaması değişir.

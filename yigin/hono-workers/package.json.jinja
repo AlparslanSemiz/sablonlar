@@ -3,14 +3,15 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "wrangler dev",
-    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test",
+    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %}{% if 'llm' in profiller %} && npm run eval{% endif %} && npm run test",
     "kapi": "python3 scripts/check_gates.py",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
     "tip": "tsc --noEmit",
     "sinir": "node scripts/sinir.mjs",
     "olu-kod": "knip",
-    "test": "vitest run{% if seviye == 'urun' %} --coverage{% endif %}",
+    "test": "vitest run{% if 'llm' in profiller %} --project birim --project kenar{% endif %}{% if seviye == 'urun' %} --coverage{% endif %}",{% if 'llm' in profiller %}
+    "eval": "vitest run --project eval",{% endif %}
     "mutasyon": "stryker run",
     "db:yerel": "wrangler d1 migrations apply DB --local",
     "prepare": "lefthook install",

@@ -1,0 +1,6 @@
+# Kombinasyon: hono-workers urun, iki profil birden (zamanli + llm). Alanlar copier cevaplarıdır.
+yigin: hono-workers
+seviye: urun
+profiller:
+  - zamanli
+  - llm

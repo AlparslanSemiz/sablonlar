@@ -1,12 +1,33 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
+{%- if 'zamanli' in profiller or 'llm' in profiller %}
+import { type Env, parseEnv } from "./env";
+{%- endif %}
 import { createD1LinkStore } from "./features/links/d1-store";
 import { createLinksRouter } from "./features/links/routes";
 import type { LinkDeps } from "./features/links/use-cases";
+{%- if 'llm' in profiller %}
+import type { LlmHata } from "./features/llm/core";
+import { createD1Butce } from "./features/llm/d1-butce";
+import { createHttpSaglayici } from "./features/llm/saglayici-http";
+import { type LlmDeps, ozetle } from "./features/llm/use-cases";
+{%- endif %}
+{%- if 'zamanli' in profiller %}
+import { createCokluBildirici, kanallariKur } from "./features/zamanli/bildirim";
+import { createD1ZamanliStore } from "./features/zamanli/d1-store";
+import { createZamanliRouter } from "./features/zamanli/routes";
+import { calistir, type ZamanliDeps } from "./features/zamanli/use-cases";
+{%- endif %}
 import type { AppEnv } from "./platform/app-env";
 import { guvenlik } from "./platform/guvenlik";
 import { hizSiniri } from "./platform/hiz-siniri";
+{%- if 'zamanli' in profiller %}
+import { createLogger } from "./platform/logger";
+{%- endif %}
 import { requestContext } from "./platform/middleware";
 import { onError, onNotFound, problemResponse } from "./platform/problem";
+{%- if 'llm' in profiller %}
+import { AppError } from "./shared/errors";
+{%- endif %}
 import { uuidV7 } from "./shared/ids";
 
 // Tek bağlama noktası (kural 8): bağımlılıklar yalnız burada birbirine bağlanır.
@@ -46,9 +67,101 @@ app.route(
   }),
 );
 
+{%- if 'zamanli' in profiller %}
+
+// zamanli profili: Telegram gelen webhook ucu (sır başlığı doğrulanır).
+const zamanliBagimliliklar = (env: Env, db: D1Database): ZamanliDeps => ({
+  store: createD1ZamanliStore(db),
+  bildirici: createCokluBildirici(
+    kanallariKur(
+      {
+        telegramBelirteci: env.TELEGRAM_BOT_TOKEN,
+        telegramSohbet: env.TELEGRAM_CHAT_ID,
+        discordUrl: env.DISCORD_WEBHOOK_URL,
+      },
+      (girdi, init) => fetch(girdi, init),
+    ),
+  ),
+  now: () => new Date(),
+});
+
+app.route(
+  "/v1/zamanli",
+  createZamanliRouter((c) => zamanliBagimliliklar(c.var.env, c.env.DB)),
+);
+{%- endif %}
+{%- if 'llm' in profiller %}
+
+// llm profili: bütçe kesicili, şemayla doğrulanan özet ucu. Anahtar yalnız env'den (secret) gelir.
+const LLM_HATALARI: Record<LlmHata, { status: number; slug: string; title: string }> = {
+  gecersiz_girdi: { status: 422, slug: "invalid-input", title: "Geçersiz metin" },
+  istek_tavani: { status: 429, slug: "llm-request-cap", title: "Günlük istek tavanı doldu" },
+  token_tavani: { status: 429, slug: "llm-token-cap", title: "Günlük token tavanı doldu" },
+  gecersiz_cikti: { status: 502, slug: "llm-invalid-output", title: "Model çıktısı şemaya uymadı" },
+  zaman_asimi: { status: 504, slug: "llm-timeout", title: "Sağlayıcı zaman aşımı" },
+  saglayici_hatasi: { status: 502, slug: "llm-provider-error", title: "Sağlayıcı hatası" },
+  gecersiz_yanit: { status: 502, slug: "llm-invalid-response", title: "Sağlayıcı yanıtı geçersiz" },
+};
+
+function llmBagimliliklar(env: Env, db: D1Database): LlmDeps | undefined {
+  if (env.LLM_API_KEY === undefined || env.LLM_BASE_URL === undefined) return undefined;
+  return {
+    saglayici: createHttpSaglayici({
+      baseUrl: env.LLM_BASE_URL,
+      apiKey: env.LLM_API_KEY,
+      model: env.LLM_MODEL,
+      fetchFn: (girdi, init) => fetch(girdi, init),
+      zamanAsimiMs: env.LLM_ZAMAN_ASIMI_MS,
+    }),
+    butce: createD1Butce(db),
+    tavan: {
+      gunlukIstek: env.LLM_GUNLUK_ISTEK,
+      gunlukToken: env.LLM_GUNLUK_TOKEN,
+      maksCiktiToken: env.LLM_MAKS_CIKTI_TOKEN,
+    },
+    now: () => new Date(),
+  };
+}
+
+app.post("/v1/llm/ozet", async (c) => {
+  const deps = llmBagimliliklar(c.var.env, c.env.DB);
+  if (deps === undefined) {
+    throw new AppError(503, "llm-not-configured", "LLM yapılandırılmadı");
+  }
+  const govde: unknown = await c.req.json().catch(() => undefined);
+  const metin =
+    typeof govde === "object" && govde !== null && "metin" in govde ? govde.metin : undefined;
+  const sonuc = await ozetle(deps, metin);
+  if (sonuc.ok) return c.json(sonuc.value);
+  const h = LLM_HATALARI[sonuc.error];
+  throw new AppError(h.status, h.slug, h.title);
+});
+{%- endif %}
+
 app.doc31("/openapi.json", {
   openapi: "3.1.0",
   info: { title: "{{ ad }} API", version: "0.1.0" },
 });
 
+{%- if 'zamanli' in profiller %}
+
+// Cron tetiği: aynı cron + planlı an tek seferlik işlenir (use-cases.ts). Başarısızlık fırlatılır
+// ki Cloudflare çağrıyı hatalı işaretlesin ve Workers Logs'ta görünsün.
+async function scheduled(controller: ScheduledController, hamEnv: AppEnv["Bindings"]) {
+  const env = parseEnv(hamEnv);
+  const logger = createLogger(crypto.randomUUID(), env.LOG_LEVEL);
+  const sonuc = await calistir(zamanliBagimliliklar(env, hamEnv.DB), {
+    cron: controller.cron,
+    scheduledTime: controller.scheduledTime,
+  });
+  logger.info("zamanlı iş", { cron: controller.cron, sonuc: sonuc.ok ? sonuc.value : sonuc.error });
+  if (!sonuc.ok) throw new Error(`zamanlı iş başarısız: ${sonuc.error}`);
+}
+
+// Workers çalışma zamanı varsayılan dışa aktarımdan `fetch` ve `scheduled` işleyicilerini okur;
+// testler `app.request` ile aynı nesneyi kullanır.
+export default Object.assign(app, { scheduled });
+{%- else %}
+
 export default app;
+{%- endif %}

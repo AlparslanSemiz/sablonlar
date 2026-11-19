@@ -1,3 +1,19 @@
+{%- macro liste(ogeler, girinti) -%}
+{%- set satir = '"' ~ (ogeler | join('", "')) ~ '"' -%}
+{%- if satir | length <= 78 -%}
+[{{ satir }}]
+{%- else -%}
+[
+{%- for o in ogeler %}
+{{ ' ' * (girinti + 2) }}"{{ o }}",
+{%- endfor %}
+{{ ' ' * girinti }}]
+{%- endif -%}
+{%- endmacro -%}
+{%- set kenar_testleri = ["src/**/routes.test.ts", "src/**/*.workers.test.ts"]
+  + (["src/features/zamanli/zamanli.test.ts"] if 'zamanli' in profiller else [])
+  + (["src/features/llm/llm.test.ts"] if 'llm' in profiller else []) -%}
+{%- set birim_haric = kenar_testleri + (["src/features/llm/eval.test.ts"] if 'llm' in profiller else []) -%}
 import path from "node:path";
 import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
 import { defineConfig } from "vitest/config";
@@ -26,7 +42,7 @@ export default defineConfig({
           name: "birim",
           environment: "node",
           include: ["src/**/*.test.ts"],
-          exclude: ["src/**/routes.test.ts", "src/**/*.workers.test.ts"],
+          exclude: {{ liste(birim_haric, 10) }},
         },
       },
       {
@@ -40,10 +56,20 @@ export default defineConfig({
         ],
         test: {
           name: "kenar",
-          include: ["src/**/routes.test.ts", "src/**/*.workers.test.ts"],
+          include: {{ liste(kenar_testleri, 10) }},
           setupFiles: ["./test/apply-migrations.ts"],
         },
-      },
+      },{% if 'llm' in profiller %}
+      {
+        // LLM eval: kayıtlı yanıtlar + sahte sağlayıcı (ağ yok). Doğruluk eşiği ortak/esikler.toml'dan gelir.
+        extends: false,
+        test: {
+          name: "eval",
+          environment: "node",
+          include: ["src/features/llm/eval.test.ts"],
+          env: { LLM_EVAL_ESIK: "{{ esik_llm_eval }}" },
+        },
+      },{% endif %}
     ],
   },
 });
