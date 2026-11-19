@@ -11,10 +11,11 @@ from pathlib import Path
 
 from kapi_ts import Esikler, Json, as_dict, as_list, disla_kaynak, strings, test_glob_mu
 
-RUFF_KURALLARI = ("PLR0913", "PLR0917", "PLR1702")
+RUFF_KURALLARI = ("PLR0912", "PLR0913", "PLR0917", "PLR1702")
 ONIZLEME_KURALLARI = frozenset({"PLR0917", "PLR1702"})
 # (ruff pylint ayari, esikler anahtari)
 RUFF_DEGERLERI = (
+    ("max-branches", "dal_sayisi"),
     ("max-args", "parametre"),
     ("max-positional-args", "parametre"),
     ("max-nested-blocks", "ic_ice_blok"),
@@ -82,7 +83,7 @@ def ruff_dosya_ignore(ruff: Json) -> dict[str, list[str]]:
 
 
 def ruff_secim(ruff: Json) -> list[str]:
-    """PLR0913/PLR0917/PLR1702 secili, ignore'siz; preview ve explicit-preview-rules acik."""
+    """PLR0912/13/17/1702 secili, ignore'siz; preview ve explicit-preview-rules acik."""
     bulgu: list[str] = []
     lint = as_dict(ruff.get("lint"))
     onizleme = lint.get("preview", ruff.get("preview"))
@@ -116,7 +117,7 @@ def ruff_kapsami(ruff: Json) -> list[str]:
 
 
 def ruff_degerleri(ruff: Json, e: Esikler) -> list[str]:
-    """max-args, max-positional-args, max-nested-blocks verilmis ve <= esik olmali."""
+    """max-branches, max-args, max-positional-args, max-nested-blocks verilmis ve <= esik olmali."""
     bulgu: list[str] = []
     pylint = {**as_dict(ruff.get("pylint")), **as_dict(as_dict(ruff.get("lint")).get("pylint"))}
     for ayar, anahtar in RUFF_DEGERLERI:

@@ -52,6 +52,9 @@
     "build:tek": "vite build --mode tek",
     "preview": "vite preview",
     "kapi": "python3 scripts/check_gates.py",
+    "mimari": "python3 scripts/mimari_denetim.py",
+    "is-akisi": "python3 scripts/yerel_kontrol.py is-akisi",
+    "araclar": "python3 scripts/yerel_kontrol.py araclar",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
     "tip": "tsc --noEmit",
@@ -63,7 +66,7 @@
     "test": "vitest run{% if seviye == 'urun' %} --coverage{% endif %}",
     "mutasyon": "stryker run",
     "kur": "npm ci --ignore-scripts && npx lefthook install",
-    "kontrol": "node scripts/kontrol.ts kapi iz lint tip uzunluk kopya sinir{% if masaustu %} tauri-test tauri-dogrula{% endif %}{% if seviye == 'urun' %} olu-kod{% endif %} test build build:tek boyut",
+    "kontrol": "node scripts/kontrol.ts kapi iz mimari lint tip uzunluk kopya sinir is-akisi araclar{% if masaustu %} tauri-test tauri-dogrula{% endif %}{% if seviye == 'urun' %} olu-kod{% endif %} test build build:tek boyut",
     "iz": "node iz/cli.ts defter-dogrula iz/defter.jsonl",
     "e2e": "playwright test",
 {%- if masaustu %}

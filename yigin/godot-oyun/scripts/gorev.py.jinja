@@ -2,7 +2,7 @@
 
 CI ve ajan ayni komutu calistirir. Kapi kirilirsa kod duzeltilir, esik gevsetilmez.
 Seviye: {{ seviye }}. Gorevler: kontrol kurulum gut-kur godot-kur kapi bicim bicim:duzelt lint olcum
-pytest iz test duman export yayinla gizli. Her gorev iz adim gunlugune (.iz/) yazilir [K37].
+pytest iz test duman export yayinla gizli is-akisi araclar. Her gorev iz adim gunlugune (.iz/) yazilir [K37].
 Godot gerektiren gorevler (test, duman, export) ekran acmaz: --headless, --audio-driver Dummy.
 Godot yoksa kirmizi; yalniz GODOT_YOKSA_ATLA=1 iken acik "atlandi: godot yok" mesajiyla atlanir.
 """
@@ -42,6 +42,10 @@ KOMUTLAR: Mapping[str, Sequence[str]] = {
     # Karar defteri hash zinciri (iz/defter.jsonl)
     "iz": [f"{sys.executable} -m iz defter-dogrula iz/defter.jsonl"],
     "gizli": ["gitleaks git --redact -v"],
+    # CI'daki is akisi denetimi yerelde: actionlint + zizmor --offline (arac.py); ag yoksa ATLANDI
+    "is-akisi": [f"{UV} python scripts/yerel_kontrol.py is-akisi"],
+    # Kurulu gitleaks sabit surumle ayni mi (degilse kirmizi); lefthook kurulu mu (degilse uyari)
+    "araclar": [f"{UV} python scripts/yerel_kontrol.py araclar"],
 }
 
 KONTROL = (
@@ -51,6 +55,8 @@ KONTROL = (
     "olcum",
     "pytest",
     "iz",
+    "is-akisi",
+    "araclar",
     "test",
     "duman",
 {%- if seviye == 'urun' %}

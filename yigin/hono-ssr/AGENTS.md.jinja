@@ -7,7 +7,7 @@
 - `npm run kontrol`: kapı uyumu (`npm run kapi`, ilk adım), biome (karmaşıklık, parametre, fonksiyon/dosya uzunluğu, iç içe blok), `tsc --noEmit`, Worker tip kayması, dosya uzunluğu, kopya kod (jscpd), sınır (dependency-cruiser; 0 modül kırmızı){% if seviye == 'urun' %}, ölü kod (knip){% endif %}, vitest{% if seviye == 'urun' %} + kapsama{% endif %}, Worker paket boyutu. Commit/PR öncesi yeşil olmalı. CI aynısını çalıştırır.
 - `npm run e2e`: Playwright (JS açık ve kapalı, axe){% if seviye == 'urun' %}; CI'da koşar{% else %}; prototipte elle{% endif %}.
 - `npm run lint:duzelt`: biçim ve güvenli lint düzeltmeleri.
-- `npm run kapi`: `scripts/check_gates.py`; kapıyı gevşeten ya da bastırma tabanını (`.kapi-taban.json`) aşan değişiklik kırmızı olur. CI ayrıca `scripts/mimari_denetim.py` koşar. Kural gevşetilmez; kod düzeltilir.
+- `npm run kapi`: `scripts/check_gates.py`; kapıyı gevşeten ya da bastırma tabanını (`.kapi-taban.json`) aşan değişiklik kırmızı olur. `kontrol` içinde `scripts/mimari_denetim.py` de koşar; pre-push'ta da koşar, CI yoksa `CI_YOK=1` yalnız `ci.yml` etiketini atlar. Kural gevşetilmez; kod düzeltilir.
 - İz [K37]: `npm run kontrol` her kapıyı `.iz/kosular/<koşu>.jsonl` adım günlüğüne yazar (`scripts/kontrol.ts`), sonda kayıtsız kapı kırmızıdır; `npm run iz` karar defterinin (`iz/defter.jsonl`) hash zincirini doğrular. Karar ve istisna deftere (`iz/defter.ts` `ekle`), makine sonuçları günlüğe; `iz/` şablondan gelir, elle değiştirilmez.
 - `npm run db:yerel`: yerel D1'e göçleri uygular. `npm run dev`: yerel sunucu.
 - `npm run mutasyon`: StrykerJS (`features/*/core.ts`){% if seviye == 'urun' %}; haftalık CI, puan < %{{ esik_mutasyon }} ise kırılır{% endif %}.

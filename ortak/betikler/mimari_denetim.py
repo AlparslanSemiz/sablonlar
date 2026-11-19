@@ -1,8 +1,9 @@
 # ruff: noqa: RUF001, RUF002, RUF003  # Turkce metin: noktasiz i harfi ruff icin belirsiz karakter
 """Mimari denetim: bir repodaki şablon uyumunu denetler, bulguları satır satır basar.
 
-Kullanım: python3 mimari_denetim.py [--repo <yol>]   (bulgu varsa çıkış 1)
-Bu dosya ortak/ altında tek kaynaktır; ürünlere copier ile gelir, elle düzenlenmez.
+Kullanım: python3 mimari_denetim.py [--repo <yol>] [--ci-yok]   (bulgu varsa çıkış 1)
+`--ci-yok` ya da `CI_YOK=1`: `ci.yml` etiket denetimi atlanır, kalan kurallar koşar.
+Ortak kaynaktır; ürünlere copier ile gelir, elle düzenlenmez.
 """
 
 from __future__ import annotations
@@ -261,14 +262,14 @@ def eposta_bulgulari(repo: Path) -> list[str]:
     return bulgular
 
 
-def denetle(repo: Path) -> list[str]:
-    """Bütün denetimleri koşar, bulguları sırayla döndürür."""
+def denetle(repo: Path, ci: bool = True) -> list[str]:
+    """Bütün denetimleri koşar, bulguları sırayla döndürür (`ci=False`: ci.yml etiketi atlanır)."""
     bulgular: list[str] = []
     denetimler = (
         mimari_bulgulari,
         adr_bulgulari,
         ajan_bulgulari,
-        ci_bulgulari,
+        *((ci_bulgulari,) if ci else ()),
         cevap_bulgulari,
         site_bulgulari,
         kimlik_bulgulari,
@@ -282,11 +283,13 @@ def denetle(repo: Path) -> list[str]:
 def main(argv: list[str] | None = None) -> int:
     ayrac = argparse.ArgumentParser(description="Şablon uyumu (mimari) denetimi")
     ayrac.add_argument("--repo", default=".", help="denetlenecek repo kökü (öntanımlı: .)")
-    repo = Path(ayrac.parse_args(argv).repo)
+    ayrac.add_argument("--ci-yok", action="store_true", help="ci.yml etiket denetimini atla")
+    args = ayrac.parse_args(argv)
+    repo = Path(args.repo)
     if not repo.is_dir():
         sys.stdout.write(f"repo dizini yok: {repo}\n")
         return 1
-    bulgular = denetle(repo)
+    bulgular = denetle(repo, ci=not (args.ci_yok or os.environ.get("CI_YOK") == "1"))
     for bulgu in bulgular:
         sys.stdout.write(f"{bulgu}\n")
     return 1 if bulgular else 0

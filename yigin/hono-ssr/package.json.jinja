@@ -4,9 +4,12 @@
   "scripts": {
     "dev": "wrangler dev",
     "kur": "npm ci --ignore-scripts && npx lefthook install",
-    "kontrol": "node scripts/kontrol.ts kapi iz lint tip tipler:kontrol uzunluk kopya sinir{% if seviye == 'urun' %} olu-kod{% endif %} test boyut",
+    "kontrol": "node scripts/kontrol.ts kapi iz mimari lint tip tipler:kontrol uzunluk kopya sinir is-akisi araclar{% if seviye == 'urun' %} olu-kod{% endif %} test boyut",
     "iz": "node iz/cli.ts defter-dogrula iz/defter.jsonl",
     "kapi": "python3 scripts/check_gates.py",
+    "mimari": "python3 scripts/mimari_denetim.py",
+    "is-akisi": "python3 scripts/yerel_kontrol.py is-akisi",
+    "araclar": "python3 scripts/yerel_kontrol.py araclar",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
     "tip": "tsc --noEmit",

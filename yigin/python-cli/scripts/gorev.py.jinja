@@ -22,6 +22,13 @@ GOREVLER: Mapping[str, Sequence[str]] = {
     "kurulum": ["uv sync --locked", "npm ci --ignore-scripts", "lefthook install"],
     # Kapi uyumu: yapilandirmalar esikler.toml'dan gevsetilmemis, bastirma sayisi tabani asmamis
     "kapi": [f"{UV} python scripts/check_gates.py"],
+    # Sablon uyumu: MIMARI.md, ADR biçimi, AGENTS/CLAUDE eşliği, ci.yml etiketi, kimlik/e-posta
+    # (CI yoksa `CI_YOK=1` ya da `--ci-yok` ci.yml etiket denetimini atlar)
+    "mimari": [f"{UV} python scripts/mimari_denetim.py"],
+    # CI'daki is akisi denetimi yerelde: actionlint + zizmor --offline (arac.py); ag yoksa ATLANDI
+    "is-akisi": [f"{UV} python scripts/yerel_kontrol.py is-akisi"],
+    # Kurulu gitleaks sabit surumle ayni mi (degilse kirmizi); lefthook kurulu mu (degilse uyari)
+    "araclar": [f"{UV} python scripts/yerel_kontrol.py araclar"],
     "lint": [f"{UV} ruff format --check", f"{UV} ruff check"],
     "lint:duzelt": [f"{UV} ruff format", f"{UV} ruff check --fix"],
     "tip": [f"{UV} pyright"],
@@ -72,6 +79,7 @@ GOREVLER: Mapping[str, Sequence[str]] = {
 KONTROL = (
     "kapi",
     "iz",
+    "mimari",
     "lint",
     "tip",
     "sinir",
@@ -85,6 +93,8 @@ KONTROL = (
     "uzunluk",
     "karmasiklik",
     "kopya",
+    "is-akisi",
+    "araclar",
     "test",
 {%- if 'llm' in profiller %}
     "eval",
