@@ -6,6 +6,7 @@ Calistirma: python3 -m unittest discover -s ortak/betikler -p 'test_*.py'
 
 import contextlib
 import io
+import json
 import os
 import shutil
 import subprocess
@@ -104,6 +105,198 @@ class KalintiTest(unittest.TestCase):
         self.assertEqual(len(kapi_ek.ek_denetle(self.repo, {}, "python-cli", "urun")), 3)
 
 
+KONTROL_VITE = "npm run kapi && npm run build && npm run build:tek && npm run boyut"
+KONTROL_HONO = "npm run kapi && npm run test && npm run boyut"
+HONO_BOYUT = "node scripts/worker-boyutu.mjs --sinir 200"
+ESIK_BOYUT = {"paket_kb": 120, "worker_kb": 200}
+
+
+def size_limit(limit: object = "120 kB", ad: str = "dist-tek", yol: object = None) -> list[object]:
+    """Temiz .size-limit.json: dist + (ad, yol) girdisi; limit dist-tek'e uygulanir."""
+    return [
+        {"name": "dist", "path": "dist/**/*", "gzip": True, "limit": "120 kB"},
+        {"name": ad, "path": yol or "dist-tek/index.html", "gzip": True, "limit": limit},
+    ]
+
+
+class BoyutTest(unittest.TestCase):
+    """Paket boyutu butcesi: vite-react .size-limit.json, hono scripts.boyut (--sinir)."""
+
+    def setUp(self) -> None:
+        self.repo = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, self.repo, ignore_errors=True)
+
+    def vite(self, girdiler: object = None, **scripts: str) -> None:
+        betikler = {"kontrol": KONTROL_VITE, "boyut": "size-limit", **scripts}
+        (self.repo / "package.json").write_text(json.dumps({"scripts": betikler}), encoding="utf-8")
+        if girdiler is not False:
+            (self.repo / ".size-limit.json").write_text(
+                json.dumps(size_limit() if girdiler is None else girdiler), encoding="utf-8"
+            )
+
+    def hono(self, **scripts: str) -> None:
+        betikler = {"kontrol": KONTROL_HONO, "boyut": HONO_BOYUT, **scripts}
+        (self.repo / "package.json").write_text(json.dumps({"scripts": betikler}), encoding="utf-8")
+
+    def bulgu(self, yigin: str, esik: dict[str, int] | None = None) -> list[str]:
+        return kapi_ek.boyut_denetle(self.repo, ESIK_BOYUT if esik is None else esik, yigin)
+
+    def test_vite_temiz(self) -> None:
+        self.vite()
+        self.assertEqual(self.bulgu("vite-react"), [])
+
+    def test_vite_limit_gevsetme(self) -> None:
+        self.vite(size_limit("500 kB"))
+        bulgu = self.bulgu("vite-react")
+        self.assertEqual(len(bulgu), 1)
+        self.assertIn("500 kB > paket_kb 120 kB", bulgu[0])
+
+    def test_vite_limit_birimleri(self) -> None:
+        for limit, tamam in (
+            ("120 kB", True),
+            ("120kb", True),
+            ("120000 B", True),
+            (120000, True),
+            ("0.1 MB", True),
+            ("121 kB", False),
+            ("120 KiB", False),
+            ("1 MB", False),
+            (120001, False),
+        ):
+            with self.subTest(limit=limit):
+                self.vite(size_limit(limit))
+                self.assertEqual(self.bulgu("vite-react") == [], tamam)
+
+    def test_vite_limit_yok_ya_da_anlasilmiyor(self) -> None:
+        for limit in (None, "cok", "", True, "12 parsek"):
+            with self.subTest(limit=limit):
+                self.vite(size_limit(limit))
+                self.assertIn("limiti yok ya da anlasilmiyor", "\n".join(self.bulgu("vite-react")))
+
+    def test_vite_dist_tek_kapsanmiyor(self) -> None:
+        self.vite(size_limit(ad="baska", yol="dist/index.html"))
+        self.assertEqual(self.bulgu("vite-react"), [".size-limit.json: dist-tek kapsanmiyor"])
+
+    def test_vite_dist_kapsanmiyor(self) -> None:
+        self.vite([{"name": "t", "path": ["./dist-tek/index.html"], "limit": "120 kB"}])
+        self.assertEqual(self.bulgu("vite-react"), [".size-limit.json: dist kapsanmiyor"])
+
+    def test_vite_yol_listesi_dist_ve_dist_tek(self) -> None:
+        self.vite([{"path": ["dist/**/*", "./dist-tek/index.html"], "limit": "120 kB"}])
+        self.assertEqual(self.bulgu("vite-react"), [])
+
+    def test_vite_size_limit_dosyasi_yok_ya_da_bozuk(self) -> None:
+        self.vite(False)
+        self.assertIn("yok ya da okunamadi", self.bulgu("vite-react")[0])
+        (self.repo / ".size-limit.json").write_text("{bozuk", encoding="utf-8")
+        self.assertIn("yok ya da okunamadi", self.bulgu("vite-react")[0])
+
+    def test_vite_kontrol_boyutu_cagirmiyor(self) -> None:
+        self.vite(kontrol="npm run kapi && npm run build && npm run build:tek")
+        self.assertEqual(
+            self.bulgu("vite-react"), ["package.json: scripts.kontrol 'npm run boyut' cagirmiyor"]
+        )
+
+    def test_vite_boyut_betigi_size_limit_degil(self) -> None:
+        self.vite(boyut="echo ok")
+        self.assertEqual(
+            self.bulgu("vite-react"), ["package.json: scripts.boyut size-limit kosmuyor"]
+        )
+
+    def test_hono_temiz(self) -> None:
+        self.hono()
+        self.assertEqual(self.bulgu("hono-workers"), [])
+
+    def test_hono_sinir_buyutme(self) -> None:
+        self.hono(boyut="node scripts/worker-boyutu.mjs --sinir 250")
+        self.assertEqual(
+            self.bulgu("hono-workers"),
+            ["package.json: scripts.boyut --sinir 250 > worker_kb 200 kB"],
+        )
+
+    def test_hono_sinir_bicimleri(self) -> None:
+        for boyut, tamam in (
+            ("node scripts/worker-boyutu.mjs --sinir=200", True),
+            ("node scripts/worker-boyutu.mjs --sinir 199.5", True),
+            ("node scripts/worker-boyutu.mjs --sinir 200 --json", True),
+            ("node scripts/worker-boyutu.mjs --sinir 2000", False),
+            ("node scripts/worker-boyutu.mjs --sinir 200.5", False),
+            ("node scripts/worker-boyutu.mjs", False),
+            ("node scripts/worker-boyutu.mjs --sinir yok", False),
+        ):
+            with self.subTest(boyut=boyut):
+                self.hono(boyut=boyut)
+                self.assertEqual(self.bulgu("hono-workers") == [], tamam)
+
+    def test_hono_betik_worker_boyutu_degil(self) -> None:
+        self.hono(boyut="echo --sinir 100")
+        self.assertEqual(
+            self.bulgu("hono-workers"),
+            ["package.json: scripts.boyut worker-boyutu.mjs kullanmiyor"],
+        )
+
+    def test_hono_kontrol_boyutu_cagirmiyor(self) -> None:
+        self.hono(kontrol="npm run kapi && npm run test")
+        self.assertIn("'npm run boyut' cagirmiyor", self.bulgu("hono-workers")[0])
+
+    def test_hono_boyut_betigi_silinmis(self) -> None:
+        (self.repo / "package.json").write_text(
+            json.dumps({"scripts": {"kontrol": KONTROL_HONO}}), encoding="utf-8"
+        )
+        bulgu = self.bulgu("hono-workers")
+        self.assertIn("package.json: scripts.boyut worker-boyutu.mjs kullanmiyor", bulgu)
+        self.assertIn("package.json: scripts.boyut --sinir vermiyor", bulgu)
+
+    def test_diger_yiginlar_boyut_istemez(self) -> None:
+        for yigin in ("python-cli", "astro-site"):
+            self.assertEqual(self.bulgu(yigin), [])
+
+    def test_esik_anahtari_yoksa_eski_urun_atlanir(self) -> None:
+        self.vite(False)
+        (self.repo / "package.json").write_text('{"scripts": {}}', encoding="utf-8")
+        self.assertEqual(self.bulgu("vite-react", {}), [])
+        self.assertEqual(self.bulgu("hono-workers", {}), [])
+
+    def test_boyut_yapilandirmasi_varken_esik_yoksa_ihlal(self) -> None:
+        self.vite()
+        self.assertEqual(
+            self.bulgu("vite-react", {"worker_kb": 200}),
+            [".kapi-esikler.toml: paket_kb yok (boyut kapisi esiksiz)"],
+        )
+        self.hono()
+        self.assertIn("worker_kb yok", self.bulgu("hono-workers", {"paket_kb": 120})[0])
+
+    def test_package_json_yoksa_ya_da_bozuksa(self) -> None:
+        self.assertIn("package.json: okunamadi", self.bulgu("hono-workers")[0])
+        (self.repo / "package.json").write_text("{", encoding="utf-8")
+        self.assertIn("package.json: okunamadi", self.bulgu("vite-react")[0])
+
+    def test_ek_denetle_boyut_ve_kalinti_birlikte_verir(self) -> None:
+        self.vite(size_limit("500 kB"))
+        (self.repo / "k.txt").write_text(BIRLESIK, encoding="utf-8")
+        bulgu = kapi_ek.ek_denetle(self.repo, ESIK_BOYUT, "vite-react", "urun")
+        self.assertEqual(len(bulgu), 4)
+
+    def test_check_gates_kirmizi_basar(self) -> None:
+        self.vite(size_limit("500 kB"))
+        (self.repo / ".copier-answers.yml").write_text(
+            "yigin: vite-react\nseviye: urun\n", encoding="utf-8"
+        )
+        esik = self.repo / "e.toml"
+        esik.write_text(
+            "dosya_satir = 300\nfonksiyon_satir = 50\nbilissel_karmasiklik = 15\nparametre = 4\n"
+            "ic_ice_blok = 3\nkapsama = 80\nmutasyon = 60\nkopya_min_token = 60\n"
+            "kopya_min_satir = 6\nkopya_yuzde = 0\npaket_kb = 120\nworker_kb = 200\n",
+            encoding="utf-8",
+        )
+        cikti = io.StringIO()
+        with contextlib.redirect_stdout(cikti):
+            kod = check_gates.main(["--repo", str(self.repo), "--esikler", str(esik)])
+        self.assertEqual(kod, 1)
+        self.assertIn("limiti 500 kB > paket_kb 120 kB", cikti.getvalue())
+        self.assertIn("KAPI UYUMU KIRMIZI", cikti.getvalue())
+
+
 class KomutSatiriTest(unittest.TestCase):
     def setUp(self) -> None:
         self.repo = Path(tempfile.mkdtemp())
@@ -146,7 +339,9 @@ class CheckGatesBaglantiTest(unittest.TestCase):
     def test_calistir_kalinti_bulgusu_verir(self) -> None:
         repo = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, repo, ignore_errors=True)
-        (repo / ".copier-answers.yml").write_text("yigin: python-cli\nseviye: urun\n", encoding="utf-8")
+        (repo / ".copier-answers.yml").write_text(
+            "yigin: python-cli\nseviye: urun\n", encoding="utf-8"
+        )
         (repo / "x.txt").write_text(BIRLESIK, encoding="utf-8")
         esik = repo / "e.toml"
         esik.write_text(
