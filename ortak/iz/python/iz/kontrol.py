@@ -4,9 +4,9 @@ import json
 from pathlib import Path
 
 
-def eksik_adimlar(kok, kosu: str, gerekli: list[str]) -> list[str]:
+def eksik_adimlar(kok: str | Path, kosu: str, gerekli: list[str]) -> list[str]:
     p = Path(kok) / "kosular" / f"{kosu}.jsonl"
-    tamam = set()
+    tamam = set[str]()
     if p.exists():
         for s in p.read_text(encoding="utf-8").splitlines():
             if s.strip():

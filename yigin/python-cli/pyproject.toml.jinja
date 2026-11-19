@@ -46,6 +46,8 @@ module-name = "{{ paket }}"
 line-length = 100
 target-version = "py312"
 src = ["src", "."]
+# iz/: ortak iz kutuphanesi (sablondan kopya; kaynagi ve testleri sablonlar ortak/iz)
+extend-exclude = ["iz"]
 
 [tool.ruff.lint]
 preview = true
@@ -76,6 +78,10 @@ known-local-folder = ["tests", "scripts"]
 "tests/**" = ["S101", "PLR2004", "ARG001"]
 # Gorev girisi: sabit arac adlari (uv, npx, gitleaks), kabuk yok, argv listesi
 "scripts/gorev.py" = ["S603"]
+# Arac indirici: sabit https URL ve sha256 dogrulamasi, kabuk yok, os.execv ile aracin kendisi (ortak/betikler/arac.py)
+"scripts/arac.py" = ["S310", "S606"]
+# CI adimlari: sabit araclar (git, python), kabuk yok, argv listesi (ortak/betikler/ci_adim.py)
+"scripts/ci_adim.py" = ["S603", "S607"]
 {%- if 'llm' in profiller %}
 # Saglayici adaptoru URL'yi calisma aninda alir; yalniz http(s) kabul edilir (ADR 0010)
 "src/{{ paket }}/features/llm/adapters.py" = ["S310"]

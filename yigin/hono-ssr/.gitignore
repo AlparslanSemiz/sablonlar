@@ -14,3 +14,6 @@ __pycache__/
 .complexipy_cache/
 playwright-report/
 test-results/
+# iz adim gunlugu (git disi; karar defteri iz/defter.jsonl git'te) ve defter kilidi
+.iz/
+iz/*.kilit

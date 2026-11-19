@@ -7,7 +7,7 @@ sonu gelen 7 karakterlik kucuktur/buyuktur isaretleri ile *.rej ve *.orig dosyal
 URUN_DIZINLERI'dir (ad bazli dislama yok); Markdown setext alt cizgisi (farkli uzunluk), satir ici
 gecis ve jinja dosyalari temiz sayilir. Isaretler bu kaynakta satir basinda yazilmaz.
 Boyut butcesi (yalniz ek_denetle icinde): vite-react'ta .size-limit.json dist ve dist-tek'i kapsar,
-her limit paket_kb'yi asmaz, kontrol 'npm run boyut' cagirir; hono-workers ve hono-ssr'da
+her limit paket_kb'yi asmaz, kontrol 'boyut' kapisini cagirir; hono-workers ve hono-ssr'da
 scripts.boyut worker-boyutu.mjs kullanir ve --sinir worker_kb'yi asmaz. Esik anahtari
 .kapi-esikler.toml'da yoksa (eski urun) ve boyut yapilandirmasi da yoksa atlanir; yapilandirma
 varken esik yoksa ihlaldir.
@@ -117,12 +117,20 @@ def size_limit_denetle(repo: Path, kb: int) -> list[str]:
     return bulgu
 
 
+def kontrol_kapilari(kontrol: str) -> list[str]:
+    """kontrol'un kostugu kapilar: `node scripts/kontrol.ts a b` ya da `npm run a && ...`."""
+    m = re.match(r"\s*node\s+scripts/kontrol\.ts\s+(.*)$", kontrol)
+    if m:
+        return m[1].split()
+    return re.findall(r"\bnpm run ([\w:.-]+)", kontrol)
+
+
 def boyut_betik_denetle(yigin: str, scripts: Json, kb: int) -> list[str]:
     """package.json: kontrol boyut cagirir; hono: scripts.boyut worker-boyutu.mjs, --sinir <= kb."""
     bulgu: list[str] = []
     boyut = str(scripts.get("boyut", ""))
-    if not re.search(r"\bnpm run boyut\b", str(scripts.get("kontrol", ""))):
-        bulgu.append("package.json: scripts.kontrol 'npm run boyut' cagirmiyor")
+    if "boyut" not in kontrol_kapilari(str(scripts.get("kontrol", ""))):
+        bulgu.append("package.json: scripts.kontrol 'boyut' kapisini cagirmiyor")
     if yigin == "vite-react":
         if "size-limit" not in boyut:
             bulgu.append("package.json: scripts.boyut size-limit kosmuyor")

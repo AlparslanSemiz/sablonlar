@@ -1,8 +1,9 @@
-import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { adim, dogrula, ekle, maskele, uuid7, type Json } from "../src/index.js";
+import { adim, cliMain, dogrula, ekle, eksikAdimlar, kapilariKos, maskele, uuid7, type Json } from "../src/index.ts";
 
 const TD = join(import.meta.dirname, "..", "..", "testdata");
 const oku = (ad: string) => readFileSync(join(TD, ad), "utf8");
@@ -67,5 +68,100 @@ describe("adim", () => {
   });
   it("uuid7", () => {
     expect(uuid7()[14]).toBe("7");
+  });
+});
+
+describe("eşzamanlılık", () => {
+  it("8 süreç aynı deftere yazar, zincir sağlam kalır", async () => {
+    const p = join(gecici(), "d.jsonl");
+    const isci = join(import.meta.dirname, "ekle_isci.ts");
+    const calis = (no: number) => new Promise<number>((coz) => {
+      const c = spawn(process.execPath, [isci, p, String(no), "5"], { stdio: "inherit" });
+      c.on("close", (kod) => coz(kod ?? -1));
+    });
+    const kodlar = await Promise.all(Array.from({ length: 8 }, (_, n) => calis(n)));
+    expect(kodlar).toEqual(Array(8).fill(0));
+    expect(readFileSync(p, "utf8").trim().split("\n")).toHaveLength(40);
+    expect(dogrula(p)).toEqual([]);
+    expect(existsSync(`${p}.kilit`)).toBe(false);
+  }, 60_000);
+  it("eski (30 sn+) kilit silinir", () => {
+    const p = join(gecici(), "d.jsonl");
+    writeFileSync(`${p}.kilit`, "");
+    const eski = new Date(Date.now() - 60_000);
+    utimesSync(`${p}.kilit`, eski, eski);
+    ekle(p, "t", "o", "k", "g", "kim", "a");
+    expect(dogrula(p)).toEqual([]);
+  });
+});
+
+describe("kontrol, cli, kapı", () => {
+  const cikti = () => {
+    const o = { out: "", err: "" };
+    return { o, c: { out: (s: string) => { o.out += s; }, err: (s: string) => { o.err += s; } } };
+  };
+  it("eksikAdimlar yalnız tamam sayar, gerekli sırasını korur", async () => {
+    const kok = join(gecici(), ".iz");
+    await adim("a", { kok, kosu: "K" }, () => undefined);
+    await expect(adim("b", { kok, kosu: "K" }, () => { throw new Error("x"); })).rejects.toThrow();
+    expect(eksikAdimlar(kok, "K", ["c", "b", "a"])).toEqual(["c", "b"]);
+    expect(eksikAdimlar(kok, "yok", ["a"])).toEqual(["a"]);
+  });
+  it("cli kontrol ve defter-dogrula", async () => {
+    const kok = join(gecici(), ".iz");
+    await adim("a", { kok, kosu: "K2" }, () => undefined);
+    let t = cikti();
+    expect(cliMain(["--kok", kok, "kontrol", "--kosu", "K2", "--gerekli", "a"], t.c)).toBe(0);
+    expect(t.o.out).toBe("tamam\n");
+    t = cikti();
+    expect(cliMain(["--kok", kok, "kontrol", "--kosu", "K2", "--gerekli", "a,b"], t.c)).toBe(1);
+    expect(t.o.err).toBe("eksik adım: b\n");
+    t = cikti();
+    expect(cliMain(["defter-dogrula", join(TD, "defter_altin.jsonl")], t.c)).toBe(0);
+    t = cikti();
+    expect(cliMain(["defter-dogrula", join(TD, "defter_bozuk.jsonl")], t.c)).toBe(1);
+    expect(t.o.err.trim()).toBe(oku("defter_bozuk.beklenen").trim());
+  });
+  it("node cli.ts doğrudan çalışır", () => {
+    const cli = join(import.meta.dirname, "..", "src", "cli.ts");
+    const r = spawnSync(process.execPath, [cli, "defter-dogrula", join(TD, "defter_altin.jsonl")]);
+    expect(r.status).toBe(0);
+    const b = spawnSync(process.execPath, [cli, "defter-dogrula", join(TD, "defter_bozuk.jsonl")], { encoding: "utf8" });
+    expect(b.status).toBe(1);
+  });
+  it("kapilariKos geçer", async () => {
+    const kok = join(gecici(), ".iz");
+    expect(await kapilariKos(["a", "b"], { kos: () => 0, kosu: "KG", kok })).toBe(0);
+    expect(eksikAdimlar(kok, "KG", ["a", "b"])).toEqual([]);
+  });
+  it("kapilariKos ilk hatada durur, hata kaydı yazar", async () => {
+    const kok = join(gecici(), ".iz");
+    const gorulen: string[] = [];
+    const kod = await kapilariKos(["a", "b", "c"], {
+      kos: (k) => { gorulen.push(k); return k === "b" ? 3 : 0; }, kosu: "KH", kok, nitelikler: { x: 1 },
+    });
+    expect(kod).toBe(3);
+    expect(gorulen).toEqual(["a", "b"]);
+    const kay = readFileSync(join(kok, "kosular", "KH.jsonl"), "utf8").trim().split("\n")
+      .map((s) => JSON.parse(s) as Record<string, any>);
+    const b = kay.find((k) => k.ad === "b")!;
+    expect(b.sonuc).toBe("hata");
+    expect(b.hata).toBe("KapiHatasi");
+    expect(b.nitelikler).toEqual({ x: 1, kapi: "b" });
+  });
+  it("kapilariKos eksik adımı yakalar ve IZ_KOSU'yu geri koyar", async () => {
+    const kok = join(gecici(), ".iz");
+    const t = cikti();
+    delete process.env.IZ_KOSU;
+    const kod = await kapilariKos(["a", "b"], {
+      kos: (k) => {
+        expect(process.env.IZ_KOSU).toBe("KE");
+        if (k === "b") writeFileSync(join(kok, "kosular", "KE.jsonl"), "");
+        return 0;
+      }, kosu: "KE", kok, yaz: t.c.err,
+    });
+    expect(kod).toBe(1);
+    expect(t.o.err).toBe("iz kontrol: eksik adım: a\n");
+    expect(process.env.IZ_KOSU).toBeUndefined();
   });
 });

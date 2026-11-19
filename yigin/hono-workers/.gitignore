@@ -13,3 +13,6 @@ __pycache__/
 .ruff_cache/
 .complexipy_cache/
 yedek/
+# iz adim gunlugu (git disi; karar defteri iz/defter.jsonl git'te) ve defter kilidi
+.iz/
+iz/*.kilit

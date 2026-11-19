@@ -4,7 +4,8 @@
   "scripts": {
     "dev": "wrangler dev",
     "kur": "npm ci --ignore-scripts && npx lefthook install",
-    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run tipler:kontrol && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test && npm run boyut",
+    "kontrol": "node scripts/kontrol.ts kapi iz lint tip tipler:kontrol uzunluk kopya sinir{% if seviye == 'urun' %} olu-kod{% endif %} test boyut",
+    "iz": "node iz/cli.ts defter-dogrula iz/defter.jsonl",
     "kapi": "python3 scripts/check_gates.py",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
@@ -15,7 +16,7 @@
     "mutasyon": "stryker run",
     "e2e": "playwright test",
     "tipler": "WRANGLER_SEND_METRICS=false wrangler types --include-runtime=false --strict-vars=false",
-    "tipler:kontrol": "t=$(mktemp); cp worker-configuration.d.ts \"$t\"; npm run --silent tipler >/dev/null || { rm -f \"$t\"; exit 1; }; if cmp -s \"$t\" worker-configuration.d.ts; then rm -f \"$t\"; else cp \"$t\" worker-configuration.d.ts; rm -f \"$t\"; echo 'worker-configuration.d.ts eski (wrangler.jsonc değişti): npm run tipler ile yeniden üret ve commit et' >&2; exit 1; fi",
+    "tipler:kontrol": "node scripts/tipler-kontrol.ts",
     "boyut": "node scripts/worker-boyutu.mjs --sinir {{ esik_worker_kb }}",
     "db:yerel": "wrangler d1 migrations apply DB --local",
     "prepare": "lefthook install",

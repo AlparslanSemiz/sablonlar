@@ -13,10 +13,10 @@ const KOK = fileURLToPath(new URL("../../", import.meta.url));
 const oku = (...p) => readFileSync(join(KOK, ...p), "utf8");
 
 // --- Ölçüt 12: copier.yml, CHANGELOG, README ---------------------------------------------------
-test("12: copier.yml ci_surum öntanımlısı v0.4.0", () => {
+test("12: copier.yml ci_surum öntanımlısı v0.6.0 (iş akışları scripts/arac.py ve ci_adim.py ister)", () => {
   const y = oku("copier.yml");
   const blok = /^ci_surum:\n([\s\S]*?)(?=^\S)/m.exec(y)?.[1] ?? "";
-  assert.match(blok, /default:\s*v0\.4\.0\b/);
+  assert.match(blok, /default:\s*v0\.6\.0\b/);
   assert.doesNotMatch(blok, /v0\.3\.0/);
 });
 
@@ -52,7 +52,7 @@ test("12: README v0.4.0'ı, yeni kapıları, elle 'git tag v0.4.0' adımını ve
   for (const [k, ne] of [
     [/zizmor/i, "zizmor"], [/oasdiff/i, "oasdiff"], [/size-limit/i, "size-limit"], [/deptry/i, "deptry"], [/wrangler types|worker-configuration/i, "worker tipleri"],
     [/CHANGELOG/, "CHANGELOG"], [/import-linter/i, "import-linter"], [/dependency-cruiser|depcruise/i, "depcruise"], [/duman/i, "duman iş akışı"],
-    [/_migrations/, "_migrations (--trust gerekçesi)"], [/--trust/, "--trust"], [/arac\.sh/, "arac.sh"],
+    [/_migrations/, "_migrations (--trust gerekçesi)"], [/--trust/, "--trust"], [/arac\.py/, "arac.py"],
   ])
     assert.match(r, k, `README'de yok: ${ne}`);
   assert.ok(!/(ghp_[A-Za-z0-9]{20,}|-----BEGIN)/.test(r), "README'de sır biçimli dizge");

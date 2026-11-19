@@ -5,7 +5,8 @@
 ## Komutlar
 
 - `uv sync --locked`: kurulum; `uv run python -m scripts.gorev kurulum` commit öncesi kancayı da açar (lefthook ve gitleaks sistemde kurulu olmalı)
-- `uv run python -m scripts.gorev kontrol`: tek kapı. Sırayla `kapi`, `lint`, `tip`, `sinir`{% if seviye == 'urun' %}, `olu-kod`{% endif %}, `uzunluk`, `karmasiklik`, `kopya`, `test`. Her değişiklikten sonra çalıştır; kırmızıysa merge yok.
+- `uv run python -m scripts.gorev kontrol`: tek kapı. Sırayla `kapi`, `iz`, `lint`, `tip`, `sinir`{% if seviye == 'urun' %}, `olu-kod`{% endif %}, `uzunluk`, `karmasiklik`, `kopya`, `test`. Her değişiklikten sonra çalıştır; kırmızıysa merge yok.
+- İz [K37]: `kontrol` her kapıyı `.iz/kosular/<koşu>.jsonl` adım günlüğüne yazar, sonda `python -m iz kontrol --gerekli <kapılar>` koşar (kayıtsız kapı kırmızı); `iz` kapısı karar defterinin (`iz/defter.jsonl`) hash zincirini doğrular. Karar ve istisna deftere (`iz.ekle`), makine sonuçları günlüğe; `iz/` şablondan gelir, elle değiştirilmez.
 - `uv run python -m scripts.gorev kapi`: `scripts/check_gates.py`; kapıyı gevşeten ya da bastırma tabanını (`.kapi-taban.json`) aşan değişiklik kırmızı olur. CI ayrıca `scripts/mimari_denetim.py` koşar (MIMARI.md, ADR biçimi, AGENTS/CLAUDE eşliği, `ci.yml` etiketi). Kural gevşetilmez; kod düzeltilir.
 - `uv run python -m scripts.gorev lint`: ruff biçim ve lint denetimi; `uv run python -m scripts.gorev lint:duzelt`: biçimle ve otomatik düzelt
 - `uv run python -m scripts.gorev tip`: pyright strict (`src`, `tests`, `scripts`)

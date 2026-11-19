@@ -105,7 +105,7 @@ class KalintiTest(unittest.TestCase):
         self.assertEqual(len(kapi_ek.ek_denetle(self.repo, {}, "python-cli", "urun")), 3)
 
 
-KONTROL_VITE = "npm run kapi && npm run build && npm run build:tek && npm run boyut"
+KONTROL_VITE = "node scripts/kontrol.ts kapi build build:tek boyut"
 KONTROL_HONO = "npm run kapi && npm run test && npm run boyut"
 HONO_BOYUT = "node scripts/worker-boyutu.mjs --sinir 200"
 ESIK_BOYUT = {"paket_kb": 120, "worker_kb": 200}
@@ -194,8 +194,17 @@ class BoyutTest(unittest.TestCase):
     def test_vite_kontrol_boyutu_cagirmiyor(self) -> None:
         self.vite(kontrol="npm run kapi && npm run build && npm run build:tek")
         self.assertEqual(
-            self.bulgu("vite-react"), ["package.json: scripts.kontrol 'npm run boyut' cagirmiyor"]
+            self.bulgu("vite-react"), ["package.json: scripts.kontrol 'boyut' kapisini cagirmiyor"]
         )
+
+    def test_kontrol_kapilari_iki_bicim(self) -> None:
+        self.assertEqual(
+            kapi_ek.kontrol_kapilari("node scripts/kontrol.ts kapi iz tipler:kontrol boyut"),
+            ["kapi", "iz", "tipler:kontrol", "boyut"],
+        )
+        self.assertEqual(kapi_ek.kontrol_kapilari(KONTROL_HONO), ["kapi", "test", "boyut"])
+        self.vite(kontrol="node scripts/kontrol.ts kapi build build:tek boyut-degil")
+        self.assertIn("'boyut' kapisini cagirmiyor", self.bulgu("vite-react")[0])
 
     def test_vite_boyut_betigi_size_limit_degil(self) -> None:
         self.vite(boyut="echo ok")
@@ -237,7 +246,7 @@ class BoyutTest(unittest.TestCase):
 
     def test_hono_kontrol_boyutu_cagirmiyor(self) -> None:
         self.hono(kontrol="npm run kapi && npm run test")
-        self.assertIn("'npm run boyut' cagirmiyor", self.bulgu("hono-workers")[0])
+        self.assertIn("'boyut' kapisini cagirmiyor", self.bulgu("hono-workers")[0])
 
     def test_hono_boyut_betigi_silinmis(self) -> None:
         (self.repo / "package.json").write_text(

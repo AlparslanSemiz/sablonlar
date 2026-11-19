@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from typing import Any
+from typing import cast
 
 MASKE = "***"
 ALAN = re.compile(r"(token|secret|password|passwd|sifre|şifre|parola|api[_-]?key|private[_-]?key|anahtar)", re.I)
@@ -14,11 +14,12 @@ def maskele_metin(s: str) -> str:
     return TELEFON.sub(MASKE, EPOSTA.sub(MASKE, s))
 
 
-def maskele(v: Any) -> Any:
+def maskele(v: object) -> object:
     if isinstance(v, dict):
-        return {k: (MASKE if ALAN.search(k) else maskele(x)) for k, x in v.items()}
+        d = cast("dict[str, object]", v)
+        return {k: (MASKE if ALAN.search(k) else maskele(x)) for k, x in d.items()}
     if isinstance(v, list):
-        return [maskele(x) for x in v]
+        return [maskele(x) for x in cast("list[object]", v)]
     if isinstance(v, str):
         return maskele_metin(v)
     return v

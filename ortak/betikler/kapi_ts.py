@@ -21,6 +21,8 @@ URUN_DIZINLERI = frozenset(
     {"node_modules", ".venv", ".git", "dist", "dist-tek", "coverage", "reports", "mutants"}
     | {".stryker-tmp", "__pycache__", ".pytest_cache", ".ruff_cache", ".mypy_cache", "build"}
 )
+# Sablondan birebir kopyalanan dizinler (kaynak ve testleri sablonlar ortak/ altinda).
+SABLON_KOPYALARI = frozenset({"iz"})
 EVRENSEL = frozenset({"**", "**/*", "./**"})
 ZAYIF_DUZEYLER = frozenset({"off", "warn", "info"})
 MAX_DERINLIK = 5
@@ -68,11 +70,12 @@ def test_glob_mu(desen: str) -> bool:
 
 
 def uretim_yolu_mu(desen: str) -> bool:
-    """Desen uretilen/bagimlilik dizini ya da belge dosyasi mi (kaynak degil)."""
+    """Uretilen/bagimlilik dizini, sablon kopyasi (kok iz/) ya da belge mi (kaynak degil)."""
     yol = desen.lstrip("!").removeprefix("./")
     parcalar = yol.split("/")
     return (
         bool(URUN_DIZINLERI.intersection(parcalar))
+        or (parcalar[0] in SABLON_KOPYALARI and parcalar[1:] in ([], ["**"]))
         or parcalar[-1]
         in {
             "package-lock.json",

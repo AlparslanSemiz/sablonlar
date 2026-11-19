@@ -16,3 +16,6 @@ node_modules/
 baski/
 # veritabani profili: db yedek ciktilari
 yedek/
+# iz adim gunlugu (git disi; karar defteri iz/defter.jsonl git'te) ve defter kilidi
+.iz/
+iz/*.kilit

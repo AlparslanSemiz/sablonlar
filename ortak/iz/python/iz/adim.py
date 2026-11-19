@@ -8,8 +8,11 @@ import os
 import secrets
 import subprocess
 import time
+from collections.abc import Iterable
 from datetime import datetime, timezone
 from pathlib import Path
+from types import TracebackType
+from typing import Self
 
 from .maske import maskele
 
@@ -25,7 +28,7 @@ def uuid7() -> str:
     return f"{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:]}"
 
 
-def dosya_sha256(yol) -> str | None:
+def dosya_sha256(yol: str | os.PathLike[str]) -> str | None:
     p = Path(yol)
     if not p.is_file():
         return None
@@ -53,24 +56,33 @@ def _iso(t: float) -> str:
 
 
 class adim:
-    def __init__(self, ad, girdiler=(), nitelikler=None, kok=None, kosu=None):
-        self.ad, self.girdiler, self.nitelikler = ad, list(girdiler), nitelikler or {}
+    def __init__(self, ad: str, girdiler: Iterable[str | os.PathLike[str]] = (),
+                 nitelikler: dict[str, object] | None = None,
+                 kok: str | os.PathLike[str] | None = None, kosu: str | None = None) -> None:
+        self.ad = ad
+        self.girdiler: list[str | os.PathLike[str]] = list(girdiler)
+        self.nitelikler: dict[str, object] = nitelikler or {}
         self.kok = Path(kok or os.environ.get("IZ_DIZIN") or ".iz")
         self.kosu = kosu or kosu_kimligi()
         self.id = secrets.token_hex(8)
-        self.ciktilar: list = []
+        self.ciktilar: list[str | os.PathLike[str]] = []
+        self.ust: str | None = None
+        self.t0: float = 0.0
+        self._tok: contextvars.Token[str | None] | None = None
 
-    def cikti(self, yol):
+    def cikti(self, yol: str | os.PathLike[str]) -> None:
         self.ciktilar.append(yol)
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         self.ust = _ust.get()
         self._tok = _ust.set(self.id)
         self.t0 = time.time()
         return self
 
-    def __exit__(self, tur, deger, tb):
-        _ust.reset(self._tok)
+    def __exit__(self, tur: type[BaseException] | None, deger: BaseException | None,
+                 tb: TracebackType | None) -> bool:
+        if self._tok is not None:
+            _ust.reset(self._tok)
         t1 = time.time()
         kayit = {
             "kosu": self.kosu, "adim": self.id, "ust": self.ust, "ad": self.ad,

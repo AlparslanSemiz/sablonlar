@@ -3,7 +3,8 @@
 CI ve ajan ayni komutu calistirir. Kapi kirilirsa kod duzeltilir, esik gevsetilmez.
 Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni:
 kontrol kapi lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon
-(+ karmasiklik, kopya, bagimlilik).
+(+ karmasiklik, kopya, bagimlilik, iz). `kontrol` her kapiyi iz adim gunlugune (.iz/) yazar; sonda
+`python -m iz kontrol --gerekli <kapilar>` kosar, kayitsiz adim kirmizidir [K37].
 """
 
 import shlex
@@ -11,6 +12,8 @@ import shutil
 import subprocess
 import sys
 from collections.abc import Mapping, Sequence
+
+import iz
 
 UV = "uv run"
 
@@ -62,10 +65,13 @@ GOREVLER: Mapping[str, Sequence[str]] = {
     ],
     "denetim": [f"{UV} pip-audit"],
     "gizli": ["gitleaks git --redact -v"],
+    # Karar defteri hash zinciri (iz/defter.jsonl; K37)
+    "iz": [f"{UV} python -m iz defter-dogrula iz/defter.jsonl"],
 }
 
 KONTROL = (
     "kapi",
+    "iz",
     "lint",
     "tip",
     "sinir",
@@ -101,11 +107,7 @@ def calistir_komut(komut: str) -> int:
 def calistir_gorev(ad: str) -> int:
     """Gorevin komutlarini sirayla kosar; ilk kirmizida durur. `kontrol` kapilari sirayla kosar."""
     if ad == "kontrol":
-        for kapi in KONTROL:
-            sonuc = calistir_gorev(kapi)
-            if sonuc != 0:
-                return sonuc
-        return 0
+        return iz.kapilari_kos(KONTROL, calistir_gorev, nitelikler={"seviye": "{{ seviye }}"})
     for komut in GOREVLER[ad]:
         sonuc = calistir_komut(komut)
         if sonuc != 0:

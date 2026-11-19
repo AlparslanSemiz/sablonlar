@@ -1,6 +1,6 @@
 // Karar defteri: append-only JSONL, her kayıt öncekinin sha256'sını taşır (Python ile aynı biçim).
 import { createHash } from "node:crypto";
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { dirname } from "node:path";
 
 export const SIFIR = "0".repeat(64);
@@ -37,7 +37,43 @@ function satirlar(yol: string): string[] {
   return existsSync(yol) ? readFileSync(yol, "utf8").split("\n").filter((s) => s !== "") : [];
 }
 
-export function ekle(
+const KILIT_BEKLEME_MS = 10_000;
+const KILIT_ESKI_MS = 30_000;
+
+function uyu(ms: number): void {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
+// O_EXCL kilit dosyası: `${yol}.kilit`. Python tarafı flock kullanır; iki dil birbirini dışlamaz.
+function kilitAl(yol: string): string {
+  const kilit = `${yol}.kilit`;
+  const son = Date.now() + KILIT_BEKLEME_MS;
+  for (let deneme = 0; ; deneme++) {
+    try {
+      closeSync(openSync(kilit, "wx"));
+      return kilit;
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== "EEXIST") throw e;
+    }
+    try {
+      if (Date.now() - statSync(kilit).mtimeMs > KILIT_ESKI_MS) unlinkSync(kilit);
+    } catch {
+      // kilit bu arada bırakıldı
+    }
+    if (Date.now() > son) throw new DefterHatasi(`kilit alınamadı: ${kilit}`);
+    uyu(Math.min(50, 10 + deneme * 5));
+  }
+}
+
+function kilitBirak(kilit: string): void {
+  try {
+    unlinkSync(kilit);
+  } catch {
+    // zaten yok
+  }
+}
+
+function ekleKilitli(
   yol: string, tur: string, ozne: string, karar: string, gerekce: string, kim: string, anahtar: string, zaman?: string,
 ): Kayit {
   const sat = satirlar(yol);
@@ -52,9 +88,20 @@ export function ekle(
     zaman: zaman ?? new Date().toISOString().replace(/\.\d+Z$/, "Z"),
   };
   const kayit: Kayit = { ...govde, hash: ozet(govde) };
-  mkdirSync(dirname(yol), { recursive: true });
   appendFileSync(yol, kanonik({ ...kayit }) + "\n", "utf8");
   return kayit;
+}
+
+export function ekle(
+  yol: string, tur: string, ozne: string, karar: string, gerekce: string, kim: string, anahtar: string, zaman?: string,
+): Kayit {
+  mkdirSync(dirname(yol), { recursive: true });
+  const kilit = kilitAl(yol);
+  try {
+    return ekleKilitli(yol, tur, ozne, karar, gerekce, kim, anahtar, zaman);
+  } finally {
+    kilitBirak(kilit);
+  }
 }
 
 /** Hata listesi (ilk bozuk satırda durur); boşsa zincir sağlam. */
