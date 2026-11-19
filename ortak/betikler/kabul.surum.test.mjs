@@ -74,7 +74,7 @@ test("13: uret-ve-dene.sh 'onceki' adımı tanımlı, öntanımlı adımlarda, s
     if (!/\btag\b/.test(satir) || /--sort|--list|\btag -l\b|^\s*#/.test(satir)) continue;
     if (!/git/.test(satir)) continue;
     assert.doesNotMatch(satir, /git tag\b/, `KOK dizininde etiket atar gibi: ${satir.trim()}`);
-    assert.match(satir, /-C "?\$\{?(SABLON|KLON|ONCEKI)/, `etiket yalnız geçici klonda atılmalı: ${satir.trim()}`);
+    assert.match(satir, /-C "?\$\{?(SABLON|KLON|ONCEKI)/i, `etiket yalnız geçici klonda atılmalı: ${satir.trim()}`);
   }
 });
 

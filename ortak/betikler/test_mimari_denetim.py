@@ -305,6 +305,19 @@ class KurallarEsitligiTesti(unittest.TestCase):
         self.assertEqual(jinjadaki, md.KURALLAR)
         self.assertEqual(len(md.KURALLAR), 11)
 
+    def test_arac_tablosu_kural_5_ve_8i_araca_baglar(self) -> None:
+        metin = KURALLAR_JINJA.read_text(encoding="utf-8")
+        self.assertNotIn("elle denetlen", metin.lower())
+        self.assertIn("## Araçla denetim", metin)
+        tablo = metin.split("## Araçla denetim", 1)[1].split("## Eşikler", 1)[0]
+        satirlar = [s for s in tablo.splitlines() if s.startswith("| 5 ") or s.startswith("| 8 ")]
+        self.assertEqual(len(satirlar), 2)
+        self.assertIn("routes-zod-ister", satirlar[0])
+        self.assertIn("protected", satirlar[1])
+        self.assertIn("dependency-cruiser", tablo)
+        # Tablo satırları kural satırı gibi okunmaz: 11 kural satırı değişmez.
+        self.assertEqual(len([s for s in metin.splitlines() if re.match(r"^(1[01]|[1-9])\. ", s)]), 11)
+
 
 if __name__ == "__main__":
     unittest.main()

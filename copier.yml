@@ -7,6 +7,21 @@ _subdirectory: "yigin/{{ yigin }}"
 _templates_suffix: .jinja
 _answers_file: .copier-answers.yml
 
+# Güncellemeden (copier update) sonra gösterilir: kapıları çalıştır, üretilen anlık görüntüleri yenile.
+_message_after_update: >-
+  Güncelleme bitti. Önce `make kontrol` çalıştır; tip ya da openapi farkında
+  `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.
+  Çakışma kaldıysa `git diff --name-only --diff-filter=U` ve `*.rej` dosyalarına bak.
+
+# Sürüm geçişi betikleri. Boş: şu ana kadar hiçbir sürüm geçişi komut gerektirmedi. Komut çalıştıran
+# geçiş copier'da --trust ister (kullanıcının makinesinde keyfi komut koşar; gerekçe README'de).
+# Örnek iskelet (kapalı; açarken version ve komutu doldur, sürüm etiketini README'ye yaz):
+#   - version: v0.5.0
+#     when: "{{ _stage == 'before' }}"
+#     working_directory: "."
+#     command: ["git", "mv", "eski-ad.txt", "yeni-ad.txt"]
+_migrations: []
+
 yigin:
   type: str
   help: Yığın
@@ -130,7 +145,7 @@ ana_dil:
 ci_surum:
   type: str
   help: Çağrılan yeniden kullanılır iş akışlarının şablon etiketi (@main kullanılmaz)
-  default: v0.3.0
+  default: v0.4.0
   validator: >-
     {% if not (ci_surum | regex_search('^v[0-9]+\.[0-9]+\.[0-9]+$')) %}
     Etiket vMAJOR.MINOR.PATCH biçiminde olmalı.

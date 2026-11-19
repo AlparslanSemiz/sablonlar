@@ -41,10 +41,11 @@ test("kök README: astro-site, profiller/moduller/masaustu soruları, kombinasyo
   assert.match(r, /liste/, "kir eklentisi protokolü (liste/uygula) anlatılmıyor");
 });
 
-test("kök README: secret listesi ve Alp'in elle adımları (v0.3.0 etiketi)", () => {
+test("kök README: secret listesi ve Alp'in elle adımları (v0.4.0 etiketi)", () => {
   const r = oku("README.md");
   for (const s of ["CLOUDFLARE_API_TOKEN", "CONTACT_TO", "TURNSTILE", "TAURI_SIGNING_PRIVATE_KEY"]) assert.match(r, new RegExp(s), `secret adı README'de yok: ${s}`);
-  assert.match(r, /v0\.3\.0/);
+  assert.match(r, /git tag v0\.4\.0/);
+  assert.doesNotMatch(r, /git tag v0\.3\.0/, "eski sürümün elle etiket adımı kalmamalı");
   assert.match(r, /Alp/);
   assert.match(r, /[iİ]mzasız|[iİ]mzalanmamış/, "masaüstü imzasız sürüm uyarısı yok");
   assert.ok(!/(ghp_[A-Za-z0-9]{20,}|-----BEGIN)/.test(r), "README'de sır biçimli dizge");
@@ -84,4 +85,23 @@ test("vite-react masaustu: ADR Tauri yerel derlemesinin kök kabulden çıkarıl
   assert.match(adr, /yerel derleme|tauri build/i);
   assert.match(adr, /kök kabul|make kontrol/i);
   assert.match(readFileSync(join(KOK, "yigin", "vite-react", "README.md.jinja"), "utf8"), /[iİ]mzasız|[iİ]mzalanmamış/);
+});
+
+test("kök README ve CHANGELOG: v0.4.0 kapıları (araç adları) ve güncelleme anlatımı tutarlı", () => {
+  const r = oku("README.md");
+  const c = oku("CHANGELOG.md");
+  for (const kapi of ["zizmor", "oasdiff", "size-limit", "deptry", "acyclic_siblings"]) {
+    assert.match(r, new RegExp(kapi), `README'de kapı yok: ${kapi}`);
+    assert.match(c, new RegExp(kapi), `CHANGELOG'da kapı yok: ${kapi}`);
+  }
+  assert.match(r, /`onceki`/, "README önceki sürümden güncelleme adımını anlatmalı");
+  assert.match(r, /_message_after_update/);
+  assert.match(r, /duman\.yml/);
+  // Sürüm numaraları arac.sh ile aynıdır (belge sürüm uydurmaz).
+  const arac = oku("ortak", "betikler", "arac.sh");
+  for (const [ad, deger] of [["ACTIONLINT", /ACTIONLINT_SURUM="([\d.]+)"/], ["ZIZMOR", /ZIZMOR_SURUM="([\d.]+)"/], ["OASDIFF", /OASDIFF_SURUM="([\d.]+)"/]]) {
+    const surum = deger.exec(arac)?.[1];
+    assert.ok(surum, `${ad} sürümü arac.sh'de yok`);
+    assert.ok(r.includes(surum) && c.includes(surum), `${ad} ${surum} README ve CHANGELOG'da yazmalı`);
+  }
 });
