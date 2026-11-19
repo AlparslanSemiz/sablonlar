@@ -1,0 +1,28 @@
+[package]
+name = "{{ ad }}"
+version = "0.1.0"
+description = "{{ ad }} masaüstü kabuğu"
+edition = "2021"
+rust-version = "1.85.0"
+
+[lib]
+# Tauri 2: uygulama kütüphane olarak derlenir; main.rs yalnız onu çağırır (ad sabit: main.rs şablonsuzdur).
+name = "uygulama_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+# Kabuk ince tutulur (docs/adr/0010): arayüz web ile aynıdır, Rust yalnız dar komutlar ve resmî
+# eklentiler sunar. Güncelleme için kendi güncelleyicimiz yoktur; resmî eklenti kullanılır.
+tauri = { version = "2", features = [] }
+tauri-plugin-updater = "2"
+tauri-plugin-process = "2"
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

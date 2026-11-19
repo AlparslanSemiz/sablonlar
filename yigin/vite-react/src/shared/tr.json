@@ -28,5 +28,21 @@
   "backup.error.bozuk-json": "Dosya geçerli bir JSON değil. Mevcut veri değişmedi.",
   "backup.error.yanlis-sema": "Dosya beklenen biçimde değil. Mevcut veri değişmedi.",
   "backup.error.gelecek-surum": "Dosya bu uygulamadan daha yeni bir sürümle yazılmış. Mevcut veri değişmedi.",
-  "backup.error.goc-hatasi": "Dosya eski sürümden dönüştürülemedi. Mevcut veri değişmedi."
+  "backup.error.goc-hatasi": "Dosya eski sürümden dönüştürülemedi. Mevcut veri değişmedi.",
+  "platform.title": "Cihaz",
+  "platform.kalici": "Verimi kalıcı yap",
+  "platform.kalici.verildi": "Veri kalıcı: tarayıcı depolama temizlerken silinmez.",
+  "platform.kalici.verilmedi": "Tarayıcı kalıcı depolamayı vermedi; yedek almayı unutma.",
+  "platform.dosya": "Yedeği dosyaya kaydet",
+  "platform.dosya.kaydedildi": "Yedek seçtiğin dosyaya kaydedildi.",
+  "platform.dosya.indirildi": "Yedek indirildi.",
+  "platform.dosya.iptal": "Kaydetmekten vazgeçildi.",
+  "platform.bildirim": "Bildirimleri aç",
+  "platform.bildirim.verildi": "Bildirimler açık.",
+  "platform.bildirim.reddedildi": "Bildirim izni verilmedi; tarayıcı ayarlarından açabilirsin.",
+  "platform.bildirim.desteklenmiyor": "Bu ortam bildirimi desteklemiyor.",
+  "platform.bildirim.hazir": "Bildirimler çalışıyor.",
+  "guncelleme.hazir": "Yeni sürüm hazır.",
+  "guncelleme.zorunlu": "Bu sürüm artık desteklenmiyor. Devam etmek için güncelle.",
+  "guncelleme.uygula": "Güncelle"
 }

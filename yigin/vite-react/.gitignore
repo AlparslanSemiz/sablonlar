@@ -13,3 +13,6 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .complexipy_cache/
+src-tauri/target/
+src-tauri/gen/schemas/
+src-tauri/icons/

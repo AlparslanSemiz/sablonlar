@@ -1,0 +1,5 @@
+# Kombinasyon: vite-react urun, Tauri masaüstü kabuğu açık (src-tauri, masaustu-surum.yml, tauri-dogrula).
+# Tauri'nin yerel derlemesi kökte koşmaz: yalnız TS tarafı ve yapılandırma doğrulaması (ADR 0010).
+yigin: vite-react
+seviye: urun
+masaustu: true

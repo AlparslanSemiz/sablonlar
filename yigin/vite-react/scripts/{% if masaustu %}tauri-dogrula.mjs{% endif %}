@@ -1,0 +1,191 @@
+// Tauri yapılandırma doğrulaması (ağsız, bağımlılıksız). Derleme yapmaz; tauri build yalnız etiketli
+// sürüm iş akışında koşar (docs/adr/0010). `npm run kontrol` içinde çalışır.
+//
+// Kullanım: node scripts/tauri-dogrula.mjs [--kok <dizin>] [--yayin]
+//   --yayin: sürüm iş akışı. Updater pubkey yer tutucu kalamaz ve uç nokta/kimlik gerçek olmalı;
+//            pubkey ortamdan (TAURI_UPDATER_PUBKEY) gelebilir.
+import { existsSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+
+const YER_TUTUCU = "‹";
+const IZINLI_IZINLER = new Set([
+  "core:default",
+  "updater:allow-check",
+  "updater:allow-download-and-install",
+  "process:allow-restart",
+]);
+const ANAHTAR_ADI = "TAURI_SIGNING_PRIVATE_KEY";
+
+const oku = (kok, yol) => readFileSync(join(kok, yol), "utf8");
+
+function jsonOku(kok, yol, bulgular) {
+  if (!existsSync(join(kok, yol))) {
+    bulgular.push(`${yol} yok`);
+    return null;
+  }
+  try {
+    return JSON.parse(oku(kok, yol));
+  } catch {
+    bulgular.push(`${yol} geçerli JSON değil`);
+    return null;
+  }
+}
+
+/** Updater pubkey: `tauri signer generate` çıktısının base64'ü (minisign genel anahtar dosyası). */
+export function pubkeyGecerliMi(deger) {
+  if (typeof deger !== "string" || !/^[A-Za-z0-9+/=]+$/.test(deger)) return false;
+  const metin = Buffer.from(deger, "base64").toString("utf8");
+  return metin.startsWith("untrusted comment:") && /\nRW[A-Za-z0-9+/=]+\s*$/.test(metin);
+}
+
+function semaBulgulari(ayar, yayin) {
+  const bulgular = [];
+  for (const alan of ["productName", "version", "identifier"]) {
+    if (typeof ayar[alan] !== "string" || ayar[alan] === "")
+      bulgular.push(`tauri.conf.json: ${alan} yok`);
+  }
+  const kimlik = String(ayar.identifier ?? "");
+  if (kimlik !== "" && !/^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+$/.test(kimlik))
+    bulgular.push(`tauri.conf.json: identifier ters alan adı biçiminde değil: ${kimlik}`);
+  if (yayin && /(^|\.)example(\.|$)/.test(kimlik))
+    bulgular.push(`tauri.conf.json: identifier örnek değer (${kimlik}); yayından önce değiştir`);
+  if (ayar.build?.frontendDist !== "../dist")
+    bulgular.push("tauri.conf.json: build.frontendDist ../dist olmalı");
+  if (ayar.bundle?.active !== true) bulgular.push("tauri.conf.json: bundle.active true olmalı");
+  if (ayar.bundle?.createUpdaterArtifacts !== true)
+    bulgular.push("tauri.conf.json: bundle.createUpdaterArtifacts true olmalı (.sig üretimi)");
+  return bulgular;
+}
+
+function csp(ayar) {
+  const deger = ayar.app?.security?.csp;
+  if (typeof deger !== "string") return ["tauri.conf.json: app.security.csp bir dize olmalı"];
+  const bulgular = [];
+  if (/unsafe-eval|\*/.test(deger))
+    bulgular.push("tauri.conf.json: CSP unsafe-eval ya da joker (*) içeremez");
+  const betik = /(?:^|;)\s*script-src([^;]*)/.exec(deger)?.[1] ?? "";
+  if (betik.includes("unsafe-inline"))
+    bulgular.push("tauri.conf.json: CSP script-src unsafe-inline içeremez");
+  return bulgular;
+}
+
+function pubkeyBulgulari(guncelleyici, yayin, ortamPubkey) {
+  const anahtar = yayin && ortamPubkey ? ortamPubkey : guncelleyici.pubkey;
+  const yerTutucu = typeof anahtar === "string" && anahtar.includes(YER_TUTUCU);
+  if (yerTutucu) {
+    return yayin
+      ? [
+          "updater.pubkey yer tutucu: yayında gerçek genel anahtar gerekir (TAURI_UPDATER_PUBKEY ya da yapılandırma)",
+        ]
+      : [];
+  }
+  return pubkeyGecerliMi(anahtar)
+    ? []
+    : [
+        "updater.pubkey geçersiz: `tauri signer generate` genel anahtarının base64 metni ya da ‹...› yer tutucusu olmalı",
+      ];
+}
+
+function uclarBulgulari(uclar) {
+  if (!Array.isArray(uclar) || uclar.length === 0) return ["updater.endpoints boş olamaz"];
+  return uclar
+    .filter((uc) => typeof uc !== "string" || !uc.startsWith("https://"))
+    .map((uc) => `updater.endpoints yalnız https olabilir: ${String(uc)}`);
+}
+
+function updaterBulgulari(ayar, yayin, ortamPubkey) {
+  const guncelleyici = ayar.plugins?.updater;
+  if (guncelleyici === undefined) return ["tauri.conf.json: plugins.updater yok"];
+  return [
+    ...pubkeyBulgulari(guncelleyici, yayin, ortamPubkey),
+    ...uclarBulgulari(guncelleyici.endpoints),
+  ];
+}
+
+function izinBulgulari(kok) {
+  const bulgular = [];
+  const dizin = "src-tauri/capabilities";
+  const dosya = `${dizin}/default.json`;
+  const yetki = jsonOku(kok, dosya, bulgular);
+  if (yetki === null) return bulgular;
+  if (yetki.remote !== undefined)
+    bulgular.push(`${dosya}: capabilities.remote kullanılamaz (uzak içeriğe izin yok)`);
+  if (!Array.isArray(yetki.windows) || yetki.windows.length === 0 || yetki.windows.includes("*"))
+    bulgular.push(`${dosya}: windows açık bir pencere listesi olmalı (joker yok)`);
+  for (const izin of yetki.permissions ?? []) {
+    if (typeof izin !== "string" || !IZINLI_IZINLER.has(izin))
+      bulgular.push(`${dosya}: capabilities izin izinli listede değil: ${JSON.stringify(izin)}`);
+  }
+  return bulgular;
+}
+
+function kaynakBulgulari(kok) {
+  const bulgular = [];
+  const dosyalar = [
+    ["src-tauri/Cargo.toml", "tauri-plugin-updater"],
+    ["src-tauri/src/lib.rs", "tauri_plugin_updater"],
+    ["package.json", "@tauri-apps/plugin-updater"],
+  ];
+  for (const [yol, aranan] of dosyalar) {
+    if (!existsSync(join(kok, yol))) bulgular.push(`${yol} yok`);
+    else if (!oku(kok, yol).includes(aranan))
+      bulgular.push(`${yol}: resmî updater eklentisi (${aranan}) bulunamadı`);
+  }
+  return bulgular;
+}
+
+/** Sürüm iş akışında imza anahtarı yalnız `secrets` bağlamından okunur; metne yazılmaz. */
+export function anahtarKullanimBulgulari(metin, ad) {
+  const bulgular = [];
+  const satirlar = metin.split("\n");
+  satirlar.forEach((satir, i) => {
+    if (!satir.includes(ANAHTAR_ADI)) return;
+    const duzgun = new RegExp(
+      `^\\s*${ANAHTAR_ADI}(_PASSWORD)?:\\s*\\$\\{\\{\\s*secrets\\.${ANAHTAR_ADI}(_PASSWORD)?\\s*\\}\\}\\s*$`,
+    );
+    if (!duzgun.test(satir))
+      bulgular.push(`${ad}:${i + 1}: ${ANAHTAR_ADI} yalnız secrets bağlamından okunabilir`);
+  });
+  return bulgular;
+}
+
+function isAkisiBulgulari(kok) {
+  const yol = ".github/workflows/masaustu-surum.yml";
+  if (!existsSync(join(kok, yol))) return [`${yol} yok`];
+  const metin = oku(kok, yol);
+  const bulgular = anahtarKullanimBulgulari(metin, yol);
+  if (!metin.includes(`secrets.${ANAHTAR_ADI}`))
+    bulgular.push(`${yol}: ${ANAHTAR_ADI} secrets'tan okunmuyor`);
+  return bulgular;
+}
+
+/** Bütün denetimler; her bulgu bir satır. Boş dizi = geçerli. */
+export function dogrula(kok, { yayin = false, ortamPubkey = "" } = {}) {
+  const bulgular = [];
+  const ayar = jsonOku(kok, "src-tauri/tauri.conf.json", bulgular);
+  if (ayar !== null) {
+    bulgular.push(
+      ...semaBulgulari(ayar, yayin),
+      ...csp(ayar),
+      ...updaterBulgulari(ayar, yayin, ortamPubkey),
+    );
+  }
+  bulgular.push(...izinBulgulari(kok), ...kaynakBulgulari(kok), ...isAkisiBulgulari(kok));
+  return bulgular;
+}
+
+function main(argv) {
+  const kokIndeksi = argv.indexOf("--kok");
+  const kok = kokIndeksi >= 0 ? argv[kokIndeksi + 1] : ".";
+  const bulgular = dogrula(kok, {
+    yayin: argv.includes("--yayin"),
+    ortamPubkey: process.env.TAURI_UPDATER_PUBKEY ?? "",
+  });
+  for (const bulgu of bulgular) process.stdout.write(`tauri-dogrula: ${bulgu}\n`);
+  if (bulgular.length > 0) process.exit(1);
+  process.stdout.write("tauri-dogrula: yapılandırma geçerli\n");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main(process.argv.slice(2));
