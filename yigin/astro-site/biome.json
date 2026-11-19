@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": ["./biome.taban.json"],
+  "files": {
+    "includes": [
+      "**",
+      "!!coverage",
+      "!!reports",
+      "!!node_modules",
+      "!!dist",
+      "!package-lock.json",
+      "!**/*.md"
+    ]
+  },
+  "html": { "experimentalFullSupportEnabled": true },
+  "overrides": [
+    {
+      "includes": ["tests/**"],
+      "linter": {
+        "rules": {
+          "complexity": { "noExcessiveLinesPerFunction": "off" },
+          "style": { "noExcessiveLinesPerFile": "off" }
+        }
+      }
+    }
+  ]
+}

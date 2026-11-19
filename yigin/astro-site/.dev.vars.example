@@ -1,0 +1,5 @@
+# Kopyala: cp .dev.vars.example .dev.vars   (.dev.vars git'e girmez)
+# Gerçek sırlar buraya YAZILMAZ; canlıda `wrangler secret put <AD>` ile verilir.
+# Yalnız sır ADLARI listelenir (değer yok); yerel geliştirmede boş bırakılan alan ilgili özelliği kapatır.
+# Canlı sır adları README.md "Sırlar ve değişkenler" bölümünde.
+ENVIRONMENT=development

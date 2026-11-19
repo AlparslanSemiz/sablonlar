@@ -1,0 +1,10 @@
+# Kombinasyon: astro-site urun. Alanlar copier cevaplarıdır (--data-file); yigin ve seviye zorunludur.
+# Yasal alanlar kurgusal örnektir (gerçek kişi/adres değil). Modüller (blog, waitlist, alt-alan) ilgili
+# paketler eklenince bu dosyaya yazılır.
+yigin: astro-site
+seviye: urun
+ad: ornek-urun
+alan_adi: ornek-urun.example.com
+ana_dil: tr
+site_sorumlu: Kurgusal Ornek Sirketi
+site_adres: Ornek Sokak 1, 00000 Ornek Sehir, Ornekland

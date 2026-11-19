@@ -1,0 +1,69 @@
+# {{ ad }}
+
+Astro + TypeScript 6 + Cloudflare Worker çok dilli (TR/EN/DE) site: statik çıktı, güvenlik başlıkları ve form ucu Worker'da.
+Seviye: **{{ seviye }}** (`docs/adr/0001-seviye-ve-kapilar.md`). Temiz mimari sınırları, kod kalitesi kapıları ve CI
+ilk commit'ten hazırdır. Bu repo `sablonlar` şablonunun `astro-site` yığınından üretildi; şablon düzeltmelerini
+`uvx copier update` alır (cevaplar `.copier-answers.yml`).
+
+## İlk kurulum
+
+1. `npm ci --ignore-scripts`; `make kontrol` yeşil olmalı (`cp .dev.vars.example .dev.vars` yalnız yerel Worker için).
+2. **Yasal bilgileri doldur:** `site.config.json` içindeki `yasal.sorumlu` ve `yasal.adres` alanlarını (Impressum, DDG §5, ve
+   Datenschutz sorumlusu) gerçek bilgilerle değiştir. Şablonda gerçek kişisel bilgi yoktur; `‹...›` yer tutucusu kaldıkça
+   `python3 scripts/mimari_denetim.py` kırmızıdır (CI'da çalışır).
+3. `wrangler.jsonc` içindeki `routes` alan adı ve `site.config.json` `alanAdi` gerçek alan adınla aynı olmalı
+   (`{{ alan_adi }}` şablon değeridir).
+4. `docs/MIMARI.md` içindeki Adım 0 (ürün profili) alanlarını doldur; sapma varsa `docs/adr/`'ye ADR ekle.
+5. `LICENSE` ve `docs/adr/` içindeki kararları ürüne göre gözden geçir.
+{%- if ozellik != 'iletisim' %}
+6. İlk özelliğin adı olarak `{{ ozellik }}` seçildi.
+{%- endif %}
+
+## Komutlar
+
+| Komut                                | Ne yapar                                                                                      |
+| ------------------------------------ | --------------------------------------------------------------------------------------------- |
+| `make kontrol` (= `npm run kontrol`) | kapı uyumu, biome, `astro check`, dosya uzunluğu, jscpd, dependency-cruiser (0 modül kırmızı){% if seviye == 'urun' %}, knip{% endif %}, derleme, vitest (birim, kenar, SEO){% if seviye == 'urun' %} + kapsama{% endif %} |
+| `npm run dev`                        | Astro geliştirme sunucusu                                                                     |
+| `npm run preview`                    | derlenmiş site + Worker, yerelde (`wrangler dev --local`)                                     |
+| `npm run e2e`                        | derler, Playwright testlerini koşar{% if seviye == 'urun' %} (CI'da da){% else %} (prototipte yalnız elle){% endif %} |
+| `npm run mutasyon`                   | StrykerJS, `worker/core`{% if seviye == 'urun' %} (puan < %{{ esik_mutasyon }} ise kırmızı; haftalık CI){% else %} (prototipte elle){% endif %} |
+
+## Yapı
+
+- `src/`: Astro sayfaları (statik çıktı `dist/`). `worker/index.ts`: Worker bağlama noktası; `worker/core/`: saf mantık.
+- `site.config.json`: alan adı, ana dil (`{{ ana_dil }}`), diller ve yasal bilgiler: tek yapılandırma.
+- Satır içi script/stil yok; CSP ve güvenlik başlıkları Worker'dan gelir.
+- Derleme `lastmod` için git geçmişi ister: CI'da `fetch-depth: 0`; sığ klonda `CI=true` iken derleme açık mesajla kırılır.
+
+## Sırlar ve değişkenler
+
+Gerçek değerler repoya yazılmaz; yalnız adlar. Yerelde `.dev.vars` (git'e girmez, örnek: `.dev.vars.example`).
+
+| Ad                       | Nerede                  | Ne için                                                                 |
+| ------------------------ | ----------------------- | ----------------------------------------------------------------------- |
+| `CLOUDFLARE_API_TOKEN`   | GitHub Secret           | Deploy (yalnız Workers düzenleme izni); token yenilenince burada da yenile |
+| `CLOUDFLARE_ACCOUNT_ID`  | GitHub Secret           | Deploy                                                                  |
+| `CF_ENABLED`             | GitHub Variable         | `true` değilse deploy işi kendini atlar                                 |
+| `CONTACT_TO`             | Worker secret           | İletişim formunun yönlendirileceği e-posta (Email Routing hedefi); kodda ve repoda yok |
+| `TURNSTILE_SECRET_KEY`   | Worker secret           | Cloudflare Turnstile sunucu tarafı doğrulama (site anahtarı herkese açıktır) |
+
+Worker secret: `npx wrangler secret put CONTACT_TO`. Secret yenileme: aynı komut yeniden çalıştırılır; deploy gerekmez.
+
+## Belgeler
+
+`AGENTS.md` (kurallar ve eşikler), `docs/MIMARI.md`, `docs/adr/`, `GLOSSARY.md`, `RISKS.md`.
+{% if deploy and seviye == 'urun' -%}
+## Deploy
+
+`.github/workflows/ci.yml` içindeki `deploy` işi hazırdır ama repo değişkeni `CF_ENABLED=true` olana dek kendini atlar
+(GitHub > Settings > Secrets and variables > Actions > Variables). Açmadan önce:
+
+1. GitHub'da `production` Environment'ını oluştur (onay kuralı ekle).
+2. Secrets: `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`; Worker secret'ları (yukarıdaki tablo).
+3. Yasal bilgiler ve alan adı gerçek değerlerle dolu olmalı (`mimari_denetim` yeşil).
+4. Değişken: `CF_ENABLED=true`. Deploy yalnız `main`'e push'ta ve kontrol, sır taraması, site denetimi yeşilse çalışır.
+5. İlk deploy'dan sonra canlıda `/saglik` ve sayfaları elle doğrula.
+{%- else -%}
+Bu üründe deploy işi üretilmedi (`deploy`: {% if deploy %}evet, ama seviye prototip{% else %}hayır{% endif %}); elle `npx wrangler deploy`.
+{%- endif %}

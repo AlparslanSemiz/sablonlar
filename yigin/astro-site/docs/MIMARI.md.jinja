@@ -1,0 +1,87 @@
+# Mimari Karar Belgesi: {{ ad }}
+
+Tür: çok dilli (TR/EN/DE) kurumsal/kişisel site · Seviye: {{ seviye }} (`docs/adr/0001-seviye-ve-kapilar.md`) · Kademe: 1 (tek geliştirici)
+
+> Üretimden sonra önce "Adım 0" doldurulur; `<...>` yer tutucuları gerçek değerlerle değişir. Yasal bilgiler (sorumlu, adres) bu belgede değil `site.config.json` içindedir. Kurallar: `temiz-mimari.md`, `kod-kalitesi.md`.
+
+## İlkeler
+
+- Varsayılanla başla, kanıtla sap; her sapma ADR ister (`docs/adr/`).
+- [1Y] kararlara zaman harca, [2Y] kararları ucuz değiştir.
+- Kurallar yazılı kalmaz, denetlenir: `npm run kontrol`.
+
+## Adım 0: Ürün profili (yeni ürün doldurur)
+
+| Soru                             | Cevap                                                           | Etkilediği karar          |
+| -------------------------------- | --------------------------------------------------------------- | ------------------------- |
+| Site tek cümlede ne anlatıyor?   | <SİTE_CÜMLESİ>                                                  | Sayfa ve içerik yapısı    |
+| Tür                              | Statik çok dilli site + küçük Worker (şablon sabit)             | Yığın (ADR 0002)          |
+| Ziyaretçi kim, ilk yıl kaç kişi? | <ZİYARETÇİ>                                                     | Kota, analitik            |
+| Sıralı ilk 3 kalite hedefi?      | <KALİTE_1>, <KALİTE_2>, <KALİTE_3>                              | Test çıtası               |
+| Neler yapılmayacak?              | <YAPILMAYACAKLAR> (şablonda: giriş, ödeme, CMS, çerez bandı yok) | Kapsam                    |
+| Diller                           | TR, EN, DE (ana dil `site.config.json` `anaDil`)                | i18n, hreflang            |
+| Kişisel veri?                    | İletişim formu (e-posta adresi toplanmaz, yönlendirilir); yasal sayfalar | Gizlilik, Datenschutz     |
+| Yasal sorumlu (Impressum)        | `site.config.json` içinde; şablonda gerçek bilgi yoktur         | DDG §5                    |
+| Aylık bütçe?                     | 0 € (Cloudflare Workers ücretsiz katman)                        | Barındırma                |
+| Haftalık saat, ilk sürüm?        | <SAAT> / <HAFTA>                                                | —                         |
+
+## Adım 1: Tek yönlü kapılar
+
+| #   | Karar [1Y]               | Varsayılan                  | Seçim                                                           | Gerekçe                                          | ADR  |
+| --- | ------------------------ | --------------------------- | --------------------------------------------------------------- | ------------------------------------------------ | ---- |
+| 1   | Amaç ve platform         | Profilden                   | Tarayıcı, arama motoru görünürlüğü                              | SEO ve erişilebilirlik birinci sınıf             | —    |
+| 2   | Veri sınıflandırması     | Kişisel veri en aza         | Yalnız iletişim formu iletisi; saklanmaz, e-postayla iletilir   | GDPR yükü küçük                                  | 0002 |
+| 3   | Yığın ve barındırma      | Astro                       | Astro statik çıktı + Cloudflare Worker (varlık + form ucu)      | Sunucusuz, ucuz, CSP başlıkları Worker'da        | 0002 |
+| 4   | Ana veri deposu          | —                           | Yok (waitlist modülü seçilirse D1, AB konumu)                   | Veri yok ya da minimum                           | —    |
+| 5   | Kimlik ve yetki          | —                           | Uygulanamaz                                                     | Giriş yok                                        | —    |
+| 6   | Lisans                   | K27                         | Kod MIT; içerik ve varlıklar ürüne göre                         | —                                                | —    |
+
+## Adım 2: Katman tablosu
+
+| Katman      | Seçim                                                                               |
+| ----------- | ----------------------------------------------------------------------------------- |
+| Arayüz      | Astro (statik), TypeScript 6 sıkı                                                   |
+| Worker      | `worker/index.ts` bağlama; saf mantık `worker/core/`                                |
+| Test        | Vitest (birim, kenar: Workers çalışma zamanı, SEO: `dist/`), Playwright + axe (e2e) |
+| Derleyici   | TypeScript 6 (dependency-cruiser TS 7.0'ı desteklemiyor; `RISKS.md`)                |
+
+## Adım 3: Modüller ve temiz mimari
+
+Yön: `worker/index.ts → worker/core/`; `src/` (site) ile `worker/` birbirini import etmez; tek bağ derleme çıktısı `dist/`.
+
+| Modül          | Sorumluluk (tek cümle)                                           | Bağımlı olduğu modüller |
+| -------------- | ---------------------------------------------------------------- | ----------------------- |
+| `src/`         | Sayfalar, bileşenler, içerik; derlemede statik HTML üretir        | Yok (worker'a bağımsız) |
+| `worker/index.ts` | İstekleri yönlendirir, statik varlıkları sunar, G/Ç bağlar    | `worker/core`           |
+| `worker/core/` | Saf kurallar (yanıt, doğrulama, hız sınırı kararı); G/Ç ve framework yok | Yok              |
+
+Sınır denetimi: dependency-cruiser (`npm run sinir`; `worker/core` saf, `src` ve `worker` birbirini import etmez, döngü 0, 0 modül = kırmızı).
+
+## Adım 4: Kalan alanlar
+
+| Alan                    | Durum | Karar / gerekçe                                                                                                |
+| ----------------------- | ----- | -------------------------------------------------------------------------------------------------------------- |
+| Güvenlik                | Karar | CSP ve güvenlik başlıkları Worker'da (statik varlıklarda da); satır içi script/stil yok; sır yalnız Worker secret |
+| Erişilebilirlik         | Karar | axe (e2e), Lighthouse erişilebilirlik bütçesi (urun)                                                           |
+| Test stratejisi         | Karar | Çekirdek birim; SEO testi `dist/`; e2e (JS kapalı dahil); seviye urun: kapsama ≥ %{{ esik_kapsama }}, haftalık mutasyon ≥ %{{ esik_mutasyon }} |
+| CI/CD, ortamlar         | Karar | `ci.yml`: yeniden kullanılır iş akışları (node-kontrol, sir{% if seviye == 'urun' %}, site-denetim (Lighthouse + lychee), haftalık mutasyon ve denetim{% endif %}); `fetch-depth: 0` (sitemap tarihi git'ten) |
+| Tedarik zinciri         | Karar | Actions tam SHA ile sabit, Dependabot haftalık gruplu, `package-lock.json`, `npm audit`                        |
+| Sırlar ve yapılandırma  | Karar | Sır repoya girmez; ad listesi README'de; yerelde `.dev.vars.example`                                           |
+| Maliyet ve kota         | Karar | 0 €; Workers ücretsiz katman                                                                                   |
+| Riskler ve sözlük       | Karar | `RISKS.md`, `GLOSSARY.md`                                                                                      |
+
+## Kalite senaryoları
+
+| Kalite       | Uyarı                | Yanıt                                        | Ölçü                                   |
+| ------------ | -------------------- | -------------------------------------------- | -------------------------------------- |
+| Bulunabilirlik | Yeni sayfa eklenir | Canonical, hreflang, başlık ve açıklama zorunlu | `tests/seo` kırmızı olur               |
+| Değiştirilebilirlik | Worker mantığı değişir | Yalnız `worker/core` ve bağlama değişir | `npm run sinir`                        |
+
+## Riskler ve açık sorular
+
+Bkz. `RISKS.md`.
+
+## İlk PR'lar
+
+1. P0: şablondan repo, Adım 0 doldurma, `site.config.json` yasal bilgileri
+2. İlk gerçek sayfa ve içerik; örnek sayfa silinir

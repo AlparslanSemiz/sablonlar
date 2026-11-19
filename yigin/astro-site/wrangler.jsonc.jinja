@@ -1,0 +1,17 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "{{ ad }}",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Worker önce çalışır (güvenlik başlıkları, form ucu); statik varlıklar ASSETS bağlamasından gelir.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  // Yayın alan adı (site.config.json alanAdi ile aynı). Alan adı Cloudflare'de bu hesapta olmalı.
+  "routes": [{ "pattern": "{{ alan_adi }}", "custom_domain": true }]
+}
