@@ -4,7 +4,7 @@
 // `make kontrol` ile (betikler/uret-ve-dene.sh) ayrıca doğrulanır; burada statik/yapısal ölçütler var.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -335,4 +335,35 @@ test("13: repoda sır biçimli dizge ve kişisel e-posta yok", () => {
     const e = eposta.exec(m);
     assert.ok(!e, `${d}: e-posta benzeri: ${e?.[0]}`);
   }
+});
+
+// --- Regresyon: liste cevabı üreten, Biome kullanan yığınlarda answers dosyası girintisi -----------
+test("1: hono-workers ve astro-site answers şablonu liste öğelerini girintili yazar (Biome format)", () => {
+  for (const yg of ["hono-workers", "astro-site"]) {
+    const ad = readdirSync(yol("yigin", yg)).find((a) => a.includes("answers_file"));
+    assert.ok(ad, `${yg}: answers şablonu yok`);
+    assert.ok(readFileSync(yol("yigin", yg, ad), "utf8").includes("regex_replace('(?m)^- '"), `${yg}: liste girintisi düzeltmesi yok`);
+  }
+});
+
+test("1: hono-workers [zamanli, llm] üretimi .copier-answers.yml'de girintili liste yazar", () => {
+  const sablon = gecici();
+  cpSync(yol("copier.yml"), join(sablon, "copier.yml"));
+  cpSync(yol("ortak"), join(sablon, "ortak"), { recursive: true });
+  cpSync(yol("yigin", "hono-workers"), join(sablon, "yigin", "hono-workers"), {
+    recursive: true,
+    filter: (k) => !/[\\/](node_modules|\.wrangler|dist|coverage)([\\/]|$)/.test(k),
+  });
+  const veri = join(gecici(), "veri.yml");
+  writeFileSync(veri, "yigin: hono-workers\nseviye: prototip\nprofiller: [zamanli, llm]\n");
+  const cikti = join(gecici(), "urun");
+  const s = /^_min_copier_version:\s*"?(\d+\.\d+\.\d+)/m.exec(oku("copier.yml"));
+  const [komut, ...arg] = process.env.COPIER ? process.env.COPIER.split(" ") : ["uvx", `copier@${s[1]}`];
+  const r = kos(komut, [...arg, "copy", "--defaults", "--data-file", veri, sablon, cikti], { timeout: 120_000 });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+  const cevap = readFileSync(join(cikti, ".copier-answers.yml"), "utf8");
+  assert.match(cevap, /^profiller:$/m);
+  assert.match(cevap, /^ {2}- zamanli$/m, cevap);
+  assert.match(cevap, /^ {2}- llm$/m, cevap);
+  assert.doesNotMatch(cevap, /^- /m, cevap);
 });
