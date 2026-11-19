@@ -3,7 +3,7 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
-## v0.6.1 (etiket bekliyor)
+## v0.6.1 (2026-11-19)
 
 `ortak/iz` sertleştirme (şeytanın avukatı paneli 2026-11-19, C10-C12); Python ve TS aynı davranış, her madde iki dilde testli.
 
@@ -22,7 +22,7 @@ CI dakikası bitince kapılar yerelde de koşar (panel bulguları C4-C7, C16, C2
 - Yeni `scripts/yerel_kontrol.py` (her yığın, `ortak/betikler/yerel_kontrol.py`): `is-akisi` (`arac.py` ile actionlint ve zizmor `--offline`; indirme/ağ yoksa "ATLANDI" mesajı, sha256 uyuşmazlığı kırmızı) ve `araclar` (kurulu gitleaks `arac.py`'deki sabit sürümle aynı değilse kırmızı; lefthook kancası kurulu değilse yalnız UYARI). Python yığınlarında `gorev is-akisi|araclar`, TS yığınlarında `npm run is-akisi|araclar`; ikisi de `kontrol`'da.
 - Testler: `test_yerel_kontrol.py`, `test_baglama.py`, `test_check_gates.py` (kanonik eşik, git tabanı), `test_mimari_denetim.py` (`--ci-yok`).
 
-## v0.6.0 (etiket bekliyor)
+## v0.6.0 (2026-11-19)
 
 Shell sıfır (K36) ve iz ürünlere bağlı (K37). Aşağıdaki maddeler ve altındaki daha önce yayınlanmamış yığınlar (godot-oyun, ts-kutuphane, hono-ssr, veritabani) bu sürümle çıkar.
 
