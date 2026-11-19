@@ -332,7 +332,7 @@ test("13: repoda sır biçimli dizge ve kişisel e-posta yok", () => {
   ];
   const eposta = /[A-Za-z0-9._%+-]+@(?!example\.|users\.noreply\.github\.com)[A-Za-z0-9-]+\.(com|net|org|de|edu|tr)\b/;
   for (const d of tumDosyalar(KOK).filter(metinMi)) {
-    if (/kabul\.test\.mjs$/.test(d)) continue;
+    if (/kabul\.test\.mjs$|ortak\/iz\/testdata\/maskele\.json$/.test(d)) continue; // maskele.json: sahte sır fixture'ları
     const m = readFileSync(d, "utf8");
     for (const p of desenler) assert.ok(!p.test(m), `${d}: sır biçimi ${p}`);
     const e = eposta.exec(m);

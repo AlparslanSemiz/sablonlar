@@ -1,6 +1,8 @@
 // Karar defteri: append-only JSONL, her kayıt öncekinin sha256'sını taşır (Python ile aynı biçim).
 import { createHash } from "node:crypto";
-import { appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, statSync, unlinkSync } from "node:fs";
+import {
+  appendFileSync, closeSync, existsSync, mkdirSync, openSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync,
+} from "node:fs";
 import { dirname } from "node:path";
 
 export const SIFIR = "0".repeat(64);
@@ -73,9 +75,22 @@ function kilitBirak(kilit: string): void {
   }
 }
 
+/** Çapa dosyası: son kaydın hash'i (defter.jsonl -> defter.son); kuyruk kesmeyi dogrula() yakalar. */
+export function capaYolu(yol: string): string {
+  return yol.replace(/\.[^./\\]*$/, "") + ".son";
+}
+
+function capaYaz(yol: string, hash: string): void {
+  const c = capaYolu(yol);
+  writeFileSync(`${c}.tmp`, hash + "\n", "utf8");
+  renameSync(`${c}.tmp`, c);
+}
+
 function ekleKilitli(
   yol: string, tur: string, ozne: string, karar: string, gerekce: string, kim: string, anahtar: string, zaman?: string,
 ): Kayit {
+  const hatalar = dogrula(yol);
+  if (hatalar.length) throw new DefterHatasi(`defter bozuk, ekleme reddedildi: ${hatalar[0]}`);
   const sat = satirlar(yol);
   let onceki = SIFIR;
   for (const s of sat) {
@@ -89,6 +104,7 @@ function ekleKilitli(
   };
   const kayit: Kayit = { ...govde, hash: ozet(govde) };
   appendFileSync(yol, kanonik({ ...kayit }) + "\n", "utf8");
+  capaYaz(yol, kayit.hash);
   return kayit;
 }
 
@@ -108,6 +124,7 @@ export function ekle(
 export function dogrula(yol: string): string[] {
   let onceki = SIFIR;
   const gorulen = new Set<string>();
+  const gorulenHash = new Set<string>();
   const sat = satirlar(yol);
   for (let i = 0; i < sat.length; i++) {
     const n = i + 1;
@@ -127,6 +144,13 @@ export function dogrula(yol: string): string[] {
     if (gorulen.has(k.anahtar as string)) return [`satır ${n}: anahtar tekrarı ${String(k.anahtar)}`];
     gorulen.add(k.anahtar as string);
     onceki = k.hash as string;
+    gorulenHash.add(onceki);
+  }
+  const c = capaYolu(yol);
+  if (existsSync(c)) {
+    const son = readFileSync(c, "utf8").trim();
+    // Çapa zincirde olmalı (yazım çökmesinde defter çapadan en çok bir kayıt ileride olabilir).
+    if (!gorulenHash.has(son)) return [`çapa uyuşmuyor: son kayıt ${son.slice(0, 12)} defterde yok (kuyruk kesilmiş olabilir)`];
   }
   return [];
 }

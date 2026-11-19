@@ -5,8 +5,10 @@ import contextvars
 import hashlib
 import json
 import os
+import re
 import secrets
 import subprocess
+import sys
 import time
 from collections.abc import Iterable
 from datetime import datetime, timezone
@@ -14,7 +16,9 @@ from pathlib import Path
 from types import TracebackType
 from typing import Self
 
-from .maske import maskele
+from .maske import maskele, maskele_metin
+
+KOSU_DESEN = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 _ust: contextvars.ContextVar[str | None] = contextvars.ContextVar("iz_ust", default=None)
 
@@ -47,8 +51,15 @@ def arac_surumu() -> str | None:
         return None
 
 
+def kosu_dogrula(kosu: str) -> str:
+    """Koşu kimliği dosya adı olur: yol kaçışına (../, /, boş) izin yok."""
+    if not isinstance(kosu, str) or not KOSU_DESEN.fullmatch(kosu):
+        raise ValueError("geçersiz koşu kimliği (izinli: A-Z a-z 0-9 _ -, 1-64 karakter): " + repr(kosu))
+    return kosu
+
+
 def kosu_kimligi() -> str:
-    return os.environ.get("IZ_KOSU") or uuid7()
+    return kosu_dogrula(os.environ.get("IZ_KOSU") or uuid7())
 
 
 def _iso(t: float) -> str:
@@ -63,7 +74,7 @@ class adim:
         self.girdiler: list[str | os.PathLike[str]] = list(girdiler)
         self.nitelikler: dict[str, object] = nitelikler or {}
         self.kok = Path(kok or os.environ.get("IZ_DIZIN") or ".iz")
-        self.kosu = kosu or kosu_kimligi()
+        self.kosu = kosu_dogrula(kosu) if kosu is not None else kosu_kimligi()
         self.id = secrets.token_hex(8)
         self.ciktilar: list[str | os.PathLike[str]] = []
         self.ust: str | None = None
@@ -83,17 +94,25 @@ class adim:
                  tb: TracebackType | None) -> bool:
         if self._tok is not None:
             _ust.reset(self._tok)
+        try:
+            self._yaz(tur)
+        except Exception as e:  # günlük hatası asıl istisnayı ezmemeli
+            if tur is None:
+                raise
+            print(f"iz: günlük yazılamadı ({type(e).__name__}: {e}); asıl hata korunuyor", file=sys.stderr)
+        return False
+
+    def _yaz(self, tur: type[BaseException] | None) -> None:
         t1 = time.time()
         kayit = {
             "kosu": self.kosu, "adim": self.id, "ust": self.ust, "ad": self.ad,
             "baslangic": _iso(self.t0), "bitis": _iso(t1), "sure_ms": round((t1 - self.t0) * 1000),
-            "sonuc": "hata" if tur else "tamam", "hata": tur.__name__ if tur else None,
-            "girdi": [{"yol": str(y), "sha256": dosya_sha256(y)} for y in self.girdiler],
-            "cikti": [{"yol": str(y), "sha256": dosya_sha256(y)} for y in self.ciktilar],
+            "sonuc": "hata" if tur else "tamam", "hata": maskele_metin(tur.__name__) if tur else None,
+            "girdi": [{"yol": maskele_metin(str(y)), "sha256": dosya_sha256(y)} for y in self.girdiler],
+            "cikti": [{"yol": maskele_metin(str(y)), "sha256": dosya_sha256(y)} for y in self.ciktilar],
             "arac_surumu": arac_surumu(), "nitelikler": maskele(self.nitelikler),
         }
         d = self.kok / "kosular"
         d.mkdir(parents=True, exist_ok=True)
         with (d / f"{self.kosu}.jsonl").open("a", encoding="utf-8") as f:
-            f.write(json.dumps(kayit, ensure_ascii=False) + "\n")
-        return False
+            f.write(json.dumps(kayit, ensure_ascii=False, default=str) + "\n")

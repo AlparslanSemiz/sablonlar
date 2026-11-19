@@ -165,3 +165,71 @@ describe("kontrol, cli, kapı", () => {
     expect(process.env.IZ_KOSU).toBeUndefined();
   });
 });
+
+describe("sertleştirme", () => {
+  it("serileştirilemeyen nitelik (bigint, döngü, Date) asıl istisnayı ezmez", async () => {
+    const kok = join(gecici(), ".iz");
+    const dongu: Record<string, unknown> = {};
+    dongu.kendi = dongu;
+    await expect(adim("x", { kok, kosu: "K2", nitelikler: { b: 5n, d: dongu, t: new Date(0) } }, () => {
+      throw new RangeError("asil");
+    })).rejects.toThrow("asil");
+    const kay = JSON.parse(readFileSync(join(kok, "kosular", "K2.jsonl"), "utf8")) as Record<string, any>;
+    expect(kay.hata).toBe("RangeError");
+    expect(kay.nitelikler.b).toBe("5");
+    expect(kay.nitelikler.d.kendi).toBe("[döngü]");
+  });
+  it("günlük yazım hatası asıl istisnayı ezmez, asıl hata yoksa yükselir", async () => {
+    const kok = join(gecici(), ".iz");
+    writeFileSync(kok, "dosya, dizin değil");
+    await expect(adim("x", { kok, kosu: "K3" }, () => {
+      throw new RangeError("asil");
+    })).rejects.toThrow("asil");
+    await expect(adim("x", { kok, kosu: "K3" }, () => undefined)).rejects.toThrow();
+  });
+  it.each(["", "../x", "a/b", "..", "a b", "x".repeat(65), "a\n", "é"])("koşu %j reddedilir", async (kosu) => {
+    await expect(adim("x", { kok: gecici(), kosu }, () => undefined)).rejects.toThrow(/koşu/);
+    expect(() => eksikAdimlar(gecici(), kosu, ["x"])).toThrow(/koşu/);
+  });
+  it("IZ_KOSU ortamı doğrulanır", async () => {
+    const onceki = process.env.IZ_KOSU;
+    process.env.IZ_KOSU = "../../etc/x";
+    try {
+      await expect(adim("x", { kok: gecici() }, () => undefined)).rejects.toThrow(/koşu/);
+    } finally {
+      if (onceki === undefined) delete process.env.IZ_KOSU;
+      else process.env.IZ_KOSU = onceki;
+    }
+  });
+  it("yol alanı maskelenir", async () => {
+    const kok = join(gecici(), ".iz");
+    const g = join(gecici(), "alp@example.com.txt");
+    writeFileSync(g, "x");
+    await adim("x", { girdiler: [g], kok, kosu: "K4" }, () => undefined);
+    const s = readFileSync(join(kok, "kosular", "K4.jsonl"), "utf8");
+    expect(s).not.toContain("alp@example.com");
+  });
+  it("ekle bozuk zincire eklemez", () => {
+    const p = join(gecici(), "d.jsonl");
+    uret(p);
+    const s = readFileSync(p, "utf8").split("\n");
+    s.splice(1, 1);
+    writeFileSync(p, s.join("\n"));
+    expect(() => ekle(p, "t", "o", "k", "g", "kim", "yeni")).toThrow(/bozuk/);
+    writeFileSync(p, "{yarim\n");
+    expect(() => ekle(p, "t", "o", "k", "g", "kim", "yeni")).toThrow(/JSON değil/);
+  });
+  it("çapa kuyruk kesmeyi yakalar", () => {
+    const d = gecici();
+    const p = join(d, "d.jsonl");
+    uret(p);
+    const sat = readFileSync(p, "utf8").split("\n").filter((x) => x !== "");
+    expect(readFileSync(join(d, "d.son"), "utf8").trim()).toBe((JSON.parse(sat.at(-1)!) as { hash: string }).hash);
+    expect(dogrula(p)).toEqual([]);
+    writeFileSync(p, sat.slice(0, -1).join("\n") + "\n");
+    expect(dogrula(p)[0]).toMatch(/çapa/);
+    expect(() => ekle(p, "t", "o", "k", "g", "kim", "yeni")).toThrow(/çapa/);
+    writeFileSync(p, "");
+    expect(dogrula(p)[0]).toMatch(/çapa/);
+  });
+});
