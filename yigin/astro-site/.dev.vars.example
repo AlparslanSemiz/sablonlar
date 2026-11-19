@@ -3,3 +3,11 @@
 # Yalnız sır ADLARI listelenir (değer yok); yerel geliştirmede boş bırakılan alan ilgili özelliği kapatır.
 # Canlı sır adları README.md "Sırlar ve değişkenler" bölümünde.
 ENVIRONMENT=development
+
+# Sır ADLARI (değer yok). Canlıda `wrangler secret put <AD>`; ayrıntı README.md "Sırlar ve değişkenler".
+#   CONTACT_TO: iletişim mesajlarının gideceği, Email Routing'de doğrulanmış adres
+#   TURNSTILE_SECRET_KEY: Cloudflare Turnstile gizli anahtarı
+# Yerel deneme için Cloudflare'in herkese açık "her zaman geçer" deneme anahtarları vardır
+# (Turnstile belgelerinde "dummy keys"); gerçek anahtarı buraya yazma.
+CONTACT_TO=
+TURNSTILE_SECRET_KEY=

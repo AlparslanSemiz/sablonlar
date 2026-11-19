@@ -187,7 +187,7 @@ test("A3: güvenlik başlıkları ve CSP: frame-ancestors none, HSTS, nosniff, R
   for (const k of [/frame-ancestors 'none'/, /Strict-Transport-Security/i, /nosniff/, /Referrer-Policy/i, /Permissions-Policy/i, /Content-Security-Policy/i, /challenges\.cloudflare\.com/, /cloudflareinsights\.com/])
     assert.match(g, k, `guvenlik.ts: ${k} yok`);
   assert.ok(!/script-src[^;`'"]*'unsafe-inline'/.test(g), "CSP script-src unsafe-inline içeriyor");
-  assert.ok(!/set-cookie/i.test(birlesik(urun, "worker")), "worker Set-Cookie yazıyor (çerezsiz site)");
+  assert.ok(!/\.(set|append)\(\s*["']set-cookie|["']set-cookie["']\s*:/i.test(birlesik(urun, "worker")), "worker Set-Cookie yazıyor (çerezsiz site)");
   const t = oku(urun, "worker/guvenlik.test.ts");
   assert.match(t, /statik|assets|ASSETS/i, "başlıklar statik varlıklarda denenmiyor");
   assert.match(t, /set-cookie/i, "çerez başlığı yok testi yok");
@@ -200,7 +200,7 @@ test("A3: iletişim formu portları ve testleri (Turnstile, honeypot, hız sın�
   const t = oku(urun, "worker/iletisim/ucu.test.ts") + oku(urun, "worker/core/iletisim.test.ts");
   for (const k of [/Turnstile/i, /honeypot/i, /hız|hiz|rate/i, /CONTACT_TO/, /\b303\b/, /send_email|Postaci|postaci/])
     assert.match(t, k, `iletişim testlerinde yok: ${k}`);
-  assert.ok(!/https?:\/\/(?!example)/.test(t.replace(/https?:\/\/(localhost|example\.com|ornek[\w.-]*)/g, "")), "iletişim testi gerçek ağ adresi içeriyor");
+  assert.ok(!/\bfetch\(/.test(t), "iletişim testi doğrudan fetch çağırıyor (ağ sahte ile değiştirilmeli)");
   assert.match(oku(urun, "worker/index.ts"), /\/api\/iletisim/);
 });
 

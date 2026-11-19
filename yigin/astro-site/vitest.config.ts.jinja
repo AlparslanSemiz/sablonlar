@@ -1,11 +1,8 @@
-import { globSync } from "node:fs";
 import { cloudflareTest } from "@cloudflare/vitest-plugin";
 import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config";
 
 // Stryker (mutasyon) yalnız saf çekirdek birim testlerini koşar: Workers havuzu yavaş, SEO testi dist/ ister.
 const mutasyon = process.env.STRYKER_MUTATOR_WORKER !== undefined;
-// Kenar testi (worker/**/*.workers.test.ts) henüz yoksa proje açılmaz; eklenince kendiliğinden devreye girer.
-const kenarVar = globSync("worker/**/*.workers.test.ts").length > 0;
 
 const birim: TestProjectInlineConfiguration = {
   // Saf birim testleri: ağ ve çalışma zamanı yok, hızlı.
@@ -28,7 +25,9 @@ const kenar: TestProjectInlineConfiguration = {
   ],
   test: {
     name: "kenar",
-    include: ["worker/**/*.workers.test.ts"],
+    include: ["worker/**/*.test.ts"],
+    // worker/core/ saf birim testleridir (yukarıdaki proje); kenar testleri çekirdeğin dışındadır.
+    exclude: ["worker/core/**"],
   },
 };
 
@@ -57,6 +56,6 @@ export default defineConfig({
         functions: {{ esik_kapsama }},
       },
     },
-    projects: mutasyon ? [birim] : [birim, ...(kenarVar ? [kenar] : []), seo],
+    projects: mutasyon ? [birim] : [birim, kenar, seo],
   },
 });
