@@ -17,7 +17,7 @@ Gerekli: `uv` (copier `uvx` ile gelir; sürüm `copier.yml` içindeki `_min_copi
 ```sh
 uvx copier@9.19.1 copy gh:AlparslanSemiz/sablonlar ~/dev/urunum
 # ya da yerel kopyadan, belirli etiketle:
-uvx copier@9.19.1 copy --vcs-ref v0.1.0 ~/dev/sablonlar ~/dev/urunum
+uvx copier@9.19.1 copy --vcs-ref v0.2.0 ~/dev/sablonlar ~/dev/urunum
 ```
 
 Sorular:
@@ -30,7 +30,7 @@ Sorular:
 | `seviye` | `prototip` ya da `urun` (aşağıdaki tablo) |
 | `deploy` | Dağıtım/yayın iş akışları üretilsin mi (hono deploy işi, python `surum.yml`) |
 | `alan_adi` | Yalnız hono: üretim alan adı; CORS yalnız bu kökene izin verir |
-| `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.1.0`; `@main` kullanılmaz) |
+| `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.2.0`; `@main` kullanılmaz) |
 
 Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez ya da elle düzenlenmez.
 

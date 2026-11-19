@@ -62,7 +62,7 @@ alan_adi:
 ci_surum:
   type: str
   help: Çağrılan yeniden kullanılır iş akışlarının şablon etiketi (@main kullanılmaz)
-  default: v0.1.0
+  default: v0.2.0
   validator: >-
     {% if not (ci_surum | regex_search('^v[0-9]+\.[0-9]+\.[0-9]+$')) %}
     Etiket vMAJOR.MINOR.PATCH biçiminde olmalı.
