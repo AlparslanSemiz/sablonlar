@@ -492,14 +492,16 @@ def ortak_test(kos: Kos, kok: Path = KOK) -> int:
     return 0
 
 
-def kombinasyon_secimi(kok: Path, ad: str | None) -> list[Path]:
+def kombinasyon_secimi(kok: Path, ad: str | list[str] | None) -> list[Path]:
     dosyalar = kombinasyon_dosyalari(kok)
-    if ad is None:
+    if not ad:
         return dosyalar
-    secilen = [d for d in dosyalar if d.stem == ad]
-    if not secilen:
-        raise Hata(f"kombinasyon yok: {ad} (olanlar: {', '.join(d.stem for d in dosyalar)})")
-    return secilen
+    adlar = [ad] if isinstance(ad, str) else list(ad)
+    bilinen = {d.stem for d in dosyalar}
+    yok = [a for a in adlar if a not in bilinen]
+    if yok:
+        raise Hata(f"kombinasyon yok: {', '.join(yok)} (olanlar: {', '.join(d.stem for d in dosyalar)})")
+    return [d for d in dosyalar if d.stem in adlar]
 
 
 def kombinasyon_kos(kos: Kos, dosya: Path, kok: Path, ek: list[str] | None = None) -> subprocess.CompletedProcess[str]:
@@ -508,7 +510,7 @@ def kombinasyon_kos(kos: Kos, dosya: Path, kok: Path, ek: list[str] | None = Non
     return kos(komut, yakala=True)
 
 
-def kontrol(kos: Kos, *, j: int = 3, ad: str | None = None, kok: Path = KOK) -> int:
+def kontrol(kos: Kos, *, j: int = 3, ad: str | list[str] | None = None, kok: Path = KOK) -> int:
     dosyalar = kombinasyon_secimi(kok, ad)
     if ortak_test(kos, kok) != 0:
         return 1
@@ -552,7 +554,7 @@ def argumanlar() -> argparse.ArgumentParser:
     alt = p.add_subparsers(dest="komut", required=True)
     k = alt.add_parser("kontrol")
     k.add_argument("--j", type=int, default=3)
-    k.add_argument("--kombinasyon")
+    k.add_argument("--kombinasyon", action="append", help="tekrarlanabilir")
     alt.add_parser("ortak-test")
     alt.add_parser("e2e")
     c = alt.add_parser("kombinasyonlar")

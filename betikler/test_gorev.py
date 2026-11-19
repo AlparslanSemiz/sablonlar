@@ -314,3 +314,14 @@ class DepoTemizligiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CokluKombinasyon(unittest.TestCase):
+    def test_tekrarlanan_kombinasyon_hepsini_secer(self):
+        hepsi = gorev.kombinasyon_dosyalari(gorev.KOK)
+        iki = [hepsi[0].stem, hepsi[-1].stem]
+        self.assertEqual([d.stem for d in gorev.kombinasyon_secimi(gorev.KOK, iki)], sorted(iki))
+
+    def test_bilinmeyen_ad_hata(self):
+        with self.assertRaises(gorev.Hata):
+            gorev.kombinasyon_secimi(gorev.KOK, ["yok-boyle"])
