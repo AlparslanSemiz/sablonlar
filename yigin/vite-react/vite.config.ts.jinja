@@ -1,9 +1,12 @@
 import { createHash } from "node:crypto";
+import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { defineConfig } from "vitest/config";
+import { surumBilgisiOku } from "./src/shared/surum.ts";
 
 const CSP_META = /<meta\s+http-equiv="Content-Security-Policy"[^>]*>/;
 const INLINE = /<(script|style)\b[^>]*>([\s\S]*?)<\/\1>/g;
@@ -48,12 +51,94 @@ function csp(tek: boolean): Plugin {
   };
 }
 
+/** `public/surum.json` geçerli olmalı ve `version` alanı package.json sürümüyle aynı olmalı. */
+function surumDogrula(): Plugin {
+  return {
+    name: "surum-dogrula",
+    apply: "build",
+    buildStart() {
+      const bilgi = surumBilgisiOku(readFileSync("public/surum.json", "utf8"));
+      if (!bilgi.ok)
+        this.error(`public/surum.json geçersiz (${bilgi.error}): min_version version'ı aşamaz`);
+      const paket = (JSON.parse(readFileSync("package.json", "utf8")) as { version: string })
+        .version;
+      if (bilgi.value.version !== paket) {
+        this.error(
+          `public/surum.json version (${bilgi.value.version}) package.json sürümüyle (${paket}) aynı değil`,
+        );
+      }
+    },
+  };
+}
+
+const SW_ATLA = ["sw.js", "surum.json"];
+
+function dosyalariListele(kok: string, ust = ""): string[] {
+  return readdirSync(join(kok, ust), { withFileTypes: true }).flatMap((girdi) => {
+    const yol = ust === "" ? girdi.name : `${ust}/${girdi.name}`;
+    return girdi.isDirectory() ? dosyalariListele(kok, yol) : [yol];
+  });
+}
+
+function swIsaretiDegistir(metin: string, ad: string, deger: string): string {
+  const desen = new RegExp(`/\\*${ad}\\*/[\\s\\S]*?/\\*SON\\*/`);
+  if (!desen.test(metin)) throw new Error(`sw.js: /*${ad}*/ işareti bulunamadı`);
+  return metin.replace(desen, () => `/*${ad}*/ ${deger} /*SON*/`);
+}
+
+/**
+ * Service worker önbelleği (docs/adr/0009): derleme çıktısındaki dosya listesi ve içerik özeti
+ * `dist/sw.js` içine yazılır. Özet değişince sw.js baytları değişir; tarayıcı güncellemeyi görür.
+ */
+function swOnbellek(): Plugin {
+  let cikti = "dist";
+  return {
+    name: "sw-onbellek",
+    apply: "build",
+    configResolved(ayar) {
+      cikti = ayar.build.outDir;
+    },
+    closeBundle() {
+      const dosyalar = dosyalariListele(cikti)
+        .filter((d) => !SW_ATLA.includes(d) && d !== "index.html")
+        .sort();
+      const ozet = createHash("sha256");
+      for (const d of dosyalar) ozet.update(d).update(readFileSync(join(cikti, d)));
+      const yol = join(cikti, "sw.js");
+      let metin = readFileSync(yol, "utf8");
+      metin = swIsaretiDegistir(metin, "SURUM", JSON.stringify(ozet.digest("hex").slice(0, 12)));
+      metin = swIsaretiDegistir(
+        metin,
+        "DOSYALAR",
+        JSON.stringify(["./", ...dosyalar.map((d) => `./${d}`)]),
+      );
+      writeFileSync(yol, metin);
+    },
+  };
+}
+
+/** Tek dosya derlemesi file:// ile açılır: manifest ve simge bağlantıları (kök yol) kaldırılır. */
+function tekDosyaBaglantilari(): Plugin {
+  return {
+    name: "tek-dosya-baglantilari",
+    transformIndexHtml: (html) => html.replace(/\s*<link rel="(?:manifest|icon)"[^>]*>/g, ""),
+  };
+}
+
 // `vite build --mode tek` -> dist-tek/index.html (JS ve CSS içine gömülü, tek dosya).
 export default defineConfig(({ mode }) => {
   const tek = mode === "tek";
   return {
     // csp, viteSingleFile'dan SONRA gelmeli: gömülü blokları o üretir.
-    plugins: [react(), tailwindcss(), ...(tek ? [viteSingleFile()] : []), csp(tek)],
+    plugins: [
+      react(),
+      tailwindcss(),
+      surumDogrula(),
+      ...(tek ? [tekDosyaBaglantilari(), viteSingleFile()] : [swOnbellek()]),
+      csp(tek),
+    ],
+    // Tek dosya çıktısında public/ (sw.js, manifest, surum.json) yoktur: yalnız index.html.
+    publicDir: tek ? false : "public",
     build: { outDir: tek ? "dist-tek" : "dist" },
     test: {
       include: ["src/**/*.test.{ts,tsx}"],

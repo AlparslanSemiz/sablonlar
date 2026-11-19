@@ -28,5 +28,21 @@
   "backup.error.bozuk-json": "The file is not valid JSON. Current data is unchanged.",
   "backup.error.yanlis-sema": "The file is not in the expected format. Current data is unchanged.",
   "backup.error.gelecek-surum": "The file was written by a newer version of this app. Current data is unchanged.",
-  "backup.error.goc-hatasi": "The file could not be converted from an older version. Current data is unchanged."
+  "backup.error.goc-hatasi": "The file could not be converted from an older version. Current data is unchanged.",
+  "platform.title": "Device",
+  "platform.kalici": "Keep my data persistent",
+  "platform.kalici.verildi": "Data is persistent: it is not wiped when the browser clears storage.",
+  "platform.kalici.verilmedi": "The browser did not grant persistent storage; remember to back up.",
+  "platform.dosya": "Save backup to a file",
+  "platform.dosya.kaydedildi": "Backup saved to the file you chose.",
+  "platform.dosya.indirildi": "Backup downloaded.",
+  "platform.dosya.iptal": "Saving was cancelled.",
+  "platform.bildirim": "Turn on notifications",
+  "platform.bildirim.verildi": "Notifications are on.",
+  "platform.bildirim.reddedildi": "Notification permission was not granted; you can enable it in browser settings.",
+  "platform.bildirim.desteklenmiyor": "This environment does not support notifications.",
+  "platform.bildirim.hazir": "Notifications are working.",
+  "guncelleme.hazir": "A new version is ready.",
+  "guncelleme.zorunlu": "This version is no longer supported. Update to continue.",
+  "guncelleme.uygula": "Update"
 }
