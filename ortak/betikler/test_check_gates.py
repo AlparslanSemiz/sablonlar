@@ -488,6 +488,44 @@ class PythonTesti(Temel):
         self.kirmizi("uzunluk.py cagrilmiyor")
 
 
+class AstroTesti(Temel):
+    """astro-site: Biome + uzunluk + jscpd denetlenir; stryker (mutasyon) yoktur."""
+
+    def astro(self, seviye: str = "urun") -> None:
+        self.ts("astro-site", seviye)
+        (self.kok / "stryker.config.json").unlink()
+
+    def test_yesil_stryker_olmadan_iki_seviye(self) -> None:
+        for seviye in ("prototip", "urun"):
+            with self.subTest(seviye=seviye):
+                self.astro(seviye)
+                self.temiz()
+
+    def test_yigin_gecerli_ama_stryker_yalniz_digerlerinde_sart(self) -> None:
+        self.ts("hono-workers", "urun")
+        (self.kok / "stryker.config.json").unlink()
+        self.kirmizi("stryker.config.json: yapilandirma dosyasi yok")
+
+    def test_kapilar_astro_urununde_de_kirar(self) -> None:
+        self.astro()
+        degistir(
+            self.kok,
+            "biome.taban.json",
+            ("linter", "rules", "style", "noExcessiveLinesPerFile", "options", "maxLines"),
+            500,
+        )
+        self.kirmizi("noExcessiveLinesPerFile")
+        self.astro()
+        degistir(self.kok, ".jscpd.json", ("threshold",), 50)
+        self.kirmizi("threshold=50")
+        self.astro()
+        metin_degistir(self.kok, "package.json", "--sinir 300", "--sinir 500")
+        self.kirmizi("uzunluk --sinir 500")
+        self.astro()
+        yaz(self.kok, "src/b.ts", "// biome-ignore lint/style/x: y\nexport const b = 1;\n")
+        self.kirmizi("biome_ignore bastirma sayisi")
+
+
 class BastirmaTesti(Temel):
     def sayim(self) -> dict[str, int]:
         return check_gates.bastirma_say(self.kok)[0]

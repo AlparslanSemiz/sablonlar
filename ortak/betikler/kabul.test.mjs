@@ -11,8 +11,13 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const KOK = fileURLToPath(new URL("../../", import.meta.url));
-const YIGINLAR = ["hono-workers", "python-cli", "vite-react"];
-const TS_YIGINLARI = ["hono-workers", "vite-react"];
+// astro-site yığını yigin/ altına eklendiği anda bütün yığın döngülerine girer (var olmayan yığın
+// için testler boşuna kırmızı olmaz). Stryker/mutasyon yalnız ilk üç yığındadır (MUTASYONLU).
+const ASTRO = existsSync(join(KOK, "yigin", "astro-site")) ? ["astro-site"] : [];
+const YIGINLAR = ["hono-workers", "python-cli", "vite-react", ...ASTRO];
+const TS_YIGINLARI = ["hono-workers", "vite-react", ...ASTRO];
+const MUTASYONLU = ["hono-workers", "python-cli", "vite-react"];
+const STRYKERLI = ["hono-workers", "vite-react"];
 const IS_AKISLARI = ["node-kontrol", "python-kontrol", "mutasyon", "denetim", "sir"];
 const GECICI = [];
 
@@ -29,7 +34,7 @@ function sablonDosyasi(...p) {
 }
 function tumDosyalar(dizin, sonuc = []) {
   for (const ad of readdirSync(dizin)) {
-    if ([".git", "node_modules", ".venv", "dist", "dist-tek", "coverage", "reports", ".wrangler"].includes(ad)) continue;
+    if ([".git", "node_modules", ".venv", "dist", "dist-tek", "coverage", "reports", ".wrangler", "__pycache__"].includes(ad)) continue;
     const y = join(dizin, ad);
     if (statSync(y).isDirectory()) tumDosyalar(y, sonuc);
     else sonuc.push(y);
@@ -47,14 +52,16 @@ function gecici() {
 }
 
 // --- Ölçüt 1: copier.yml ---------------------------------------------------------------
-test("1: copier.yml kökte; sürüm sabit, alt dizin ve yedi soru var", () => {
+test("1: copier.yml kökte; sürüm sabit, alt dizin ve bütün sorular var", () => {
   const y = oku("copier.yml");
   assert.match(y, /^_min_copier_version:\s*"?\d+\.\d+\.\d+/m);
   assert.match(y, /^_subdirectory:.*yigin/m);
   assert.match(y, /^_answers_file:\s*\.copier-answers\.yml/m);
-  for (const soru of ["yigin", "ad", "ozellik", "seviye", "deploy", "alan_adi", "ci_surum"])
-    assert.match(y, new RegExp(`^${soru}:`, "m"), `soru yok: ${soru}`);
-  for (const secenek of [...YIGINLAR, "prototip", "urun"]) assert.match(y, new RegExp(`\\b${secenek}\\b`));
+  const sorular = ["yigin", "ad", "ozellik", "seviye", "deploy", "alan_adi", "ci_surum"];
+  sorular.push("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil");
+  for (const soru of sorular) assert.match(y, new RegExp(`^${soru}:`, "m"), `soru yok: ${soru}`);
+  for (const secenek of [...YIGINLAR, "astro-site", "prototip", "urun"]) assert.match(y, new RegExp(`\\b${secenek}\\b`));
+  assert.match(y, /v0\.3\.0/, "ci_surum öntanımı v0.3.0 değil");
   assert.match(y, /regex_search/, "ad için slug doğrulayıcı yok");
 });
 
@@ -66,17 +73,25 @@ test("1: her yığında .copier-answers.yml üreten şablon dosyası var", () =>
 });
 
 // --- Ölçüt 2: kök make kontrol ---------------------------------------------------------
-test("2: kök Makefile kontrol hedefi 3 yığın x 2 seviyeyi sırayla üretir", () => {
+test("2: kök Makefile kontrol hedefi kombinasyon dizinindeki her dosyayı sırayla üretir", () => {
   const m = oku("Makefile");
   assert.match(m, /^kontrol:/m);
-  for (const s of [...YIGINLAR, "prototip", "urun"]) assert.ok(m.includes(s), `Makefile ${s} anmıyor`);
+  assert.match(m, /betikler\/kombinasyonlar\/\*\.yml/, "Makefile kombinasyon dizinini okumuyor");
+  assert.match(m, /--veri-dosyasi/);
+  const yorumsuz = m.split("\n").filter((l) => !l.trimStart().startsWith("#")).join("\n");
+  assert.ok(!/--ad\s+\S+/.test(yorumsuz), "Makefile'da elle ad/özellik kalmış (kombinasyon dosyasına taşınmalı)");
   assert.ok(existsSync(yol("betikler", "uret-ve-dene.sh")));
-  assert.ok(/--ad\s+\S+/.test(m) && /--ozellik\s+\S+/.test(m), "varsayılandan farklı ad/özellik üretimi yok");
+  const dosyalar = readdirSync(yol("betikler", "kombinasyonlar")).filter((a) => a.endsWith(".yml"));
+  for (const yg of ["hono-workers", "python-cli", "vite-react"])
+    for (const sv of ["prototip", "urun"]) assert.ok(dosyalar.includes(`${yg}-${sv}.yml`), `kombinasyon yok: ${yg}-${sv}`);
+  const hono = readFileSync(yol("betikler", "kombinasyonlar", "hono-workers-urun.yml"), "utf8");
+  assert.match(hono, /^ad: \S+/m, "varsayılandan farklı ad üretimi yok");
+  assert.match(hono, /^ozellik: \S+/m, "varsayılandan farklı özellik üretimi yok");
 });
 
 test("2: uret-ve-dene.sh geçersiz yığın/seviyeyi üretime girmeden reddeder", () => {
   const betik = yol("betikler", "uret-ve-dene.sh");
-  for (const args of [[], ["yok-yigin", "urun"], ["vite-react", "yok-seviye"]]) {
+  for (const args of [[], ["yok-yigin", "urun"], ["vite-react", "yok-seviye"], ["python-cli", "urun", "--veri-dosyasi", "yok.yml"]]) {
     const r = kos("bash", [betik, ...args], { cwd: gecici(), env: { ...process.env, COPIER: "false" } });
     assert.notEqual(r.status, 0, `argüman ${JSON.stringify(args)} reddedilmedi`);
   }
@@ -104,8 +119,8 @@ test("6: ürün ci.yml şablonlarında mutasyon/e2e/deploy işleri yalnız urun 
   for (const yg of YIGINLAR) {
     const ci = sablonDosyasi("yigin", yg, ".github", "workflows", "ci.yml");
     assert.match(ci, /seviye == 'urun'/, `${yg}: ci.yml seviyeye bağlı değil`);
-    assert.match(ci, /mutasyon/);
   }
+  for (const yg of MUTASYONLU) assert.match(sablonDosyasi("yigin", yg, ".github", "workflows", "ci.yml"), /mutasyon/);
   const hono = sablonDosyasi("yigin", "hono-workers", ".github", "workflows", "ci.yml");
   assert.match(hono, /CF_ENABLED/, "hono deploy işi vars.CF_ENABLED ile atlanmıyor");
   assert.match(hono, /deploy/);
@@ -253,14 +268,16 @@ test("9: üç yığında betik/Make adları aynı", () => {
   const adlar = ["kontrol", "kapi", "lint", "lint:duzelt", "tip", "sinir", "olu-kod", "uzunluk", "kopya", "test", "mutasyon"];
   for (const yg of TS_YIGINLARI) {
     const pj = sablonDosyasi("yigin", yg, "package.json");
-    for (const ad of adlar) assert.match(pj, new RegExp(`"${ad}":`), `${yg}: npm betiği yok: ${ad}`);
+    // astro-site'ta mutasyon (Stryker) yoktur.
+    for (const ad of adlar.filter((a) => a !== "mutasyon" || STRYKERLI.includes(yg)))
+      assert.match(pj, new RegExp(`"${ad}":`), `${yg}: npm betiği yok: ${ad}`);
   }
   const mk = sablonDosyasi("yigin", "python-cli", "Makefile");
   for (const ad of adlar) assert.match(mk, new RegExp(`^${ad.replace(":", "\\\\:")}:`, "m"), `python-cli: make hedefi yok: ${ad}`);
 });
 
 test("9: mutasyon eşiği 60'ta kırar (stryker break 60, python eşik betiği)", () => {
-  for (const yg of TS_YIGINLARI) {
+  for (const yg of STRYKERLI) {
     const s = sablonDosyasi("yigin", yg, "stryker.config.json");
     assert.match(s, /"break":\s*(60|\{\{\s*esik_mutasyon\s*\}\})/, `${yg}: stryker break 60 değil`);
   }

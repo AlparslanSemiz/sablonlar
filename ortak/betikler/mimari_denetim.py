@@ -8,6 +8,7 @@ Bu dosya ortak/ altında tek kaynaktır; ürünlere copier ile gelir, elle düze
 from __future__ import annotations
 
 import argparse
+import os
 import re
 import sys
 from pathlib import Path
@@ -38,6 +39,27 @@ ETIKETLI_CAGRI = re.compile(
 )
 CAGRI_SATIRI = re.compile(r"^\s*(?:-\s*)?uses:\s*(\S+)")
 KURAL_SATIRI = re.compile(r"^(1[01]|[1-9])\. ")
+
+# Yer tutucu olmayan kimlik ve gerçek e-posta denetimi (yalnız ad ve maskeli parça basılır).
+TARAMA_DISI_DIZINLER = frozenset(
+    {".git", "node_modules", ".venv", "dist", "build", "coverage", ".wrangler", ".astro"}
+    | {"__pycache__", ".pytest_cache", ".ruff_cache", ".stryker-tmp", "reports", "mutants"}
+    | {"target", "playwright-report", "test-results", ".lighthouseci"}
+)
+TARAMA_DISI_DOSYALAR = frozenset({"package-lock.json", "uv.lock", "Cargo.lock"})
+EN_BUYUK_TARAMA = 1_000_000
+WRANGLER_ADLARI = frozenset({"wrangler.jsonc", "wrangler.json", "wrangler.toml"})
+KIMLIK_JSON = re.compile(r'"(account_id|database_id)"\s*:\s*"([^"]*)"')
+KIMLIK_TOML = re.compile(r'^\s*(account_id|database_id)\s*=\s*"([^"]*)"', re.MULTILINE)
+KIMLIK_YER_TUTUCU_PARCALARI = ("‹", "<", "TODO", "YOUR", "REPLACE", "XXXX", "$" + "{", "{" + "{")
+SIFIR_KIMLIK = re.compile(r"^[0\-]+$")
+EPOSTA = re.compile(
+    r"(?<![\w.%+-])[A-Za-z0-9][A-Za-z0-9._%+-]*@"
+    r"([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b"
+)
+KURGUSAL_ALAN_SONLARI = frozenset({"invalid", "test", "example", "localhost"})
+IZINLI_YEREL_PARCALAR = frozenset({"git", "noreply"})
+SITE_YAPILANDIRMASI = "site.config.json"
 
 
 def _oku(yol: Path) -> str | None:
@@ -158,10 +180,101 @@ def cevap_bulgulari(repo: Path) -> list[str]:
     return [".copier-answers.yml yok"]
 
 
+def _yigin(repo: Path) -> str:
+    metin = _oku(repo / ".copier-answers.yml") or ""
+    eslesme = re.search(r"^yigin:\s*['\"]?([\w-]+)", metin, re.MULTILINE)
+    return eslesme.group(1) if eslesme else ""
+
+
+def site_bulgulari(repo: Path) -> list[str]:
+    """astro-site: site.config.json var olmalı; yasal alanlarda yer tutucu kalmamalı."""
+    metin = _oku(repo / SITE_YAPILANDIRMASI)
+    if metin is None:
+        if _yigin(repo) == "astro-site":
+            return [f"{SITE_YAPILANDIRMASI} yok"]
+        return []
+    return [f"{SITE_YAPILANDIRMASI} yer tutucu içeriyor: {t}" for t in YER_TUTUCULAR if t in metin]
+
+
+def _taranacak_dosyalar(repo: Path) -> list[Path]:
+    dosyalar: list[Path] = []
+    for kok, dizinler, adlar in os.walk(repo):
+        dizinler[:] = sorted(d for d in dizinler if d not in TARAMA_DISI_DIZINLER)
+        dosyalar.extend(Path(kok) / a for a in sorted(adlar) if a not in TARAMA_DISI_DOSYALAR)
+    return dosyalar
+
+
+def _kimlik_yer_tutucu_mu(deger: str) -> bool:
+    return (
+        deger.strip() == ""
+        or bool(SIFIR_KIMLIK.match(deger))
+        or any(p in deger for p in KIMLIK_YER_TUTUCU_PARCALARI)
+    )
+
+
+def _dosya_kimlikleri(yol: Path) -> list[str]:
+    """Bir wrangler dosyasındaki (yorum satırları hariç) yer tutucu olmayan kimlik anahtarları."""
+    metin = _oku(yol) or ""
+    satirlar = [s for s in metin.splitlines() if not s.lstrip().startswith(("//", "#"))]
+    icerik = "\n".join(satirlar)
+    eslesmeler = KIMLIK_JSON.findall(icerik) + KIMLIK_TOML.findall(icerik)
+    return [anahtar for anahtar, deger in eslesmeler if not _kimlik_yer_tutucu_mu(deger)]
+
+
+def kimlik_bulgulari(repo: Path) -> list[str]:
+    """wrangler yapılandırmasında yer tutucu olmayan account_id/database_id (gerçek kimlik)."""
+    bulgular: list[str] = []
+    for yol in _taranacak_dosyalar(repo):
+        if yol.name not in WRANGLER_ADLARI:
+            continue
+        ad = yol.relative_to(repo).as_posix()
+        bulgular.extend(
+            f"{ad}: {anahtar} yer tutucu değil (gerçek kimlik olabilir)"
+            for anahtar in _dosya_kimlikleri(yol)
+        )
+    return bulgular
+
+
+def _eposta_gercek_mi(yerel: str, alan: str) -> bool:
+    etiketler = alan.lower().split(".")
+    kurgusal = etiketler[-1] in KURGUSAL_ALAN_SONLARI or "example" in etiketler[:-1]
+    noreply = alan.lower().endswith("users.noreply.github.com")
+    izinli = noreply or yerel.lower() in IZINLI_YEREL_PARCALAR
+    return not (kurgusal or izinli)
+
+
+def eposta_bulgulari(repo: Path) -> list[str]:
+    """Metin dosyalarında gerçek e-posta deseni (example.*, .invalid, .test, noreply hariç)."""
+    bulgular: list[str] = []
+    for yol in _taranacak_dosyalar(repo):
+        try:
+            if yol.stat().st_size > EN_BUYUK_TARAMA:
+                continue
+            metin = yol.read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError):
+            continue
+        for eslesme in EPOSTA.finditer(metin):
+            yerel, alan = eslesme.group(0).split("@", 1)[0], eslesme.group(1)
+            if _eposta_gercek_mi(yerel, alan):
+                ad = yol.relative_to(repo).as_posix()
+                bulgular.append(f"{ad}: gerçek e-posta deseni ({yerel[:1]}***@{alan})")
+    return bulgular
+
+
 def denetle(repo: Path) -> list[str]:
     """Bütün denetimleri koşar, bulguları sırayla döndürür."""
     bulgular: list[str] = []
-    for denetim in (mimari_bulgulari, adr_bulgulari, ajan_bulgulari, ci_bulgulari, cevap_bulgulari):
+    denetimler = (
+        mimari_bulgulari,
+        adr_bulgulari,
+        ajan_bulgulari,
+        ci_bulgulari,
+        cevap_bulgulari,
+        site_bulgulari,
+        kimlik_bulgulari,
+        eposta_bulgulari,
+    )
+    for denetim in denetimler:
         bulgular.extend(denetim(repo))
     return bulgular
 

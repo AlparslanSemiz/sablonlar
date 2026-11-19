@@ -1,0 +1,49 @@
+# Yeniden kullanılır: astro-site ürünleri için Lighthouse CI bütçesi ve lychee kırık link denetimi.
+# Yalnız urun seviyesi: ürün ci.yml bunu `if: seviye == 'urun'` ile çağırır; prototip ürünlerde
+# lighthouserc.json ve lychee.toml dosyası bile üretilmez. Çağıran repo kendi .nvmrc,
+# package-lock.json, lighthouserc.json (bütçe: assert) ve lychee.toml dosyalarını taşır.
+# Derleme sitemap lastmod için git geçmişi ister: fetch-depth 0 (sığ klonda derleme açık mesajla kırılır).
+name: site-denetim
+
+on:
+  workflow_call:
+    inputs:
+      build_dizini:
+        description: Derleme çıktısı (statik site); Lighthouse CI ve lychee bunu tarar
+        type: string
+        default: dist
+
+permissions:
+  contents: read
+
+jobs:
+  denetim:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Kurulum (yaşam döngüsü betiği yok)
+        run: npm ci --ignore-scripts
+      - name: Derleme
+        run: npm run build
+      - name: Lighthouse CI (bütçe lighthouserc.json assert bölümünde; ihlal derlemeyi kırar)
+        env:
+          BUILD_DIZINI: ${{ inputs.build_dizini }}
+        run: |
+          set -euo pipefail
+          test -f lighthouserc.json
+          test -d "$BUILD_DIZINI"
+          npx --yes @lhci/cli@0.16.1 autorun --config=lighthouserc.json
+      - name: Kırık link denetimi (lychee; yapılandırma lychee.toml)
+        uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
+        with:
+          args: --config lychee.toml --no-progress --root-dir "${{ github.workspace }}/${{ inputs.build_dizini }}" "${{ inputs.build_dizini }}/**/*.html"
+          fail: true
+          jobSummary: true

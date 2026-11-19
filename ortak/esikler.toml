@@ -41,3 +41,9 @@ kopya_min_token = 60
 kopya_min_satir = 6
 # jscpd: izin verilen en çok kopya yüzdesi (0 = hiç kopya blok yok).
 kopya_yuzde = 0
+# LLM eval seti: CI'da geçmesi gereken en az doğru yüzdesi (llm profili; sahte sağlayıcıyla, ağsız).
+llm_eval = 80
+# SEO: sayfa başlığı en çok karakter (astro-site SEO testi).
+seo_title = 60
+# SEO: meta description en çok karakter (astro-site SEO testi; boş olamaz).
+seo_aciklama = 160

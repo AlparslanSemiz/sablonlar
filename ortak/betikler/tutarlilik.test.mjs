@@ -1,14 +1,17 @@
 // Tutarlılık denetimi: gitleaks.env ile sir.yml aynı mı; tüm iş akışlarında ubuntu-24.04,
 // persist-credentials: false, timeout, SHA sabitleme var mı. Bağımlılıksız, satır tabanlı çözümleme.
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, join, relative } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const KOK = fileURLToPath(new URL("../../", import.meta.url));
 const SHA = /^[0-9a-f]{40}$/;
-const KOK_IS_AKISLARI = ["node-kontrol", "python-kontrol", "mutasyon", "denetim", "sir"];
+const KOK_IS_AKISLARI = ["node-kontrol", "python-kontrol", "mutasyon", "denetim", "sir", "site-denetim"];
+// runs-on ubuntu-24.04 kuralının TEK istisnası: üç işletim sistemli masaüstü sürüm iş akışı
+// (matris runs-on). Başka dosya için istisna yoktur; timeout, SHA ve persist-credentials yine aranır.
+const RUNS_ON_ISTISNASI = ["masaustu-surum.yml", "masaustu-surum.yml.jinja"];
 
 function oku(yol) {
   return readFileSync(join(KOK, yol), "utf8");
@@ -65,7 +68,9 @@ export function ihlaller(metin, ad) {
       continue;
     }
     const runsOn = /^ {4}runs-on:\s*(\S+)/m.exec(govde);
-    if (!runsOn || runsOn[1] !== "ubuntu-24.04") sonuc.push(`${ad}: ${is.ad}: runs-on ubuntu-24.04 değil`);
+    const istisna = RUNS_ON_ISTISNASI.includes(basename(ad));
+    if (!istisna && (!runsOn || runsOn[1] !== "ubuntu-24.04")) sonuc.push(`${ad}: ${is.ad}: runs-on ubuntu-24.04 değil`);
+    if (istisna && !runsOn) sonuc.push(`${ad}: ${is.ad}: runs-on yok`);
     if (!/^ {4}timeout-minutes:\s*\d+/m.test(govde)) sonuc.push(`${ad}: ${is.ad}: timeout-minutes yok`);
     for (const adim of adimlariAyir(is.satirlar)) {
       const kullan = /uses:\s*(\S+)/.exec(adim);
@@ -95,7 +100,7 @@ test("gitleaks.env ile sir.yml aynı sürüm ve sha256'yı taşır", () => {
   assert.match(sir, /sha256sum -c/);
 });
 
-test("kökte beş yeniden kullanılır iş akışı var ve workflow_call ile çağrılır", () => {
+test("kökte altı yeniden kullanılır iş akışı var ve workflow_call ile çağrılır", () => {
   for (const ad of KOK_IS_AKISLARI) {
     const metin = oku(`.github/workflows/${ad}.yml`);
     assert.match(metin, /^on:\s*\n\s+workflow_call:/m, `${ad}.yml workflow_call değil`);
@@ -112,7 +117,7 @@ test("denetim: haftalık çağrılan tür girdisi, npm audit --omit=dev ve pip-a
 
 test("tüm iş akışlarında ubuntu-24.04, timeout, persist-credentials: false ve SHA sabitleme var", () => {
   const dosyalar = isAkisiDosyalari();
-  assert.ok(dosyalar.length >= 7, `beklenenden az iş akışı dosyası: ${dosyalar.join(", ")}`);
+  assert.ok(dosyalar.length >= 8, `beklenenden az iş akışı dosyası: ${dosyalar.join(", ")}`);
   const tum = dosyalar.flatMap((d) => ihlaller(oku(d), d));
   assert.deepEqual(tum, []);
 });
@@ -127,6 +132,39 @@ test("ürün ci.yml şablonları yalnız kökteki iş akışlarını, etiketle �
     for (const [, ad] of metin.matchAll(/AlparslanSemiz\/sablonlar\/\.github\/workflows\/([a-z-]+)\.yml@/g))
       assert.ok(var_.has(ad), `${d}: kökte olmayan iş akışı: ${ad}`);
   }
+});
+
+test("site-denetim: urun seviyesi araçları (lhci, lychee) sabit sürüm ve SHA ile, fetch-depth 0", () => {
+  const metin = oku(".github/workflows/site-denetim.yml");
+  assert.match(metin, /@lhci\/cli@\d+\.\d+\.\d+/, "lhci sürümü sabit değil");
+  assert.match(metin, /lycheeverse\/lychee-action@[0-9a-f]{40}/, "lychee-action SHA'ya sabit değil");
+  assert.match(metin, /fetch-depth:\s*0/);
+  assert.match(metin, /lighthouserc\.json/);
+  assert.match(metin, /lychee\.toml/);
+});
+
+test("runs-on istisnası yalnız masaustu-surum.yml için: başka dosyada matris runs-on yakalanır", () => {
+  const matris = [
+    "name: x",
+    "on: push",
+    "permissions:",
+    "  contents: read",
+    "jobs:",
+    "  surum:",
+    "    runs-on: ${{ matrix.os }}",
+    "    timeout-minutes: 60",
+    "    steps:",
+    "      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1",
+    "        with:",
+    "          persist-credentials: false",
+    "",
+  ].join("\n");
+  assert.deepEqual(ihlaller(matris, "yigin/vite-react/.github/workflows/masaustu-surum.yml.jinja"), []);
+  assert.deepEqual(ihlaller(matris, ".github/workflows/masaustu-surum.yml"), []);
+  assert.match(ihlaller(matris, ".github/workflows/baska.yml").join("\n"), /runs-on ubuntu-24\.04 değil/);
+  // İstisna yalnız runs-on içindir: timeout eksikse yine kırmızı.
+  const zamansiz = matris.replace("    timeout-minutes: 60\n", "");
+  assert.match(ihlaller(zamansiz, ".github/workflows/masaustu-surum.yml").join("\n"), /timeout-minutes yok/);
 });
 
 test("denetim kendini sınar: ihlalli iş akışı yakalanır", () => {
@@ -151,8 +189,10 @@ test("denetim kendini sınar: ihlalli iş akışı yakalanır", () => {
 // Üründe make kontrol Python betiklerini, ruff'ı ve complexipy'yi koşar; önbellekleri çalışma ağacını kirletmemeli.
 const PYTHON_ONBELLEK_SATIRLARI = ["__pycache__/", "*.pyc", ".pytest_cache/", ".ruff_cache/", ".complexipy_cache/"];
 
-test("üç yığının .gitignore'u Python önbellek satırlarının hepsini içerir", () => {
-  for (const yigin of ["python-cli", "hono-workers", "vite-react"]) {
+test("her yığının .gitignore'u Python önbellek satırlarının hepsini içerir", () => {
+  const yiginlar = ["python-cli", "hono-workers", "vite-react"];
+  if (existsSync(join(KOK, "yigin", "astro-site"))) yiginlar.push("astro-site");
+  for (const yigin of yiginlar) {
     const satirlar = new Set(oku(`yigin/${yigin}/.gitignore`).split("\n").map((s) => s.trim()));
     for (const satir of PYTHON_ONBELLEK_SATIRLARI)
       assert.ok(satirlar.has(satir), `yigin/${yigin}/.gitignore: ${satir} yok`);
