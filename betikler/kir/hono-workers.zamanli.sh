@@ -18,7 +18,7 @@ liste() {
 zamanli-idempotency|npm run test|aynı cron \+ planlı an ikinci kez gelirse bildirim tekrar gönderilmez
 zamanli-core-platform|npm run sinir|cekirdek-platform-import-etmez
 zamanli-cron-surukleme|npm run test|production cron'ları ISLER ile birebir aynı
-zamanli-webhook-sir|npm run test|sır başlığı yok ya da yanlış: 401
+zamanli-webhook-sir|npm run test|FAIL .*sır başlığı yok ya da yanlış: 401
 L
 }
 
