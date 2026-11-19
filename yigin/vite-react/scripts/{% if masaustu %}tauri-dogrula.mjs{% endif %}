@@ -58,6 +58,15 @@ function semaBulgulari(ayar, yayin) {
   return bulgular;
 }
 
+/** macOS: ad-hoc imza ("-"). Apple arm64 imzasız ikiliyi çalıştırmaz; Developer ID ayrı iştir (docs/adr/0012). */
+function imzaBulgulari(ayar) {
+  return ayar.bundle?.macOS?.signingIdentity === "-"
+    ? []
+    : [
+        'tauri.conf.json: bundle.macOS.signingIdentity "-" olmalı (ad-hoc imza; bkz. docs/adr/0012)',
+      ];
+}
+
 function csp(ayar) {
   const deger = ayar.app?.security?.csp;
   if (typeof deger !== "string") return ["tauri.conf.json: app.security.csp bir dize olmalı"];
@@ -168,6 +177,7 @@ export function dogrula(kok, { yayin = false, ortamPubkey = "" } = {}) {
     bulgular.push(
       ...semaBulgulari(ayar, yayin),
       ...csp(ayar),
+      ...imzaBulgulari(ayar),
       ...updaterBulgulari(ayar, yayin, ortamPubkey),
     );
   }
