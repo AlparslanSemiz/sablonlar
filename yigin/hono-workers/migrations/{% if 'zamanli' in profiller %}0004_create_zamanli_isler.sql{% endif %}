@@ -1,0 +1,12 @@
+-- Zamanlı işlerin çalışma kayıtları: aynı cron + planlı an tek seferlik işlenir (idempotency).
+CREATE TABLE zamanli_isler (
+  anahtar TEXT PRIMARY KEY,
+  cron TEXT NOT NULL,
+  zamanlandi TEXT NOT NULL,
+  durum TEXT NOT NULL CHECK (durum IN ('calisiyor', 'tamam', 'hata')),
+  basladi TEXT NOT NULL,
+  bitti TEXT
+);
+
+-- Temizlik (basladi < sınır) ve son çalışma sorgusu için.
+CREATE INDEX zamanli_isler_basladi_idx ON zamanli_isler (basladi);

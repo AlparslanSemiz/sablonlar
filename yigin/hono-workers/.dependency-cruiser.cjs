@@ -17,7 +17,17 @@ module.exports = {
         "core.ts ve use-cases.ts D1/ORM/SQL kodu import etmez; G/Ç yalnız adaptörde (kural 1, 4).",
       severity: "error",
       from: { path: CEKIRDEK },
-      to: { path: ["node_modules/(drizzle-orm|drizzle-kit|better-sqlite3)/", "d1-store\\.ts$"] },
+      to: {
+        path: ["node_modules/(drizzle-orm|drizzle-kit|better-sqlite3)/", "/d1-[a-z-]+\\.ts$"],
+      },
+    },
+    {
+      name: "cekirdek-ag-adaptorlerini-import-etmez",
+      comment:
+        "core ve use-cases ağ adaptörünü (bildirim, sağlayıcı) import etmez; ağ yalnız adaptörde (kural 1, 4).",
+      severity: "error",
+      from: { path: CEKIRDEK },
+      to: { path: "/(bildirim|saglayici-[a-z-]+)\\.ts$" },
     },
     {
       name: "cekirdek-platform-import-etmez",

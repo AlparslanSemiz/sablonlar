@@ -1,0 +1,7 @@
+-- LLM günlük kullanım sayacı (sert bütçe kesici): gün başına bir satır, UTC günü.
+-- İstek ve token sayaçları tavan kontrolüyle birlikte atomik artar (src/features/llm/d1-butce.ts).
+CREATE TABLE llm_kullanim (
+  gun TEXT PRIMARY KEY,
+  istek INTEGER NOT NULL DEFAULT 0 CHECK (istek >= 0),
+  token INTEGER NOT NULL DEFAULT 0 CHECK (token >= 0)
+);

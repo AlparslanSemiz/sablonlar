@@ -39,6 +39,37 @@ Ayrıntı ve gerekçe: `docs/adr/0006-guvenlik-kenari-ve-uuidv7.md`.
 - **Yetki:** `src/shared/authorize.ts` tek merkezi fonksiyon; varsayılan olarak reddeder. Route'lara satır içi rol kontrolü yazma.
 - **Kimlik:** kayıt kimlikleri UUIDv7 (`src/shared/ids.ts`).
 
+{%- if 'zamanli' in profiller or 'llm' in profiller %}
+
+## Profiller
+
+Bu ürün şu profillerle üretildi: {{ profiller | join(', ') }} (`.copier-answers.yml` `profiller`). Profil kodu `src/features/<profil>/` altındadır ve örnek `links` özelliğiyle aynı katmanları izler.
+{%- endif %}
+{%- if 'zamanli' in profiller %}
+
+### zamanli: cron, Telegram ve Discord
+
+- **Ne yapar:** `scheduled` işleyicisi `src/features/zamanli/core.ts` içindeki `ISLER` tablosunu çalıştırır; her iş Telegram ve/veya Discord'a mesaj gönderir. Aynı cron + planlı an tek seferlik işlenir (idempotency, D1 `zamanli_isler`, ADR 0008).
+- **Cron satırları iki yerde:** `ISLER` ve `wrangler.jsonc` `env.production.triggers.crons` aynı olmalıdır; `npm run test` ikisini karşılaştırır. Staging'de cron kapalıdır.
+- **Hesap başına 5 cron:** ücretsiz planda Cloudflare hesabı başına en çok 5 cron tetikleyicisi vardır (tüm Worker'ların toplamı; ücretli planda çok daha fazla). Bu ürün production'da 1 cron açar; aynı hesaptaki diğer ürünlerle toplamı kendin say.
+- **CPU sınırı:** cron çağrısı da Worker CPU süresi sınırına tabidir (ücretsiz planda çok kısa, G/Ç beklemesi sayılmaz). Çalışma 5 sn saat bütçesiyle ve en çok 5 temizlik partisiyle sınırlıdır; uzun/CPU yoğun işi bu işleyiciye koyma. Güncel sınırlar için Cloudflare "Workers limits" sayfasına bak (ADR 0008).
+- **Yerelde dene:** `npx wrangler dev --test-scheduled`, sonra `curl "http://localhost:8787/__scheduled?cron=0+6+*+*+*"`.
+- **Secret'lar (yalnız ad; değer `npx wrangler secret put <AD> --env production`):** `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `TELEGRAM_WEBHOOK_SECRET` (en az 16 karakter), `DISCORD_WEBHOOK_URL`. Kanal için gereken secret'lar yoksa kanal kapalıdır; hiç kanal yoksa iş `hata` olur.
+- **Telegram gelen webhook:** `POST /v1/zamanli/telegram`. Telegram `setWebhook` çağrısına `secret_token` olarak `TELEGRAM_WEBHOOK_SECRET` değerini ver; yalnız `TELEGRAM_CHAT_ID` sohbetinin `/durum` komutu yanıtlanır.
+{%- endif %}
+{%- if 'llm' in profiller %}
+
+### llm: tek sağlayıcı, sert bütçe kesici, şemalı çıktı
+
+- **Uç:** `POST /v1/llm/ozet` ile `{ "metin": "..." }` (en çok 4000 karakter) gönderilir; yanıt `{ ozet, etiketler }` şemasına uymak zorundadır, uymazsa 502 döner.
+- **Sağlayıcı:** OpenAI uyumlu `chat/completions` ucu (`LLM_BASE_URL`, `LLM_MODEL`); tek adaptör `src/features/llm/saglayici-http.ts`. Başka sağlayıcı = yalnız bu dosya (ADR 0009).
+- **Sert bütçe kesici:** günlük istek ve token tavanı (`LLM_GUNLUK_ISTEK`, `LLM_GUNLUK_TOKEN`, `LLM_MAKS_CIKTI_TOKEN`; `wrangler.jsonc` `vars`) çağrıdan ÖNCE D1 `llm_kullanim` sayacında atomik rezerve edilir. Tavan dolunca sağlayıcıya gidilmez (429).
+- **İstemler:** `src/features/llm/istemler.ts` sürümlüdür; yayımlanmış sürüm değiştirilmez, yeni sürüm eklenir.
+- **Eval:** `evals/ozet.jsonl` kayıtlı yanıtlarla `npm run eval` (ağ yok); doğruluk eşiği `ortak/esikler.toml` `llm_eval` (şu an %{{ esik_llm_eval }}), `make kontrol` ve CI'da çalışır. İstemi ya da şemayı değiştirince eval setini de güncelle.
+- **Secret (yalnız ad):** `LLM_API_KEY` (`npx wrangler secret put LLM_API_KEY --env production`). Anahtar repoya, loga ve yanıta girmez. Anahtar yoksa uç 503 döner.
+- **Gizlilik:** kullanıcı metni üçüncü taraf sağlayıcıya gider; kişisel veri varsa `docs/MIMARI.md` Adım 0'da değerlendir.
+{%- endif %}
+
 ## Ortamlar
 
 `wrangler.jsonc` üst düzeyi yerel/test içindir; `vars`, `d1_databases` ve `ratelimits` ortamlara kalıtılmaz, bu yüzden
