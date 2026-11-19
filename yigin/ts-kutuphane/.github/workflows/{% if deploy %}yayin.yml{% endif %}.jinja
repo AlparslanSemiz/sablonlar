@@ -1,0 +1,47 @@
+{% raw %}# npm yayını: YALNIZ ELLE (workflow_dispatch); push ya da etiketle kendiliğinden koşmaz.
+# Yayın geri alınamaz (npm unpublish kısıtlıdır; aynı sürüm numarası bir daha kullanılamaz).
+# Kimlik: npm trusted publishing (OIDC, uzun ömürlü NPM_TOKEN yok); provenance kendiliğinden üretilir
+# (herkese açık repo ve paket). Bir kez yapılacaklar ve sürümleme: docs/adr/0003-paket-dogrulama-ve-surum.md.
+name: yayin
+
+on:
+  workflow_dispatch:
+    inputs:
+      surum:
+        description: Yayımlanacak sürüm; package.json version ile aynı yazılır (onay)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  yayin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - name: Trusted publishing için npm (>= 11.5.1)
+        run: npm install -g npm@12.2.3
+      - name: Kurulum (yaşam döngüsü betiği yok)
+        run: npm ci --ignore-scripts
+      - name: Onay girdisi package.json sürümüyle aynı mı
+        env:
+          SURUM: ${{ inputs.surum }}
+        run: node -e "const v=require('./package.json').version; if (v !== process.env.SURUM) { console.error('package.json ' + v + ', girdi ' + process.env.SURUM); process.exit(1); }"
+      - name: Tüm kapılar (paket doğrulama dahil)
+        run: npm run kontrol
+      - name: Yayın (provenance trusted publishing ile kendiliğinden)
+        run: npm publish
+{% endraw -%}

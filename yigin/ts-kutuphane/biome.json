@@ -1,0 +1,44 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "extends": ["./biome.taban.json"],
+  "files": {
+    "includes": ["**", "!!dist", "!!coverage", "!!reports", "!package-lock.json", "!**/*.md"]
+  },
+  "linter": {
+    "rules": {
+      "performance": {
+        "noReExportAll": "error"
+      }
+    }
+  },
+  "overrides": [
+    {
+      "includes": ["src/features/*/core.ts", "src/shared/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noNodejsModules": "error"
+          },
+          "style": {
+            "noRestrictedGlobals": {
+              "level": "error",
+              "options": {
+                "deniedGlobals": {
+                  "process": "core ortamı bilmez (temiz-mimari kural 1)",
+                  "fetch": "G/Ç yalnız adaptörde (kural 4)",
+                  "console": "core loglamaz; sonucu döndürür (kural 1)"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["docs/mcp-araclar.json"],
+      "formatter": {
+        "enabled": false
+      }
+    }
+  ]
+}

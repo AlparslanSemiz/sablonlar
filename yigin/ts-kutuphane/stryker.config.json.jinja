@@ -1,0 +1,8 @@
+{
+  "$schema": "https://raw.githubusercontent.com/stryker-mutator/stryker/master/packages/core/schema/stryker-core.schema.json",
+  "testRunner": "vitest",
+  "mutate": ["src/features/*/core.ts"],
+  "reporters": ["clear-text", "html"],
+  "thresholds": { "high": {{ esik_mutasyon_yuksek }}, "low": {{ esik_mutasyon_dusuk }}, "break": {{ esik_mutasyon }} },
+  "coverageAnalysis": "perTest"
+}

@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Callable
 
 KOK = Path(__file__).resolve().parent.parent
-YIGINLAR = ("hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun")
+YIGINLAR = ("hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun", "ts-kutuphane")
 PY_YIGINLARI = ("python-cli", "godot-oyun")  # görev girişi uv run python -m scripts.gorev
 SEVIYELER = ("prototip", "urun")
 VARSAYILAN_ADIMLAR = "uret,kur,kontrol,kir,update,eski,onceki"

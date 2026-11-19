@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+{%- if 'mcp' in profiller %}
+  "entry": [
+    "src/index.ts",
+    "src/mcp/sunucu.ts",
+    "src/mcp/stdio.ts",
+    "src/mcp/http-sunucu.ts",
+    "scripts/*.mjs"
+  ],
+{%- else %}
+  "entry": ["src/index.ts", "scripts/*.mjs"],
+{%- endif %}
+  "project": ["src/**/*.ts", "scripts/*.mjs"]
+}

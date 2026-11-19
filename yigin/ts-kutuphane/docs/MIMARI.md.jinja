@@ -1,0 +1,65 @@
+{%- set mcp = 'mcp' in profiller -%}
+# Mimari Karar Belgesi: {{ ad }}
+
+Tür: TypeScript kütüphanesi (npm paketi){% if mcp %} + MCP sunucusu{% endif %} · Seviye: {{ seviye }} (`docs/adr/0001-seviye-ve-kapilar.md`) · Kademe: 1 (tek geliştirici)
+
+> Üretimden sonra önce "Adım 0" doldurulur; `<...>` yer tutucuları gerçek değerlerle değişir. Kurallar: `temiz-mimari.md`, `kod-kalitesi.md`.
+
+## İlkeler
+
+- Varsayılanla başla, kanıtla sap; her sapma ADR ister (`docs/adr/`).
+- [1Y] kararlara zaman harca, [2Y] kararları ucuz değiştir. Yayımlanan genel API ve `exports` haritası 1Y'dir.
+- Kurallar yazılı kalmaz, denetlenir: `npm run kontrol`.
+
+## Adım 0: Ürün profili (yeni ürün doldurur)
+
+| Soru                             | Cevap                                                   | Etkilediği karar   |
+| -------------------------------- | ------------------------------------------------------- | ------------------ |
+| Paket tek cümlede ne yapıyor?    | <PAKET_CÜMLESİ>                                         | Genel API          |
+| Tüketici kim (Node, paketleyici, tarayıcı)? | <TÜKETİCİ>; şablonda Node 22+ ve paketleyiciler | Modül biçimi (ADR 0002) |
+| Sıralı ilk 3 kalite hedefi?      | <KALİTE_1>, <KALİTE_2>, <KALİTE_3>                      | Test çıtası        |
+| Neler yapılmayacak?              | <YAPILMAYACAKLAR>                                       | Kapsam             |
+| Çalışma anı bağımlılığı?         | {% if mcp %}Yalnız MCP alt yolu için resmî SDK ve zod{% else %}Yok{% endif %}           | Paket boyutu, güvenlik |
+| Kişisel veri?                    | <KİŞİSEL_VERİ>; şablonda yok                            | Gizlilik           |
+| LLM?                             | {% if mcp %}İstemci tarafında: araçlar MCP ile modele açılır (ADR 0004){% else %}Yok{% endif %} | Güvenlik |
+| Ne kadar yaşayacak?              | <ÖMÜR>                                                  | Kalite çıtası      |
+
+## Adım 1: Tek yönlü kapılar
+
+| #   | Karar [1Y]          | Seçim                                                       | ADR  |
+| --- | ------------------- | ----------------------------------------------------------- | ---- |
+| 1   | Modül biçimi        | Yalnız ESM, `exports` haritası, `sideEffects: false`         | 0002 |
+| 2   | Genel API           | Yalnız `src/index.ts`'in dışa aktardığı adlar (semver)       | 0003 |
+| 3   | Yayın ve kimlik     | Elle yayın iş akışı, npm trusted publishing (OIDC)           | 0003 |
+| 4   | Lisans              | MIT (K27; NC/ND yok)                                         | —    |
+{%- if mcp %}
+| 5   | MCP SDK ve taşıma   | Resmî SDK v2; stdio, isteğe bağlı yerel durumsuz HTTP        | 0004 |
+{%- endif %}
+
+## Adım 2: Modüller ve temiz mimari
+
+Yön: `src/index.ts` (genel API){% if mcp %} ve `src/mcp/` (MCP adaptörü){% endif %} → `src/features/<ad>/` → `src/shared/`.
+
+| Modül                    | Sorumluluk (tek cümle)                                   | Bağımlı olduğu modüller |
+| ------------------------ | -------------------------------------------------------- | ----------------------- |
+| `index.ts`               | Genel API: dışa aktarılan adların tek listesi           | features, shared        |
+{%- if mcp %}
+| `mcp`                    | Araç ve kaynakları MCP'ye bağlar; girdiyi zod ile ayrıştırır; stdio/HTTP taşıması | features, SDK, zod |
+{%- endif %}
+| `features/metin` (örnek) | Metni slug'a çeviren saf kurallar                         | shared                  |
+| `shared`                 | Ortak, saf yardımcılar (Result)                          | Yok                     |
+| <YENİ_ÖZELLİK>           | <SORUMLULUK>                                             | <BAĞIMLILIK>            |
+
+Sınır denetimi: dependency-cruiser (`npm run sinir`, `.dependency-cruiser.cjs`): döngü yok, özellikler
+birbirini import etmez, çekirdek{% if mcp %} SDK'yı, zod'u ve `mcp/`'yi{% endif %} import etmez{% if mcp %}, `mcp/`'yi yalnız `mcp/` import eder{% endif %}.
+Biome çekirdekte ve `shared/`'da Node yerleşik modüllerini (`noNodejsModules`) ve `process`, `fetch`,
+`console` global'lerini yasaklar.
+
+## Adım 3: Kalan alanlar
+
+| Alan                 | Karar / gerekçe                                                                 |
+| -------------------- | ------------------------------------------------------------------------------- |
+| Paket doğrulama      | publint --strict ve attw (esm-only), her `npm run kontrol`'de (ADR 0003)         |
+| Sürüm notu           | `CHANGELOG.md`, elle; `npm version` ile etiket                                   |
+| Bağımlılık güncelleme | Dependabot haftalık; TypeScript major'ı bilinçli (ADR 0002)                     |
+| Gizli bilgi          | Repoda yok; yayın OIDC ile, token yok (gitleaks kanca ve CI)                    |

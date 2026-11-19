@@ -1,0 +1,20 @@
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    environment: "node",
+    include: ["src/**/*.test.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["src/features/*/core.ts", "src/shared/**/*.ts"],
+      reporter: ["text", "json-summary"],
+      // Çekirdek ve saf paylaşılan kodda kapsama eşiği; düşürmek yasak (docs/MIMARI.md, kod-kalitesi).
+      thresholds: {
+        lines: {{ esik_kapsama }},
+        statements: {{ esik_kapsama }},
+        branches: {{ esik_kapsama }},
+        functions: {{ esik_kapsama }},
+      },
+    },
+  },
+});

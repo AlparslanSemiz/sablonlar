@@ -11,6 +11,7 @@ Yeni ürünlerin tek kaynaktan başladığı [copier](https://copier.readthedocs
 | `vite-react` | Çevrimdışı uygulama (tek HTML); `platform` katmanı (IndexedDB, dosya, bildirim), PWA, isteğe bağlı Tauri masaüstü kabuğu (`masaustu`) |
 | `astro-site` | Çok dilli (TR/EN/DE), SEO'lu, çerezsiz içerik sitesi: Astro (statik) + Cloudflare Worker (güvenlik başlıkları, e-postasız iletişim formu); seçmeli modüller `blog`, `waitlist`, `alt-alan` |
 | `godot-oyun` | Küçük kişisel masaüstü oyunu: Godot 4.7, statik tipli GDScript (tipsiz bildirim derleme hatası), GUT 9.7.1 başsız test, gdformat/gdlint + `scripts/gd_olcum.py` kapıları, başsız Linux + Windows dışa aktarım, itch.io butler komutu (yalnız `yayinla --onayla` ile elle; CI'da yayın yok). İlham ve kaynaklar: `docs/ilham/godot-oyun.md` |
+| `ts-kutuphane` | npm'de yayımlanan, yalnız ESM TypeScript kütüphanesi: düz `tsc` derleme, vitest, `publint --strict` + are-the-types-wrong paket doğrulaması, `npm version` ile sürüm, yalnız elle tetiklenen yayın (npm trusted publishing, provenance); `mcp` profili: resmî MCP SDK v2 sunucusu |
 
 Yığına bağlı seçmeli parçalar (`copier` soruları `profiller`, `moduller`, `masaustu`):
 
@@ -18,6 +19,7 @@ Yığına bağlı seçmeli parçalar (`copier` soruları `profiller`, `moduller`
 |---|---|---|
 | `hono-workers` | `profiller` | `zamanli` (scheduled handler, Telegram/Discord webhook ucu, idempotency; CPU sınırı ve hesap başına 5 cron notu), `llm` (tek sağlayıcı portu, sürümlü istem dosyaları, CI'da eval seti ve eşiği, sert bütçe kesici, şemayla doğrulanan çıktı) |
 | `python-cli` | `profiller` | `llm` (aynı profil, Python), `belge` (git'te JSON kayıtlar -> türetilmiş SQLite, PDF/metin ayrıştırma portu, altın testler, baskı adaptörü portu) |
+| `ts-kutuphane` | `profiller` | `mcp` (resmî `@modelcontextprotocol/server` v2: zod şemalı araç ve kaynak, stdio `bin` + isteğe bağlı yerel durumsuz Streamable HTTP (Host/Origin denetimli), `tools/list` anlık görüntülü araç sözleşme testi, MCP Inspector komutları, RISKS.md'de istem enjeksiyonu/araç zehirleme/izin notları) |
 | `astro-site` | `moduller` | `blog` (içerik koleksiyonu, RSS), `waitlist` (Turnstile + D1 AB jurisdiction + çift onay + silme; ödeme yok), `alt-alan` (`alt_alan` öneki, ikinci custom_domain) |
 | `vite-react` | `masaustu` | `evet`: `src-tauri` ince kabuk, resmî `tauri-plugin-updater`, 3 işletim sistemli sürüm iş akışı (etiketle; `SHA256SUMS`, `.sig`, `latest.json`) |
 
@@ -37,13 +39,13 @@ Sorular:
 
 | Soru | Anlamı |
 |---|---|
-| `yigin` | `hono-workers`, `python-cli`, `vite-react`, `astro-site` ya da `godot-oyun` |
+| `yigin` | `hono-workers`, `python-cli`, `vite-react`, `astro-site`, `godot-oyun` ya da `ts-kutuphane` |
 | `ad` | Ürün adı (slug: küçük harf, rakam, tek tire). package.json, pyproject, wrangler adı, depolama anahtarı ve OpenAPI başlığı buradan gelir |
 | `ozellik` | İlk özelliğin adı (örnek özellik `links` / `notes` / `tasks` bu adla üretilir) |
 | `seviye` | `prototip` ya da `urun` (aşağıdaki tablo) |
-| `deploy` | Dağıtım/yayın iş akışları üretilsin mi (hono deploy işi, python `surum.yml`) |
+| `deploy` | Dağıtım/yayın iş akışları üretilsin mi (hono deploy işi, python `surum.yml`, ts-kutuphane elle tetiklenen npm yayını `yayin.yml`) |
 | `alan_adi` | hono ve astro-site: üretim alan adı (hono: CORS yalnız bu kökene izin verir; astro-site: canonical, sitemap, wrangler route) |
-| `profiller` | hono-workers (`zamanli`, `llm`) ve python-cli (`llm`, `belge`): çoklu seçim, öntanım boş |
+| `profiller` | hono-workers (`zamanli`, `llm`), python-cli (`llm`, `belge`) ve ts-kutuphane (`mcp`): çoklu seçim, öntanım boş |
 | `moduller` | astro-site: `blog`, `waitlist`, `alt-alan` (çoklu seçim, öntanım boş); `alt-alan` seçiliyse `alt_alan` (öntanım `app`) |
 | `masaustu` | vite-react: Tauri masaüstü kabuğu (öntanım hayır) |
 | `godot_render` | godot-oyun: `mobile` (öntanım; küçük oyun, düşük GPU isteği) ya da `forward_plus` (gelişmiş 3D ışık) |
@@ -126,8 +128,8 @@ Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents
 Üretilen her kombinasyon bir dosyadır: `betikler/kombinasyonlar/<ad>.yml` (`yigin`, `seviye` ve diğer `copier` cevapları;
 `copier --data-file`). Yeni yığın, profil, modül ya da soru eklemek kök kabulü genişletir: yeni kombinasyon dosyası eklenir,
 kök `python3 betikler/gorev.py kontrol` ve kök CI matrisi (`.github/workflows/ci.yml`, dizini okuyup `fromJSON` ile matris kurar; elle liste yok) onu
-kendiliğinden alır. Mevcut kombinasyonlar: her yığın x iki seviye, hono `zamanli`/`llm`, python `llm`/`belge`, astro `blog,waitlist,alt-alan`,
-vite-react `masaustu`, `godot-oyun-prototip` (Godot gerektiren test, duman ve dışa aktarım makinede `godot`/`godot4` ya da `GODOT` yoksa
+kendiliğinden alır. Mevcut kombinasyonlar: her yığın x iki seviye (ts-kutuphane yalnız prototip: kütüphane ve `mcp`), hono `zamanli`/`llm`, python `llm`/`belge`, astro `blog,waitlist,alt-alan`,
+vite-react `masaustu`, `ts-kutuphane-prototip`, `ts-kutuphane-prototip-mcp`, `godot-oyun-prototip` (Godot gerektiren test, duman ve dışa aktarım makinede `godot`/`godot4` ya da `GODOT` yoksa
 açık `atlandı: godot yok` mesajıyla atlanır; varsa gerçekten koşar, Linux + Windows dışa aktarılır ve `yayinla`nın yer tutucu hedefi reddettiği sınanır).
 
 `python3 betikler/gorev.py dene <yigin> <seviye> --veri-dosyasi <dosya>` bir kombinasyonu geçici dizinde üretir, kurar, ürün

@@ -1,0 +1,60 @@
+{%- set mcp = 'mcp' in profiller -%}
+# {{ ad }}
+
+npm'de yayımlanan, yalnız ESM TypeScript kütüphanesi{% if mcp %} ve aynı paketten çalışan MCP sunucusu{% endif %}. Seviye: **{{ seviye }}**
+({% if seviye == 'urun' %}tüm kapılar açık{% else %}prototip: ölü kod, kapsama eşiği ve mutasyon kapalı{% endif %}; ayrıntı `docs/adr/0001-seviye-ve-kapilar.md`).
+
+Bu proje [sablonlar](https://github.com/AlparslanSemiz/sablonlar) şablonundan `copier` ile üretildi
+(`.copier-answers.yml`). Şablon düzeltmelerini almak için: `uvx copier update`.
+
+## Kullanım
+
+```ts
+import { slugla } from "{{ ad }}";
+
+const sonuc = slugla("Merhaba Dünya"); // { ok: true, value: "merhaba-dunya" }
+```
+{%- if mcp %}
+
+MCP istemcisine (ör. Claude Desktop, Claude Code) stdio sunucusu olarak:
+
+```json
+{ "mcpServers": { "{{ ad }}": { "command": "npx", "args": ["-y", "{{ ad }}"] } } }
+```
+
+Paketin `bin`'i `{{ ad }}-mcp`'dir; sunucuyu başka koda gömmek için `import { sunucuOlustur } from "{{ ad }}/mcp"`.
+{%- endif %}
+
+## Başlangıç
+
+1. `npm run kur` (bağımlılıklar + commit kancası; `gitleaks` kurulu olmalı).
+2. `docs/MIMARI.md` içindeki "Adım 0" tablosunu doldur.
+3. `src/features/metin/` örnek özelliktir: kendi özelliğine kopyala, `src/index.ts`'ten dışa aktar, sonra sil.
+
+## Komutlar
+
+| Komut                  | Ne yapar                                                                                  |
+| ---------------------- | ----------------------------------------------------------------------------------------- |
+| `npm run kontrol`      | kapı uyumu, lint, tip, uzunluk, kopya, sınır{% if seviye == 'urun' %}, olu-kod{% endif %}, test{% if seviye == 'urun' %} (+kapsama){% endif %}, paket |
+| `npm run paket`        | `dist/` derlemesi (tsc), `publint --strict`, `attw --pack . --profile esm-only`           |
+| `npm run yayin:dene`   | kontrol + `npm publish --dry-run` (hiçbir şey yüklenmez)                                  |
+| `npm run lint:duzelt`  | Biçim ve otomatik düzeltmeler                                                             |
+| `npm run mutasyon`     | StrykerJS (eşik {{ esik_mutasyon }}{% if seviye == 'urun' %}, haftalık CI{% else %}, prototipte CI'da yok{% endif %}) |
+{%- if mcp %}
+| `npm run mcp:inspector` | Derler ve MCP Inspector'ı (sürüm sabit) stdio sunucusuyla açar                          |
+| `npm run mcp:araclar`  | Inspector CLI ile etkileşimsiz `tools/list`                                                |
+| `npm run mcp:http`     | Yerel Streamable HTTP: `http://127.0.0.1:3333/mcp` (`MCP_PORT`)                            |
+| `npm run mcp:sozlesme:yaz` | Araç sözleşmesi anlık görüntüsünü (`docs/mcp-araclar.json`) yeniler                    |
+{%- endif %}
+
+## Sürüm ve yayın
+
+`npm version patch|minor|major` → `CHANGELOG.md`'yi yaz → commit ve etiketi it →{% if deploy %} GitHub Actions'ta `yayin`
+iş akışını elle çalıştır (onay girdisi: sürüm numarası).{% else %} yayın iş akışı üretilmedi (`deploy` hayır); `copier update --data deploy=true` ile eklenir.{% endif %}
+Yayın geri alınamaz; kimlik npm trusted publishing (token yok), provenance kendiliğinden. Bir kez yapılacaklar:
+`docs/adr/0003-paket-dogrulama-ve-surum.md`.
+
+## Düzen
+
+`src/index.ts` (genel API){% if mcp %}, `src/mcp/` (MCP adaptörü: `sunucu.ts` bağlama, `araclar.ts`, `stdio.ts`, `http.ts`){% endif %} → `src/features/<ad>/` (`core.ts` saf) → `src/shared/`.
+Ayrıntı: `docs/MIMARI.md`, kararlar: `docs/adr/`, kurallar ve eşikler: `AGENTS.md`, riskler: `RISKS.md`.

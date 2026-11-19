@@ -332,7 +332,7 @@ class DepoTemizligiTest(unittest.TestCase):
     """K36: depoda Makefile ve shell betiği kalmaz (yalnız aşağıdaki, ayrı işte taşınacak istisnalar)."""
 
     # Taşınmayı bekleyen kapı kırma eklentileri ve araç indirici (ayrı iş; liste küçülür, büyümez).
-    ISTISNA_ONEKLERI = ("betikler/kir/", "ortak/betikler/arac.sh", "yigin/astro-site/scripts/arac.sh", "yigin/hono-workers/scripts/arac.sh", "yigin/python-cli/scripts/arac.sh", "yigin/vite-react/scripts/arac.sh")
+    ISTISNA_ONEKLERI = ("betikler/kir/", "ortak/betikler/arac.sh", "yigin/astro-site/scripts/arac.sh", "yigin/hono-workers/scripts/arac.sh", "yigin/python-cli/scripts/arac.sh", "yigin/vite-react/scripts/arac.sh", "yigin/ts-kutuphane/scripts/arac.sh")
 
     def izlenen(self):
         cikti = subprocess.run(

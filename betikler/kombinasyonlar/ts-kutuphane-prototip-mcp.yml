@@ -1,0 +1,5 @@
+# Kombinasyon: ts-kutuphane prototip, mcp profili (resmî MCP SDK v2 sunucusu, stdio + yerel HTTP, araç sözleşme testi).
+yigin: ts-kutuphane
+seviye: prototip
+ad: ornek-mcp
+profiller: [mcp]
