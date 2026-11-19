@@ -24,14 +24,16 @@
   ],
   "observability": { "enabled": true, "head_sampling_rate": 1 },
   // Yayın alan adı (site.config.json alanAdi ile aynı). Alan adı Cloudflare'de bu hesapta olmalı.
+{%- if 'alt-alan' in moduller %}
   "routes": [
-    { "pattern": "{{ alan_adi }}", "custom_domain": true }
-{%- if 'alt-alan' in moduller %},
+    { "pattern": "{{ alan_adi }}", "custom_domain": true },
     // alt-alan modülü: aynı Worker bu alt alanı da sunar (içerik aynıdır; canonical ana alanı gösterir).
     // Alt alanda ayrı bir uygulama çalışacaksa bu satırı o uygulamanın Worker'ına taşı.
     { "pattern": "{{ alt_alan }}.{{ alan_adi }}", "custom_domain": true }
-{%- endif %}
-  ]{% if 'waitlist' in moduller %},
+  ]
+{%- else %}
+  "routes": [{ "pattern": "{{ alan_adi }}", "custom_domain": true }]
+{%- endif %}{% if 'waitlist' in moduller %},
   // waitlist modülü: D1 AB jurisdiction'ında; database_id yazılmaz, `wrangler deploy` veritabanını otomatik oluşturur.
   // Göç: `npx wrangler d1 migrations apply {{ ad }}-bekleme --remote` (README).
   "d1_databases": [
