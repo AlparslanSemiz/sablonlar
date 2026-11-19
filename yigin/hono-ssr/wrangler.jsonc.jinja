@@ -1,0 +1,88 @@
+{%- macro ortam_vars(ortam) -%}
+"vars": {
+  "ENVIRONMENT": "{{ ortam }}",
+  "LOG_LEVEL": "info",
+  // PBKDF2-SHA256 tekrar sayısı. Workers en çok 100000 kabul eder (docs/adr/0003).
+  "PAROLA_TEKRAR": "100000",
+  "OTURUM_GUN": "30"
+}
+{%- endmacro -%}
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "{{ ad }}",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // Statik varlıklar (CSS, favicon) Worker'dan önce eşleşir; eşleşmeyen istek Worker'a gelir.
+  "assets": { "directory": "./public" },
+  // Gözlem: Workers Logs (JSON loglar sorgulanabilir). Kişisel veri loglanmaz (src/platform/logger.ts).
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+
+  // ÜST DÜZEY = yerel geliştirme ve test varsayılanı; deploy her zaman `--env staging|production`.
+  // Burada ENVIRONMENT "development" DEĞİL: yanlışlıkla deploy edilirse canlı gibi davranır
+  // (hız sınırı bağlaması zorunlu, çerez Secure). Yerelde `.dev.vars` bunu ezer.
+  // `vars`, `d1_databases` ve `ratelimits` ortamlara KALITILMAZ: her ortamda yeniden yazılır.
+  {{ ortam_vars('production') | indent(2) }},
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "{{ ad }}-db",
+      // Yeni üründe: `npx wrangler d1 create <ad> --jurisdiction eu` çıktısındaki kimliği yaz.
+      // Bu değer sır değildir ama ürüne özeldir; şablonda sahte kalır.
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Workers Rate Limiting (src/platform/hiz-siniri.ts). period yalnız 10 ya da 60 olabilir.
+  // RATE_LIMITER her isteğe, GIRIS_SINIRI yalnız giriş/kayıt gönderimine uygulanır.
+  // namespace_id hesap içinde ürüne özel bir sayıdır; kendi ürününde benzersiz seç.
+  "ratelimits": [
+    { "name": "RATE_LIMITER", "namespace_id": "2001", "simple": { "limit": 100, "period": 60 } },
+    { "name": "GIRIS_SINIRI", "namespace_id": "2002", "simple": { "limit": 10, "period": 60 } }
+  ],
+
+  "env": {
+    "staging": {
+      "name": "{{ ad }}-staging",
+      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      {{ ortam_vars('staging') | indent(6) }},
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "{{ ad }}-db-staging",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "RATE_LIMITER",
+          "namespace_id": "2003",
+          "simple": { "limit": 100, "period": 60 }
+        },
+        { "name": "GIRIS_SINIRI", "namespace_id": "2004", "simple": { "limit": 10, "period": 60 } }
+      ]
+    },
+    "production": {
+      "name": "{{ ad }}-production",
+      "observability": { "enabled": true, "head_sampling_rate": 1 },
+      {{ ortam_vars('production') | indent(6) }},
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "{{ ad }}-db-production",
+          "database_id": "00000000-0000-0000-0000-000000000000",
+          "migrations_dir": "migrations"
+        }
+      ],
+      "ratelimits": [
+        {
+          "name": "RATE_LIMITER",
+          "namespace_id": "2005",
+          "simple": { "limit": 100, "period": 60 }
+        },
+        { "name": "GIRIS_SINIRI", "namespace_id": "2006", "simple": { "limit": 10, "period": 60 } }
+      ]
+    }
+  }
+}

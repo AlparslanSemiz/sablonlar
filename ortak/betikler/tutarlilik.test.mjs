@@ -195,7 +195,7 @@ const PYTHON_ONBELLEK_SATIRLARI = ["__pycache__/", "*.pyc", ".pytest_cache/", ".
 
 test("her yığının .gitignore'u Python önbellek satırlarının hepsini içerir", () => {
   const yiginlar = ["python-cli", "hono-workers", "vite-react", "godot-oyun", "ts-kutuphane"];
-  if (existsSync(join(KOK, "yigin", "astro-site"))) yiginlar.push("astro-site");
+  for (const y of ["astro-site", "hono-ssr"]) if (existsSync(join(KOK, "yigin", y))) yiginlar.push(y);
   for (const yigin of yiginlar) {
     const satirlar = new Set(oku(`yigin/${yigin}/.gitignore`).split("\n").map((s) => s.trim()));
     for (const satir of PYTHON_ONBELLEK_SATIRLARI)

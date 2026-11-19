@@ -13,7 +13,7 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const KOK = fileURLToPath(new URL("../../", import.meta.url));
-const YIGINLAR = ["hono-workers", "vite-react", "astro-site", "python-cli"];
+const YIGINLAR = ["hono-workers", "vite-react", "astro-site", "python-cli", "hono-ssr"];
 const GECICI = [];
 after(() => {
   for (const d of GECICI) rmSync(d, { recursive: true, force: true });
@@ -115,7 +115,7 @@ test("11: bilinmeyen araç ve argümansız çağrı sıfırdan farklı çıkış
   }
 });
 
-test("11: dört yığının scripts/arac.sh.jinja'sı ortak betiği include eder (kopya elle tutulmaz)", () => {
+test("11: her yığının scripts/arac.sh.jinja'sı ortak betiği include eder (kopya elle tutulmaz)", () => {
   for (const y of YIGINLAR) {
     const yol = join("yigin", y, "scripts", "arac.sh.jinja");
     assert.ok(existsSync(join(KOK, yol)), `${yol} yok`);
@@ -254,7 +254,7 @@ test("kir: hono-workers.openapi.sh yalnız hono-workers ürünlerinde senaryo ve
     assert.ok(ad && komut && regex.join("|"), `satır ad|komut|regex değil: ${s}`);
     assert.match(s, /oasdiff|openapi/i);
   }
-  for (const y of ["python-cli", "vite-react", "astro-site"]) assert.deepEqual(kirListe("hono-workers.openapi.sh", y), [], `${y}: boş olmalı`);
+  for (const y of ["python-cli", "vite-react", "astro-site", "hono-ssr"]) assert.deepEqual(kirListe("hono-workers.openapi.sh", y), [], `${y}: boş olmalı`);
 });
 
 test("kir: iki betik yeni senaryolarda ad eşsiz, uygula bilinmeyen adı reddeder", () => {

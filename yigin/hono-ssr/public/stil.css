@@ -1,0 +1,40 @@
+/* Tek stil dosyası (CSP: style-src 'self'; satır içi stil yok). */
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+body {
+  margin: 0 auto;
+  max-width: 40rem;
+  padding: 1rem;
+}
+nav {
+  display: flex;
+  gap: 1rem;
+  justify-content: space-between;
+  align-items: center;
+}
+form {
+  display: grid;
+  gap: 0.5rem;
+  margin-block: 1rem;
+}
+form.satir-ici {
+  display: inline-flex;
+  margin: 0;
+}
+input,
+textarea,
+button {
+  font: inherit;
+  padding: 0.5rem;
+}
+.hatalar {
+  color: #b00020;
+}
+.notlar li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}

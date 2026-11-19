@@ -30,7 +30,7 @@ from kapi_ts import (
     uzunluk_denetle,
 )
 
-YIGINLAR = ("hono-workers", "vite-react", "python-cli", "astro-site", "ts-kutuphane")
+YIGINLAR = ("hono-workers", "vite-react", "python-cli", "astro-site", "ts-kutuphane", "hono-ssr")
 SEVIYELER = ("prototip", "urun")
 GEREKLI = (
     "dosya_satir",

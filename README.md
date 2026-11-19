@@ -12,6 +12,7 @@ Yeni ürünlerin tek kaynaktan başladığı [copier](https://copier.readthedocs
 | `astro-site` | Çok dilli (TR/EN/DE), SEO'lu, çerezsiz içerik sitesi: Astro (statik) + Cloudflare Worker (güvenlik başlıkları, e-postasız iletişim formu); seçmeli modüller `blog`, `waitlist`, `alt-alan` |
 | `godot-oyun` | Küçük kişisel masaüstü oyunu: Godot 4.7, statik tipli GDScript (tipsiz bildirim derleme hatası), GUT 9.7.1 başsız test, gdformat/gdlint + `scripts/gd_olcum.py` kapıları, başsız Linux + Windows dışa aktarım, itch.io butler komutu (yalnız `yayinla --onayla` ile elle; CI'da yayın yok). İlham ve kaynaklar: `docs/ilham/godot-oyun.md` |
 | `ts-kutuphane` | npm'de yayımlanan, yalnız ESM TypeScript kütüphanesi: düz `tsc` derleme, vitest, `publint --strict` + are-the-types-wrong paket doğrulaması, `npm version` ile sürüm, yalnız elle tetiklenen yayın (npm trusted publishing, provenance); `mcp` profili: resmî MCP SDK v2 sunucusu |
+| `hono-ssr` | Dinamik web / tam yığın: Hono SSR (`hono/jsx`) + Workers + D1 (AB); e-posta/parola girişi, D1 oturumları, JS'siz formlar (PRG), CSRF, hız sınırı; Playwright e2e (JS açık/kapalı). Seçim ve kaynaklar: `docs/ilham/fullstack-web.md` |
 
 Yığına bağlı seçmeli parçalar (`copier` soruları `profiller`, `moduller`, `masaustu`):
 
@@ -39,7 +40,7 @@ Sorular:
 
 | Soru | Anlamı |
 |---|---|
-| `yigin` | `hono-workers`, `python-cli`, `vite-react`, `astro-site`, `godot-oyun` ya da `ts-kutuphane` |
+| `yigin` | `hono-workers`, `python-cli`, `vite-react`, `astro-site`, `godot-oyun`, `ts-kutuphane` ya da `hono-ssr` |
 | `ad` | Ürün adı (slug: küçük harf, rakam, tek tire). package.json, pyproject, wrangler adı, depolama anahtarı ve OpenAPI başlığı buradan gelir |
 | `ozellik` | İlk özelliğin adı (örnek özellik `links` / `notes` / `tasks` bu adla üretilir) |
 | `seviye` | `prototip` ya da `urun` (aşağıdaki tablo) |
@@ -66,7 +67,7 @@ Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez
 | ölü kod (knip / vulture) | yok | var |
 | core kapsama eşiği (%80) | yok | var |
 | mutasyon (puan ≥ 60, haftalık CI) | yok | var |
-| e2e (Playwright + axe; vite-react: ağ kapalı açılış, CSP; astro-site: JS kapalı gezinti, iletişim formu) | yok | var |
+| e2e (Playwright + axe; vite-react: ağ kapalı açılış, CSP; astro-site: JS kapalı gezinti, iletişim formu; hono-ssr: kayıt/not/çıkış/giriş JS açık ve kapalı) | yok | var |
 | Lighthouse CI bütçesi ve lychee kırık link (yalnız astro-site; `site-denetim.yml`) | yok (dosyası bile üretilmez) | var |
 | deploy işi (`deploy=evet` ise) | yok | var |
 | haftalık bağımlılık denetimi | yok | var |
@@ -86,9 +87,9 @@ Aşağıdakilerin hepsi `npm run kontrol` (python-cli: `uv run python -m scripts
 | dependency-cruiser (`depcruise`): adaptör/depo yalnız bağlama noktasından (kural 8), `couldNotResolve`, `no-orphans`, `required` `routes-zod-ister` (kural 5, hono-workers), `circular` + `scope: folder`, her kuralda `comment` | TypeScript yığınları | Çözülemeyen ve yetim modül sessiz yeşil olmaz; `no-orphans` düzeyi yığının ADR'sinde gerekçelidir |
 | deptry | python-cli | Bildirilmemiş, kullanılmayan ve geçişli bağımlılık |
 | Çakışma kalıntısı (`scripts/kapi_ek.py`; `check_gates` ve lefthook pre-commit) | hepsi | Satır başında `<<<<<<<`, `>>>>>>>` ve tam 7 karakterlik `=======`; `*.rej`, `*.orig` |
-| Worker tip kayması (`worker-configuration.d.ts`, `npm run tipler`) ve `wrangler deploy --dry-run` | hono-workers, astro-site | Commit'li tip dosyası yeniden üretilip karşılaştırılır; dry-run ağsız; telemetri kapalı |
+| Worker tip kayması (`worker-configuration.d.ts`, `npm run tipler`) ve `wrangler deploy --dry-run` | hono-workers, astro-site, hono-ssr | Commit'li tip dosyası yeniden üretilip karşılaştırılır; dry-run ağsız; telemetri kapalı |
 | OpenAPI anlık görüntüsü (`docs/openapi.json`, `npm run openapi:yaz`) ve oasdiff breaking | hono-workers | Test farkta kırar; PR'da taban daldaki dosyayla `oasdiff breaking --fail-on ERR` (tabanda dosya yoksa mesajla atlanır) |
-| Paket boyutu bütçesi: size-limit (`dist`, `dist-tek`) ve worker paketi; eşikler `esikler.toml` `paket_kb`, `worker_kb` | vite-react, hono-workers | Gevşetilmiş limit KAPI UYUMU KIRMIZI verir |
+| Paket boyutu bütçesi: size-limit (`dist`, `dist-tek`) ve worker paketi; eşikler `esikler.toml` `paket_kb`, `worker_kb` | vite-react, hono-workers, hono-ssr | Gevşetilmiş limit KAPI UYUMU KIRMIZI verir |
 | actionlint ve zizmor (`--offline`) | kök ve tüm ürünler | İş akışı sözdizimi ve güvenlik bulguları (pull_request_target, SHA'sız eylem, önbellek zehirlenmesi vb.) |
 | macOS ad-hoc imza (`signingIdentity: "-"`) | vite-react `masaustu` | `tauri-dogrula` denetler; ayrıntı ürünün README'sinde |
 
@@ -139,7 +140,7 @@ dosyası eklemez, `site.config.json` kullanıcı değerlerini ezmez) koşar.
 
 Kapı kırma protokolü (`betikler/kir/`):
 
-- `betikler/kir/<yigin>.sh` ana betik; `betikler/kir/<yigin>.<ek>.sh` eklenti (profil, modül ya da özellik başına).
+- `betikler/kir/<yigin>.sh` ya da `.py` ana betik; `betikler/kir/<yigin>.<ek>.sh` ya da `.py` eklenti (profil, modül ya da özellik başına). Yeni betikler Python'dur (K36; `hono-ssr`); `gorev.py` yorumlayıcıyı uzantıdan seçer (`.py` python3, `.sh` bash).
 - `<betik> liste [<urun>]` her satırda `ad|komut|regex` basar; üç alan da zorunludur. Kapı **yalnız** regex'le eşleşen çıktıyla
   kırmızıysa geçerlidir (başka nedenle kırmızı sayılmaz); `<betik> uygula <ad> <urun>` bozmayı üründe uygular, geri almayı
   çağıran yapar (git); geri alınınca kapı yeşile dönmelidir.
@@ -152,7 +153,7 @@ Kapı kırma protokolü (`betikler/kir/`):
 ```sh
 python3 betikler/gorev.py ortak-test   # node ve Python (unittest) ortak betik testleri
 python3 betikler/gorev.py kontrol      # ortak-test + betikler/kombinasyonlar/*.yml: üret, kontrol et, kapıları kır, copier update ve eski-cevap dene (--j 3 paralel; --kombinasyon <ad> tek kombinasyon)
-python3 betikler/gorev.py e2e          # vite-react urun ve astro-site urun: Playwright (axe, CSP; ağ kapalı / JS kapalı)
+python3 betikler/gorev.py e2e          # vite-react, astro-site ve hono-ssr urun: Playwright (axe, CSP; ağ kapalı / JS kapalı)
 python3 betikler/gorev.py kombinasyonlar   # kombinasyon adlarını yazdırır (--json: CI matrisi)
 python3 betikler/gorev.py uret vite-react urun /tmp/urunum
 # tek kombinasyon:
@@ -169,8 +170,8 @@ Hiçbir değer şablonda ya da üründe yazılı değildir; yalnız adlar. Gerç
 
 | Ad | Yığın | Nerede | Ne için |
 |---|---|---|---|
-| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | hono-workers, astro-site | GitHub Secret | `wrangler deploy` (deploy işi `CF_ENABLED=true` olana dek kapalı) |
-| `CF_ENABLED` | hono-workers, astro-site | GitHub Variable | `true` değilse deploy işi atlanır |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | hono-workers, astro-site, hono-ssr | GitHub Secret | `wrangler deploy` (deploy işi `CF_ENABLED=true` olana dek kapalı) |
+| `CF_ENABLED` | hono-workers, astro-site, hono-ssr | GitHub Variable | `true` değilse deploy işi atlanır |
 | `CONTACT_TO` | astro-site | Worker secret | İletişim formunun e-postasının gideceği Email Routing'de doğrulanmış adres |
 | `TURNSTILE_SECRET_KEY` | astro-site | Worker secret | Turnstile sunucu doğrulaması (site anahtarı `PUBLIC_TURNSTILE_SITEKEY` herkese açık derleme değişkenidir) |
 | `PUBLIC_CF_ANALYTICS_TOKEN` | astro-site | `.env.production` (sır değil) | İsteğe bağlı çerezsiz analitik; boşsa yüklenmez |
@@ -184,7 +185,8 @@ Hiçbir değer şablonda ya da üründe yazılı değildir; yalnız adlar. Gerç
 1. Yeni etiketi atmak: `git tag v0.4.0 && git push origin v0.4.0` (bu sürüm GitHub araştırmasından çıkan kapıları getirir; `CHANGELOG.md`). Etiket atılana kadar `v0.4.0`'a bağlı ürün CI'ı çözülemez: yeni ürünlerin CI'si `ci_surum` olan `@v0.4.0` iş akışını çekemez ve ürün CI'si kırmızı kalır (önceki sürümler aynı biçimde atılmıştı: `v0.1.0`, `v0.2.0`, `v0.3.0`). Sonraki sürümlerde `ci_surum` cevabı `copier update --data ci_surum=<etiket>` ile yükseltilir.
 2. Bu repo özelse: GitHub > Settings > Actions > General > Access bölümünde "Accessible from repositories owned by the user" seçilir; yoksa başka repoların bu iş akışlarını çağırması reddedilir.
 3. Yeni bir astro-site ürününde: Cloudflare'de alan adını ekle, Email Routing'de alıcı adresi doğrula ve `CONTACT_TO`, `TURNSTILE_SECRET_KEY` secret'larını `wrangler secret put` ile ver; Impressum/Datenschutz bilgilerini (`site.config.json`) doldur; `waitlist` seçildiyse göçü uygula (`wrangler d1 migrations apply <ad>-bekleme --remote`) ve gönderen alan adını Email Sending'de doğrula.
-4. `masaustu=evet` bir üründe: imza anahtarını üret, `TAURI_SIGNING_PRIVATE_KEY` ve `..._PASSWORD` secret'larını ve `TAURI_UPDATER_PUBKEY` değişkenini ver. **İmzasız sürüm uyarısı:** sürümler işletim sistemi kod imzası taşımaz (SmartScreen/Gatekeeper uyarır); bu, updater imzasından ayrıdır. Ayrıntı: ürünün README'si ve ADR 0010.
+4. Yeni bir hono-ssr ürününde: her ortam için `npx wrangler d1 create <ad>-db[-staging|-production] --jurisdiction eu`, kimlikleri `wrangler.jsonc` `database_id` alanlarına yaz, Rate Limiting `namespace_id` sayılarını hesapta benzersiz seç; ücretsiz planda giriş/kayıt CPU sınırını aşabilir (ürünün ADR 0003, `RISKS.md`).
+5. `masaustu=evet` bir üründe: imza anahtarını üret, `TAURI_SIGNING_PRIVATE_KEY` ve `..._PASSWORD` secret'larını ve `TAURI_UPDATER_PUBKEY` değişkenini ver. **İmzasız sürüm uyarısı:** sürümler işletim sistemi kod imzası taşımaz (SmartScreen/Gatekeeper uyarır); bu, updater imzasından ayrıdır. Ayrıntı: ürünün README'si ve ADR 0010.
 
 ## Lisans
 

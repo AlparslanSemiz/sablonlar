@@ -1,0 +1,16 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+coverage/
+reports/
+.stryker-tmp/
+dist/
+*.log
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.complexipy_cache/
+playwright-report/
+test-results/

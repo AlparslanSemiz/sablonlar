@@ -13,9 +13,10 @@ import { fileURLToPath } from "node:url";
 const KOK = fileURLToPath(new URL("../../", import.meta.url));
 // astro-site yığını yigin/ altına eklendiği anda yığın döngülerine girer; Stryker yalnız STRYKERLI'dedir.
 const ASTRO = existsSync(join(KOK, "yigin", "astro-site")) ? ["astro-site"] : [];
-const YIGINLAR = ["hono-workers", "python-cli", "vite-react", ...ASTRO];
-const TS_YIGINLARI = ["hono-workers", "vite-react", ...ASTRO];
-const STRYKERLI = ["hono-workers", "vite-react"];
+const SSR = existsSync(join(KOK, "yigin", "hono-ssr")) ? ["hono-ssr"] : [];
+const YIGINLAR = ["hono-workers", "python-cli", "vite-react", ...ASTRO, ...SSR];
+const TS_YIGINLARI = ["hono-workers", "vite-react", ...ASTRO, ...SSR];
+const STRYKERLI = ["hono-workers", "vite-react", ...SSR];
 const GECICI = [];
 after(() => {
   for (const d of GECICI) rmSync(d, { recursive: true, force: true });

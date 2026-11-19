@@ -1,0 +1,15 @@
+# Riskler ve bilinçli kestirmeler
+
+| Tarih      | Konu                      | Risk / kestirme                                                                                                                              | Gözden geçirme                                     |
+| ---------- | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 2026-11-19 | Parola özeti CPU          | PBKDF2 100000 tekrar ~16 ms CPU; ücretsiz planın 10 ms sınırını giriş/kayıtta aşabilir (ADR 0003). OWASP önerisinin (600000) altında.          | Ücretli plana geçince ya da ilk "exceeded CPU" logunda |
+| 2026-11-19 | Biber (pepper) yok        | Özet yalnız tuzlu; veritabanı sızarsa çevrimdışı deneme 100000 tekrarla sınırlı. `wrangler secret` ile HMAC biberi eklenebilir.              | Canlı öncesi (MIMARI Adım 5)                        |
+| 2026-11-19 | E-posta doğrulama yok     | Kayıt e-postayı doğrulamaz; parola sıfırlama yok (e-posta gönderimi şablonda yok).                                                           | İlk gerçek kullanıcıdan önce                        |
+| 2026-11-19 | Hız sınırı yaklaşık       | Workers Rate Limiting yerel/eventually-consistent; sayaç kesin değil, IP başınadır (NAT arkası kullanıcılar sayacı paylaşır).                 | Kesin sınır gerekirse Durable Object                |
+| 2026-11-19 | Oturum temizliği          | Süresi dolan oturum yalnız kullanıldığında silinir; hiç dönmeyen oturumlar tabloda kalır.                                                    | Tablo büyürse zamanlı temizlik (cron)               |
+| 2026-11-19 | D1 AB konumu              | Jurisdiction yalnız `d1 create` anında seçilir; yanlış açılırsa veritabanı yeniden kurulur.                                                  | Her ürünün ilk kurulumunda                          |
+| 2026-11-19 | Yerel PBKDF2 sınırı       | Yerel workerd 100000 tekrar sınırını uygulamaz; sınır `src/env.ts` şemasıyla (env.test.ts) korunur.                                          | Workers sınırı değişince                            |
+| 2026-11-19 | TypeScript 6              | dependency-cruiser TS 7.0 API'sini desteklemiyor; TS `^6` sabit (Dependabot major yok sayar).                                               | dependency-cruiser TS 7.1 desteğinde                |
+| 2026-11-19 | Nursery kuralı            | `nursery/noExcessiveNestedBlocks` nursery'dedir; Biome tam sürüme sabit (2.6.8).                                                             | Biome güncellemesinde                               |
+| 2026-11-19 | Deploy kapalı             | Deploy işi `vars.CF_ENABLED` ile kapalı başlar; ilk üründe uçtan uca doğrulanmadı.                                                          | Her üründe ilk deploy                               |
+| 2026-11-19 | Paket boyutu              | zod 4 Worker paketinin büyük kısmıdır (~157 kB gzip, bütçe `worker_kb`).                                                                    | Bütçeye yaklaşınca `zod/mini`                       |

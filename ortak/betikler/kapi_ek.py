@@ -7,7 +7,7 @@ sonu gelen 7 karakterlik kucuktur/buyuktur isaretleri ile *.rej ve *.orig dosyal
 URUN_DIZINLERI'dir (ad bazli dislama yok); Markdown setext alt cizgisi (farkli uzunluk), satir ici
 gecis ve jinja dosyalari temiz sayilir. Isaretler bu kaynakta satir basinda yazilmaz.
 Boyut butcesi (yalniz ek_denetle icinde): vite-react'ta .size-limit.json dist ve dist-tek'i kapsar,
-her limit paket_kb'yi asmaz, kontrol 'npm run boyut' cagirir; hono-workers'ta scripts.boyut
+her limit paket_kb'yi asmaz, kontrol 'npm run boyut' cagirir; hono-workers ve hono-ssr'da scripts.boyut
 worker-boyutu.mjs kullanir ve --sinir worker_kb'yi asmaz. Esik anahtari .kapi-esikler.toml'da yoksa
 (eski urun) ve boyut yapilandirmasi da yoksa atlanir; yapilandirma varken esik yoksa ihlaldir.
 Bu betik ortak/ altinda tek kaynaktir; urune copier ile gelir, elle duzenlenmez.
@@ -25,7 +25,7 @@ MESAJ = "CAKISMA KALINTISI"
 KALINTI_UZANTILARI = (".rej", ".orig")
 ISARET = re.compile(r"^(?:<{7}|>{7})(?=\s|$)")
 ORTA = re.compile(r"^={7}$")
-BOYUT_ESIGI = {"vite-react": "paket_kb", "hono-workers": "worker_kb"}
+BOYUT_ESIGI = {"vite-react": "paket_kb", "hono-workers": "worker_kb", "hono-ssr": "worker_kb"}
 BIRIM_BAYT = {"b": 1, "kb": 1000, "kib": 1024, "mb": 1_000_000, "mib": 1_048_576}
 LIMIT = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*(b|kb|kib|mb|mib)\s*$", re.IGNORECASE)
 SINIR = re.compile(r"--sinir[=\s]+(\d+(?:\.\d+)?)(?!\S)")
@@ -137,7 +137,7 @@ def boyut_betik_denetle(yigin: str, scripts: Json, kb: int) -> list[str]:
 
 
 def boyut_denetle(repo: Path, e: Esikler, yigin: str) -> list[str]:
-    """Paket boyutu butcesi (vite-react, hono-workers); diger yiginlarda ve eski urunde bos."""
+    """Paket boyutu butcesi (vite-react, hono-workers, hono-ssr); diger yiginlarda ve eski urunde bos."""
     anahtar = BOYUT_ESIGI.get(yigin)
     if anahtar is None:
         return []

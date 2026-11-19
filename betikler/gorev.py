@@ -5,7 +5,7 @@ Alt komutlar:
   kontrol [--j 3] [--kombinasyon AD]  ortak testler + her kombinasyonda üret ve dene (paralel)
   ortak-test                          ortak betik testleri (node, unittest, kalıntı kapısı)
   uret YIGIN SEVIYE HEDEF [--ad X]    yalnız üretim (adım uret)
-  e2e                                 vite-react ve astro-site urun kombinasyonlarında Playwright e2e
+  e2e                                 vite-react, astro-site ve hono-ssr urun kombinasyonlarında Playwright e2e
   kombinasyonlar [--json]             kombinasyon adlarını (ya da CI matrisini) yazdırır
   dene YIGIN SEVIYE [HEDEF] ...       tam akış (eski uret-ve-dene.sh): --adim uret,guncelle,kur,kontrol,e2e,kir,update,eski,onceki
 
@@ -28,11 +28,12 @@ from pathlib import Path
 from typing import Callable
 
 KOK = Path(__file__).resolve().parent.parent
-YIGINLAR = ("hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun", "ts-kutuphane")
+YIGINLAR = ("hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun", "ts-kutuphane", "hono-ssr")
 PY_YIGINLARI = ("python-cli", "godot-oyun")  # görev girişi uv run python -m scripts.gorev
 SEVIYELER = ("prototip", "urun")
 VARSAYILAN_ADIMLAR = "uret,kur,kontrol,kir,update,eski,onceki"
-E2E_KOMBINASYONLARI = ("vite-react-urun", "astro-site-urun")
+E2E_KOMBINASYONLARI = ("vite-react-urun", "astro-site-urun", "hono-ssr-urun")
+E2E_YIGINLARI = ("vite-react", "astro-site", "hono-ssr")
 YENI_ANAHTARLAR = ("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil", "godot_render", "itch_hedef")
 YENI_DOSYALAR = ("worker-configuration.d.ts", "docs/openapi.json", ".size-limit.json")
 GIT_AYAR = [
@@ -40,6 +41,14 @@ GIT_AYAR = [
     "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", "-c", "init.defaultBranch=main",
 ]  # fmt: skip
 ISARET_RE = re.compile(r"^(<<<<<<<|>>>>>>>)( |$)|^={7}$", re.M)
+
+
+KIR_UZANTILARI = (".sh", ".py")
+
+
+def kir_yorumlayici(betik: Path) -> list[str]:
+    """Kapı kırma betiğinin yorumlayıcısı: .py için python3, .sh için bash (eski eklentiler)."""
+    return [sys.executable] if betik.suffix == ".py" else ["bash"]
 
 
 class Hata(Exception):
@@ -243,8 +252,8 @@ class Deneme:
         self._kos_zorunlu(["npm", "ci", "--ignore-scripts", "--silent"], cwd=self.urun)
 
     def e2e(self) -> None:
-        if self.yigin not in ("vite-react", "astro-site"):
-            raise Hata("e2e adımı yalnız vite-react ve astro-site için")
+        if self.yigin not in E2E_YIGINLARI:
+            raise Hata(f"e2e adımı yalnız {', '.join(E2E_YIGINLARI)} için")
         self.adim_baslik("playwright e2e")
         self._kos_zorunlu(["npx", "playwright", "install", "chromium"], cwd=self.urun)
         self._kos_zorunlu(["npm", "run", "e2e"], cwd=self.urun)
@@ -302,7 +311,8 @@ class Deneme:
 
     def kir_betigi(self, betik: Path) -> None:
         ad_b = betik.name
-        liste = self.kos(["bash", str(betik), "liste", str(self.urun)], yakala=True)
+        yorumlayici = kir_yorumlayici(betik)
+        liste = self.kos([*yorumlayici, str(betik), "liste", str(self.urun)], yakala=True)
         if liste.returncode != 0:
             raise Hata(f"{ad_b} liste başarısız")
         for satir in (liste.stdout or "").splitlines():
@@ -313,7 +323,7 @@ class Deneme:
             if not (ad and komut and regex):
                 raise Hata(f"{ad_b}: satır ad|komut|regex değil (regex zorunlu): {satir}")
             self.adim_baslik(f"kapı kır: {ad} ({ad_b})")
-            self._kos_zorunlu(["bash", str(betik), "uygula", ad, str(self.urun)])
+            self._kos_zorunlu([*yorumlayici, str(betik), "uygula", ad, str(self.urun)])
             sonuc = self._bash_kos(komut)
             if sonuc.returncode == 0:
                 self.yaz(sonuc.stdout or "")
@@ -335,10 +345,12 @@ class Deneme:
 
     def kapi_kir(self) -> None:
         betikler: list[Path] = []
-        ana = self.kir_dizini / f"{self.yigin}.sh"
-        if ana.is_file():
-            betikler.append(ana)
-        betikler += sorted(self.kir_dizini.glob(f"{self.yigin}.*.sh")) + sorted(self.kir_dizini.glob("ortak.*.sh"))
+        for uzanti in KIR_UZANTILARI:
+            ana = self.kir_dizini / f"{self.yigin}{uzanti}"
+            if ana.is_file():
+                betikler.append(ana)
+        for desen in (f"{self.yigin}.*", "ortak.*"):
+            betikler += sorted(b for b in self.kir_dizini.glob(desen) if b.suffix in KIR_UZANTILARI and b not in betikler)
         if self.seviye != "urun" or not betikler:
             self.adim_baslik(f"kapı kırma atlandı (seviye={self.seviye}, betik sayısı: {len(betikler)})")
             return

@@ -21,11 +21,13 @@ const gecici = () => {
   return d;
 };
 const kos = (komut, args, secenek = {}) => spawnSync(komut, args, { encoding: "utf8", timeout: 120_000, ...secenek });
+// Kir betiği .sh (bash) ya da .py (python3; K36 sonrası yeni betikler) olabilir.
+const kirKos = (betik, args) => kos(betik.endsWith(".py") ? "python3" : "bash", [betik, ...args]);
 
 const COPIER = oku("copier.yml");
 const SEVIYELER = ["prototip", "urun"];
 // copier.yml'deki seçenekler (yığın adları) ve yığına göre profil/modül sözlüğü.
-const YIGINLAR = ["hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun", "ts-kutuphane"];
+const YIGINLAR = ["hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun", "ts-kutuphane", "hono-ssr"];
 const PROFILLER = { "hono-workers": ["zamanli", "llm"], "python-cli": ["llm", "belge"], "ts-kutuphane": ["mcp"] };
 const MODULLER = { "astro-site": ["blog", "waitlist", "alt-alan"] };
 const MIN_KOMBINASYON = 6;
@@ -150,7 +152,7 @@ export function kirSatirlariniDenetle(cikti, etiket) {
 
 function kirBetikleri() {
   const dizin = join(KOK, "betikler", "kir");
-  const hepsi = readdirSync(dizin).filter((a) => a.endsWith(".sh"));
+  const hepsi = readdirSync(dizin).filter((a) => a.endsWith(".sh") || a.endsWith(".py"));
   return {
     ana: hepsi.filter((a) => a.split(".").length === 2),
     // ortak.<ek>.sh: her yığına uygulanan eklenti (yığın adı yok).
@@ -169,7 +171,7 @@ function urunIskeleti(cevaplar) {
 export function eklentiDenetle(betik, yigin, ek) {
   const sorunlar = [];
   const calistir = (cevaplar, etiket) => {
-    const r = kos("bash", [betik, "liste", urunIskeleti(cevaplar)]);
+    const r = kirKos(betik, ["liste", urunIskeleti(cevaplar)]);
     if (r.status !== 0) return sorunlar.push(`${etiket}: liste çıkış ${r.status}: ${r.stderr}`), "";
     sorunlar.push(...kirSatirlariniDenetle(r.stdout, etiket));
     return r.stdout;
@@ -182,7 +184,7 @@ export function eklentiDenetle(betik, yigin, ek) {
   );
   const profilMi = (PROFILLER[yigin] ?? []).includes(ek) || (MODULLER[yigin] ?? []).includes(ek);
   if (profilMi && secili.trim() === "") sorunlar.push(`${yigin}.${ek}.sh: ${ek} seçiliyken liste boş`);
-  const bos = kos("bash", [betik, "liste", urunIskeleti(`${taban}profiller: []\nmoduller: []\nmasaustu: false\n`)]);
+  const bos = kirKos(betik, ["liste", urunIskeleti(`${taban}profiller: []\nmoduller: []\nmasaustu: false\n`)]);
   if (profilMi && bos.stdout.trim() !== "") sorunlar.push(`${yigin}.${ek}.sh: ${ek} seçili değilken liste boş olmalı`);
   return sorunlar;
 }
@@ -191,9 +193,9 @@ test("kir betikleri: her ana betik ad|komut|regex basar, regex zorunlu ve geçer
   const { ana } = kirBetikleri();
   assert.ok(ana.length >= 3, "ana kir betikleri bulunamadı");
   for (const dosya of ana) {
-    const yigin = dosya.replace(/\.sh$/, "");
+    const yigin = dosya.replace(/\.(sh|py)$/, "");
     assert.ok(YIGINLAR.includes(yigin), `${dosya}: yığın adı geçersiz`);
-    const r = kos("bash", [join(KOK, "betikler", "kir", dosya), "liste", urunIskeleti(`yigin: ${yigin}\nseviye: urun\n`)]);
+    const r = kirKos(join(KOK, "betikler", "kir", dosya), ["liste", urunIskeleti(`yigin: ${yigin}\nseviye: urun\n`)]);
     assert.equal(r.status, 0, r.stderr);
     assert.deepEqual(kirSatirlariniDenetle(r.stdout, dosya), []);
   }
@@ -215,7 +217,7 @@ test("kir ortak eklentileri: ortak.<ek>.sh her yığın için geçerli ad|komut|
   for (const dosya of ortak) {
     assert.match(dosya.split(".")[1], /^[a-z][a-z0-9-]*$/, `${dosya}: ek adı slug değil`);
     for (const yigin of YIGINLAR) {
-      const r = kos("bash", [join(KOK, "betikler", "kir", dosya), "liste", urunIskeleti(`yigin: ${yigin}\nseviye: urun\n`)]);
+      const r = kirKos(join(KOK, "betikler", "kir", dosya), ["liste", urunIskeleti(`yigin: ${yigin}\nseviye: urun\n`)]);
       assert.equal(r.status, 0, r.stderr);
       assert.notEqual(r.stdout.trim(), "", `${dosya}: ${yigin} için liste boş`);
       assert.deepEqual(kirSatirlariniDenetle(r.stdout, `${dosya} (${yigin})`), []);

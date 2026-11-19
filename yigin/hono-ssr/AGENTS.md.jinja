@@ -1,0 +1,26 @@
+# AGENTS.md
+
+{{ ad }}: Hono SSR + Cloudflare Workers + D1 tam yığın web uygulaması (seviye: {{ seviye }}). Yanıtlar ve belgeler Türkçe. `CLAUDE.md` bu dosyayı aynen alır.
+
+## Komutlar
+
+- `npm run kontrol`: kapı uyumu (`npm run kapi`, ilk adım), biome (karmaşıklık, parametre, fonksiyon/dosya uzunluğu, iç içe blok), `tsc --noEmit`, Worker tip kayması, dosya uzunluğu, kopya kod (jscpd), sınır (dependency-cruiser; 0 modül kırmızı){% if seviye == 'urun' %}, ölü kod (knip){% endif %}, vitest{% if seviye == 'urun' %} + kapsama{% endif %}, Worker paket boyutu. Commit/PR öncesi yeşil olmalı. CI aynısını çalıştırır.
+- `npm run e2e`: Playwright (JS açık ve kapalı, axe){% if seviye == 'urun' %}; CI'da koşar{% else %}; prototipte elle{% endif %}.
+- `npm run lint:duzelt`: biçim ve güvenli lint düzeltmeleri.
+- `npm run kapi`: `scripts/check_gates.py`; kapıyı gevşeten ya da bastırma tabanını (`.kapi-taban.json`) aşan değişiklik kırmızı olur. CI ayrıca `scripts/mimari_denetim.py` koşar. Kural gevşetilmez; kod düzeltilir.
+- `npm run db:yerel`: yerel D1'e göçleri uygular. `npm run dev`: yerel sunucu.
+- `npm run mutasyon`: StrykerJS (`features/*/core.ts`){% if seviye == 'urun' %}; haftalık CI, puan < %{{ esik_mutasyon }} ise kırılır{% endif %}.
+
+Bu dosyadaki kurallar ve eşikler şablondaki `ortak/` kaynağından gelir; elle düzenlenmez, `copier update` ile güncellenir.
+
+{% include 'ortak/kurallar.md.jinja' %}
+## Bu yığına özgü
+
+- Çekirdek (`core.ts`, `use-cases.ts`) hono, D1, WebCrypto ve platform import etmez; portlar (`HesapDeposu`, `Kripto`, `NotDeposu`) core'da, adaptörler `d1-depo.ts` ve `kripto-webcrypto.ts`'de.
+- Bağlama tek yerde: `src/index.tsx`. Form girdisi `routes.tsx`'te zod ile ayrıştırılır; çekirdek `Result` döner.
+- Görünümler `sayfalar.tsx`: saf JSX, düz veri alır. Satır içi betik ve stil yok (CSP); stil `public/stil.css`.
+- Formlar JS'siz çalışır: başarıda 303 yönlendirme (PRG), hatada 422 ile form yeniden çizilir. Yeni form e2e'de `chromium-jssiz` projesiyle de sınanır.
+- Oturum bilgisi özelliklere `c.var.oturum` ile gelir; özellikler birbirini import etmez. Yetki yalnız `authorize()` ile (varsayılan red).
+- Parola ve oturum kuralları `docs/adr/0003-kimlik-ve-oturum.md`'dedir; `PAROLA_TEKRAR` 100000'i aşamaz (Workers sınırı).
+- Loglar istek kimlikli JSON; kişisel veri (e-posta, IP, gövde) loglanmaz. Sır repoya girmez.
+- Yeni terim `GLOSSARY.md`'ye; bilinçli kestirme `RISKS.md`'ye tarihli yazılır.

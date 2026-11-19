@@ -1,0 +1,56 @@
+# {{ ad }}
+
+Hono SSR + Cloudflare Workers + D1 tam yığın web uygulaması: giriş (e-posta + parola), oturum, JavaScript'siz
+çalışan formlar. Seviye: **{{ seviye }}** (`docs/adr/0001-seviye-ve-kapilar.md`). Bu repo `sablonlar` şablonunun
+`hono-ssr` yığınından üretildi; şablon düzeltmelerini `uvx copier update` alır (cevaplar `.copier-answers.yml`).
+
+## İlk kurulum
+
+1. `cp .dev.vars.example .dev.vars`; `npm ci --ignore-scripts`; `npm run kontrol` yeşil olmalı.
+2. Her ortam için ayrı veritabanı aç (AB konumuyla; konum sonradan değişmez) ve kimlikleri `wrangler.jsonc`
+   içindeki üç `database_id` alanına yaz: `npx wrangler d1 create {{ ad }}-db --jurisdiction eu`,
+   `... {{ ad }}-db-staging ...`, `... {{ ad }}-db-production ...`.
+3. Rate Limiting `namespace_id` sayılarını hesabında benzersiz seç (`RATE_LIMITER`, `GIRIS_SINIRI`).
+4. `npm run db:yerel && npm run dev`, tarayıcıda `http://localhost:8787`.
+5. `docs/MIMARI.md` Adım 0'ı doldur; sapma varsa `docs/adr/`'ye ADR ekle.
+6. Örnek özellik `src/features/notlar/` yeni özelliğin kalıbıdır; gerekmiyorsa sil (migrations/0003 ve
+   `src/index.tsx` bağlamasıyla).{% if ozellik != 'notlar' %} İlk özelliğin adı olarak `{{ ozellik }}` seçildi; `notlar` kalıbını bu ada çevirerek başla.{% endif %}
+
+## Komutlar
+
+| Komut                 | Ne yapar                                                                                                                                         |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `npm run kontrol`     | kapı uyumu, biome, tsc, Worker tip kayması, dosya uzunluğu, jscpd, dependency-cruiser{% if seviye == 'urun' %}, knip, vitest + kapsama{% else %}, vitest{% endif %}, Worker paket boyutu ({{ esik_worker_kb }} kB) |
+| `npm run e2e`         | Playwright: kayıt → not → çıkış → giriş akışı JS açık ve kapalı; axe (WCAG 2.1 AA). Önce `npx playwright install chromium` |
+| `npm run tipler`      | `worker-configuration.d.ts` yeniden üretilir; `wrangler.jsonc` değişince çalıştır ve commit et                                                   |
+| `npm run db:yerel`    | yerel D1'e göçleri uygular                                                                                                                       |
+| `npm run mutasyon`    | StrykerJS, `features/*/core.ts`{% if seviye == 'urun' %} (puan < %{{ esik_mutasyon }} ise kırmızı; haftalık CI){% endif %}                       |
+
+## Kimlik, oturum ve güvenlik
+
+Ayrıntı: `docs/adr/0003-kimlik-ve-oturum.md`.
+
+- Parola PBKDF2-SHA256 (WebCrypto), `PAROLA_TEKRAR` öntanımı ve üst sınırı 100000 (Workers sınırı). Bu işlem
+  yaklaşık 16 ms CPU'dur; ücretsiz planda istek başına sınır 10 ms'dir. Giriş/kayıt ara sıra sınırı aşabilir;
+  yoğun kullanımda ücretli plan (`RISKS.md`).
+- Oturum belirteci yalnız çerezde (`HttpOnly`, `SameSite=Lax`; https'te `__Host-oturum` + `Secure`); D1'de
+  SHA-256 özeti. Kayan süre `OTURUM_GUN` (30).
+- CSRF: aynı köken `Origin` denetimi (`hono/csrf`) + SameSite. CSP `default-src 'none'`, betik yok.
+- Hız sınırı: her istekte `RATE_LIMITER`, giriş/kayıt gönderiminde `GIRIS_SINIRI` (IP başına dakikada 10).
+  Canlıda bağlama yoksa 503 (kapalı-başarısız).
+- E-posta doğrulama ve parola sıfırlama yoktur (e-posta gönderimi gerekir).
+
+## Secret ve değişkenler
+
+Hiçbir değer repoda yazılı değildir. `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` (GitHub Secret) ve
+`CF_ENABLED` (GitHub Variable, `true` olunca deploy işi çalışır). `PAROLA_TEKRAR` ve `OTURUM_GUN` sır değildir
+(`wrangler.jsonc` `vars`).
+
+## Deploy
+
+{% if deploy and seviye == 'urun' -%}
+`main`'e push'ta, `vars.CF_ENABLED == 'true'` ise önce staging sonra production: göçler
+(`wrangler d1 migrations apply DB --remote --env <ortam>`) ve `wrangler deploy --env <ortam>`.
+{%- else -%}
+Bu üründe deploy işi yok (seviye `{{ seviye }}`, deploy `{{ deploy }}`); elle: `npx wrangler deploy --env production`.
+{%- endif %}
