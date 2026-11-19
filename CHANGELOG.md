@@ -3,7 +3,19 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
-## Yayınlanmamış
+## v0.6.0 (etiket bekliyor)
+
+Shell sıfır (K36) ve iz ürünlere bağlı (K37). Aşağıdaki maddeler ve altındaki daha önce yayınlanmamış yığınlar (godot-oyun, ts-kutuphane, hono-ssr, veritabani) bu sürümle çıkar.
+
+- **Kırıcı:** depoda ve üretilen ürünlerde `.sh`, `.sh.jinja` ve `Makefile` yok; `betikler/test_gorev.py` istisna listesi **boş** ve bunu ayrıca sınar, iş akışlarında çok satırlı `run: |` bloğu da kırmızıdır.
+- **Kırıcı:** `scripts/arac.sh` yerine `scripts/arac.py` (stdlib Python, `ortak/betikler/arac.py`'den include; godot-oyun dahil her yığın): aynı sürüm ve sha256 tablosu (actionlint 1.7.12, zizmor 1.32.0, oasdiff 1.39.0) + gitleaks 8.30.1, aynı önbellek, sha256 uyuşmazlığı/bilinmeyen araç çıkış 1, aracın çıkış kodu aynen; zizmor yalnız `--offline`. Testleri `ortak/betikler/test_arac.py`. `copier update` `arac.sh`'yi siler.
+- **Kırıcı:** `ci_surum` öntanımı `v0.6.0`: `node-kontrol` / `python-kontrol` üründe `scripts/arac.py` ve yeni `scripts/ci_adim.py` (`kapi`: PR'da taban `.kapi-taban.json` ile check_gates + mimari_denetim; `oasdiff`: taban daldaki OpenAPI ile breaking) ister. `sir.yml` gitleaks'i `arac.py gitleaks` ile indirir (girdi `arac`, öntanım `scripts/arac.py`; kök `ortak/betikler/arac.py` verir). `denetim.yml`, `mutasyon.yml` `if:` koşullu tek satırlık adımlar; `duman.yml` matrisi `gorev.py kombinasyonlar --json`; `site-denetim.yml`, python `surum.yml`, vite-react `masaustu-surum.yml` tek satır.
+- Kapı kırma senaryoları (`betikler/kir/`) hepsi Python (`<yigin>[.<ek>].py`, `ortak.<ek>.py`); `gorev.py` yalnız `.py` kabul eder. Taşıma eski betiklerle 20 kombinasyonda senaryo başına dosya ağacı, git durumu ve çıkış kodu karşılaştırılarak doğrulandı (rastgele içerikli `worker-kb-asimi` dışında birebir); senaryo listesi `betikler/kir_liste_altin.json` altın dosyasıyla testte korunur.
+- `tipler:kontrol` (hono-workers, astro-site, hono-ssr) satır içi shell yerine `scripts/tipler-kontrol.ts` (aynı mesaj, kırmızıda eski dosya geri konur).
+- **iz bağlama (K37):** her ürün `iz/` taşır (ortak/iz'den include; Python yığınları `iz/*.py`, TS yığınları `iz/*.ts`, Node 24 tip ayıklamayla derlemesiz). TS `npm run kontrol` = `node scripts/kontrol.ts <kapılar>`; python-cli ve godot-oyun `scripts/gorev.py kontrol` `iz.kapilari_kos` ile. Her kapı `.iz/kosular/<koşu>.jsonl` adımıdır (kırmızı kapı `sonuc: hata`), sonda `iz kontrol --gerekli <kapılar>`: kayıtsız adım kırmızı. Yeni `iz` kapısı karar defterinin hash zincirini doğrular. `.iz/` ve `iz/*.kilit` gitignore'da.
+- Karar defteri `iz/defter.jsonl` ürünlerde boş başlar; `copier.yml` `_skip_if_exists` ile güncellemede ezilmez.
+- `ortak/iz`: defter yazımı kilitli (panel bulgusu: eşzamanlı yazma zinciri bozuyordu): Python `fcntl.flock`, TS `O_EXCL` kilit dosyası (bayat kilit 30 sn); iki dilde 8 süreçli eşzamanlı yazma testi. TS `.ts` uzantılı import'larla doğrudan `node` ile koşar; yeni TS `cli.ts` (`kontrol`, `defter-dogrula`), `kontrol.ts` (`eksikAdimlar`), `kapi.ts` (`kapilariKos`); Python `iz.kapilari_kos`, tam tip notasyonu (pyright strict). Testler kök `gorev.py ortak-test` ve kök CI'da koşar.
+- `check_gates`: kök `iz/` dışlaması (şablon kopyası) kaynak dışlamak sayılmaz; `kapi_ek` boyut kapısını iki kontrol biçiminde de (`node scripts/kontrol.ts ... boyut` ya da `npm run boyut`) tanır.
 
 - Yeni yığın `godot-oyun` (küçük kişisel masaüstü oyunları): Godot 4.7, statik tipli GDScript (`untyped_declaration` ve `unsafe_*` hata),
   GUT 9.7.1 başsız (`--headless --audio-driver Dummy`, önce `--import`), gdformat/gdlint (gdtoolkit 4.5.0), `scripts/gd_olcum.py`
