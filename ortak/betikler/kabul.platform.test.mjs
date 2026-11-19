@@ -15,7 +15,7 @@ const TAURI_DIZINI = "{% if masaustu %}src-tauri{% endif %}";
 const TAURI_ADAPTORU = "{% if masaustu %}tauri{% endif %}";
 const DOGRULA_YOLU = join(V, "scripts", "{% if masaustu %}tauri-dogrula.mjs{% endif %}");
 const AKIS_YOLU = join(V, ".github", "workflows", "{% if masaustu %}masaustu-surum.yml{% endif %}.jinja");
-const KIR = join(KOK, "betikler", "kir", "vite-react.platform.sh");
+const KIR = join(KOK, "betikler", "kir", "vite-react.platform.py");
 const GECICI = [];
 after(() => {
   for (const d of GECICI) rmSync(d, { recursive: true, force: true });
@@ -112,7 +112,7 @@ test("tauri: dosyalar yalnız masaustu=true üretiminde (ad koşullu), web üret
   assert.ok(existsSync(AKIS_YOLU), "masaustu-surum.yml şablonu yok");
   const pj = oku("package.json.jinja");
   assert.match(pj, /\{%-? if masaustu %\}\s*"@tauri-apps\/api"/);
-  assert.match(pj, /npm run tauri-test && npm run tauri-dogrula/, "tauri-dogrula npm run kontrol içinde");
+  assert.match(pj, / tauri-test tauri-dogrula/, "tauri-dogrula npm run kontrol içinde");
   const kilit = oku("package-lock.json.jinja");
   assert.match(kilit, /\{%-? if masaustu %\}[^]*node_modules\/@tauri-apps\/plugin-updater/);
   assert.equal(kilit.match(/node_modules\/@tauri-apps\/plugin-updater"/g)?.length, 1);
@@ -199,7 +199,7 @@ test("platform dosyalarında sır ya da gerçek kişisel bilgi yok (anahtar göv
 function kirListesi(masaustu) {
   const d = gecici();
   writeFileSync(join(d, ".copier-answers.yml"), `_commit: v0.0.1\nyigin: vite-react\nseviye: urun\nmasaustu: ${masaustu}\n`);
-  const r = spawnSync("bash", [KIR, "liste", d], { encoding: "utf8", timeout: 60_000 });
+  const r = spawnSync("python3", [KIR, "liste", d], { encoding: "utf8", timeout: 60_000 });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.split("\n").filter(Boolean).map((s) => s.split("|"));
 }

@@ -19,7 +19,7 @@ Temiz mimari kurallarından ikisi yalnız yazılıydı: kural 8 (bağımlılıkl
 - **`dongu-yok-klasor`:** `circular` kuralı `scope: "folder"` ile ikinci kez; modül döngüsü olmadan klasörler arası yön ihlali (örn. `shared` <-> `platform`) yakalanır.
 - **`comment`:** her kuralda (forbidden ve required) düzeltme yönü yazılıdır; `scripts/sinir.mjs` ihlalle birlikte basar, ajan neyi nereye taşıyacağını okur. `warn` düzeyindeki ihlaller listelenir ama kapıyı kırmaz.
 
-Her kural kir/ senaryosuyla bilerek kırılıp kırmızı görülür (`betikler/kir/hono-workers.mimari.sh`).
+Her kural kir/ senaryosuyla bilerek kırılıp kırmızı görülür (`betikler/kir/hono-workers.mimari.py`).
 
 ## Değerlendirilen seçenekler
 

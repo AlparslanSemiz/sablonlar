@@ -31,7 +31,7 @@ function gecici() {
 function kirListesi(betik, cevaplar) {
   const d = gecici();
   writeFileSync(join(d, ".copier-answers.yml"), cevaplar);
-  const r = spawnSync("bash", [join(KOK, "betikler", "kir", betik), "liste", d], { encoding: "utf8", timeout: 30_000 });
+  const r = spawnSync("python3", [join(KOK, "betikler", "kir", betik), "liste", d], { encoding: "utf8", timeout: 30_000 });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.split("\n").filter(Boolean);
 }
@@ -77,7 +77,7 @@ test("yeni npm bağımlılığı yok: package.json.jinja bağımlılıkları kil
 
 test("npm betikleri: llm profilinde eval kontrol içinde ve ayrı proje; test eval'i iki kez koşmaz", () => {
   const p = honoOku("package.json.jinja");
-  assert.match(p, /\{% if 'llm' in profiller %\} && npm run eval\{% endif %\}/);
+  assert.match(p, /\{% if 'llm' in profiller %\} eval\{% endif %\} test boyut/);
   assert.match(p, /"eval": "vitest run --project eval"/);
   assert.match(p, /vitest run\{% if 'llm' in profiller %\} --project birim --project kenar/);
   const v = honoOku("vitest.config.ts.jinja");
@@ -178,8 +178,8 @@ test("belgeler: CPU sınırı ve hesap başına 5 cron notu README ve ADR'de; MI
 
 test("kir eklentileri: profil seçili değilse liste boş; seçiliyse beklenen senaryolar (regex'li)", () => {
   for (const [betik, profil, beklenen] of [
-    ["hono-workers.zamanli.sh", "zamanli", ["zamanli-idempotency", "zamanli-core-platform"]],
-    ["hono-workers.llm.sh", "llm", ["llm-butce-kesici", "llm-eval-esigi", "llm-sema"]],
+    ["hono-workers.zamanli.py", "zamanli", ["zamanli-idempotency", "zamanli-core-platform"]],
+    ["hono-workers.llm.py", "llm", ["llm-butce-kesici", "llm-eval-esigi", "llm-sema"]],
   ]) {
     assert.deepEqual(kirListesi(betik, `${taban}profiller: []\n`), [], `${betik}: profil yokken boş olmalı`);
     assert.deepEqual(kirListesi(betik, `${taban}moduller:\n- ${profil}\n`), [], `${betik}: yalnız profiller anahtarına bakmalı`);

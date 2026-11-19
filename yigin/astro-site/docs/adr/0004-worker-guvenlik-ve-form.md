@@ -48,7 +48,7 @@ sayaç gerekirse Durable Object ya da D1 tabanlı sayaç ayrı bir ADR ile eklen
 
 ## Sonuçlar
 
-- \+ Güvenlik başlıkları ve form kuralları ağsız testle kapıdadır; kırma senaryoları `kir/astro-site.worker.sh`.
+- \+ Güvenlik başlıkları ve form kuralları ağsız testle kapıdadır; kırma senaryoları `kir/astro-site.worker.py`.
 - \+ Depoda adres ve anahtar yoktur; secret adları README ve `.dev.vars.example`'dadır.
 - − Hız sınırı kesin değil; JS'siz gönderim Turnstile nedeniyle başarısız olur.
 - − Email Routing'de alan adı ve alıcı adresi elle doğrulanmalıdır (README).

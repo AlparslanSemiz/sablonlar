@@ -37,7 +37,7 @@ taşıyan paylaşımlı dosyalar (`wrangler.jsonc`, `worker/index.ts`, `content.
 ## Testler ve kapılar
 
 Her modülün testi kendi dizinindedir (RSS, bekleme çekirdeği, D1 ile uç testi, temizlik). Modülsüz üründe bu testler
-ve kodlar yoktur; yeşil kalan temel testler aynıdır. `betikler/kir/astro-site.moduller.sh` modül kapılarını bilerek
+ve kodlar yoktur; yeşil kalan temel testler aynıdır. `betikler/kir/astro-site.moduller.py` modül kapılarını bilerek
 kırar (RSS sırası, içerik şeması, Turnstile, çift onay, silme, temizlik süresi, D1 jurisdiction).
 
 ## Değerlendirilen seçenekler

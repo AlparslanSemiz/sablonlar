@@ -18,7 +18,7 @@ Kural 8 (bağımlılıklar tek bağlama noktasında birleşir) yazılıydı ama 
 - **`no-circular-folders`:** `circular` kuralı `scope: "folder"` ile ikinci kez; modül döngüsü olmadan klasörler arası yön ihlali yakalanır (örn. `shared` <-> `platform`).
 - **`comment`:** her kuralda düzeltme yönü yazılıdır; `scripts/sinir.mjs` ihlalle birlikte basar. `warn` düzeyindeki ihlaller listelenir ama kapıyı kırmaz.
 
-Her kural kir/ senaryosuyla bilerek kırılıp kırmızı görülür (`betikler/kir/vite-react.mimari.sh`).
+Her kural kir/ senaryosuyla bilerek kırılıp kırmızı görülür (`betikler/kir/vite-react.mimari.py`).
 
 ## Değerlendirilen seçenekler
 

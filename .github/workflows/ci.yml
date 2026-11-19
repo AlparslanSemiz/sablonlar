@@ -37,15 +37,23 @@ jobs:
         run: python3 -m unittest discover -s ortak/betikler -p 'test_*.py'
       - name: Kök görev testleri (betikler/gorev.py, stdlib unittest)
         run: python3 -m unittest discover -s betikler -p 'test_*.py'
-      # arac.sh: sabit sürüm ve sha256 doğrulamalı indirme (önbellek ~/.cache/sablonlar-araclar).
+      - name: iz Python testleri (ortak/iz/python; eşzamanlı defter yazımı dahil)
+        run: uvx --from pytest==9.1.1 pytest -q ortak/iz/python
+      - name: iz TS kurulumu (yaşam döngüsü betiği yok)
+        run: npm ci --prefix ortak/iz/ts --ignore-scripts
+      - name: iz TS testleri ve tip denetimi
+        run: npm --prefix ortak/iz/ts test && npm --prefix ortak/iz/ts run tip
+      # arac.py: sabit sürüm ve sha256 doğrulamalı indirme (önbellek ~/.cache/sablonlar-araclar).
       - name: actionlint
-        run: bash ortak/betikler/arac.sh actionlint -color
+        run: python3 ortak/betikler/arac.py actionlint -color
       - name: zizmor (yalnız --offline; token gerekmez)
-        run: bash ortak/betikler/arac.sh zizmor --offline --no-progress .github/workflows
+        run: python3 ortak/betikler/arac.py zizmor --offline --no-progress .github/workflows
 
   sir:
     # zizmor self-repository önerisi ("$/...") actionlint 1.7.12 tarafından reddedilir; "./" kalır.
     uses: ./.github/workflows/sir.yml # zizmor: ignore[self-repository]
+    with:
+      arac: ortak/betikler/arac.py
 
   # Kombinasyon listesi betikler/kombinasyonlar/*.yml dizininden okunur (elle liste yok): yeni kombinasyon
   # dosyası eklemek matrise de girer. Her satır yigin ve seviye taşır (copier cevaplarının ilk iki alanı).

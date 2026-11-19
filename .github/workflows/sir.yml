@@ -1,16 +1,17 @@
 # Yeniden kullanılır: gitleaks ile tüm geçmişte sır taraması (CLI + sha256, eylem yok).
-# Sürüm ve sha256 ortak/gitleaks.env ile aynı kalır (ortak/betikler/tutarlilik.test.mjs denetler).
+# Sürüm ve sha256 arac.py tablosundadır; ortak/gitleaks.env ile aynı kalır (tutarlilik.test.mjs ve test_arac.py denetler).
 name: sir
 
 on:
   workflow_call:
+    inputs:
+      arac:
+        description: Araç indiricinin yolu (ürünlerde scripts/arac.py; şablon kökünde ortak/betikler/arac.py)
+        type: string
+        default: scripts/arac.py
 
 permissions:
   contents: read
-
-env:
-  GITLEAKS_SURUM: "8.30.1"
-  GITLEAKS_SHA256: "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb"
 
 jobs:
   sir:
@@ -21,11 +22,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: gitleaks
-        run: |
-          set -euo pipefail
-          arsiv="$RUNNER_TEMP/gitleaks.tgz"
-          curl -sSfL -o "$arsiv" "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_SURUM}/gitleaks_${GITLEAKS_SURUM}_linux_x64.tar.gz"
-          echo "${GITLEAKS_SHA256}  ${arsiv}" | sha256sum -c -
-          tar -xzf "$arsiv" -C "$RUNNER_TEMP" gitleaks
-          "$RUNNER_TEMP/gitleaks" git --redact --no-banner
+      - name: gitleaks (sabit sürüm, sha256 doğrulamalı; arac.py)
+        env:
+          ARAC: ${{ inputs.arac }}
+        run: python3 "$ARAC" gitleaks git --redact --no-banner

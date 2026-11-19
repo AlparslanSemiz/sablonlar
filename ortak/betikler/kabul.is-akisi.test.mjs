@@ -1,9 +1,10 @@
-// Kabul testleri: iş akışı kapıları (actionlint, zizmor, oasdiff) ve araç betiği ortak/betikler/arac.sh.
+// Kabul testleri: iş akışı kapıları (actionlint, zizmor, oasdiff) ve araç betiği ortak/betikler/arac.py.
 // Yalnız kabul ölçütlerinden ve dışarıdan görünen davranıştan türetilir. Makine durumuna bağlı değildir:
 // repo yolu testin konumundan bulunur, yazılan her şey mkdtemp altındadır, ağ kullanılmaz (indirme
 // sahte curl ile taklit edilir, hemen döner), alt süreçlere zaman aşımı verilir.
-// Arayüz sözleşmesi: `bash arac.sh <actionlint|zizmor|oasdiff> [argümanlar...]` aracı (sabit sürüm,
+// Arayüz sözleşmesi: `python3 arac.py <actionlint|zizmor|oasdiff|gitleaks> [argümanlar...]` aracı (sabit sürüm,
 // sha256 doğrulamalı) önbelleğe indirip argümanlarla çalıştırır; sha256 uyuşmazsa çıkış 1.
+// Davranış testleri (sha uyuşmazlığı, önbellek) ortak/betikler/test_arac.py'dedir; burada statik denetim.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -14,6 +15,7 @@ import { fileURLToPath } from "node:url";
 
 const KOK = fileURLToPath(new URL("../../", import.meta.url));
 const YIGINLAR = ["hono-workers", "vite-react", "astro-site", "python-cli", "hono-ssr"];
+const ARAC_YIGINLARI = [...YIGINLAR, "godot-oyun"];
 const GECICI = [];
 after(() => {
   for (const d of GECICI) rmSync(d, { recursive: true, force: true });
@@ -24,7 +26,7 @@ const gecici = () => {
   GECICI.push(d);
   return d;
 };
-const ARAC = join(KOK, "ortak", "betikler", "arac.sh");
+const ARAC = join(KOK, "ortak", "betikler", "arac.py");
 const KIR_DIZINI = join(KOK, "betikler", "kir");
 
 /** "  anahtar:" ile başlayan bloğu (girinti daha derin ya da boş satır olduğu sürece) döndürür. */
@@ -59,10 +61,10 @@ function runGovdeleri(metin) {
   return sonuc;
 }
 
-// --- Ölçüt 11: arac.sh ------------------------------------------------------------------------
-test("11: arac.sh var, bash sözdizimi geçerli, üç araç linux-x64 için sürüm ve sha256 ile sabit", () => {
-  assert.ok(existsSync(ARAC), "ortak/betikler/arac.sh yok");
-  const sozdizimi = spawnSync("bash", ["-n", ARAC], { encoding: "utf8", timeout: 30_000 });
+// --- Ölçüt 11: arac.py ------------------------------------------------------------------------
+test("11: arac.py var, Python sözdizimi geçerli, araçlar linux-x64 için sürüm ve sha256 ile sabit", () => {
+  assert.ok(existsSync(ARAC), "ortak/betikler/arac.py yok");
+  const sozdizimi = spawnSync("python3", ["-c", "import ast,sys;ast.parse(open(sys.argv[1]).read())", ARAC], { encoding: "utf8", timeout: 30_000 });
   assert.equal(sozdizimi.status, 0, sozdizimi.stderr);
   const metin = readFileSync(ARAC, "utf8");
   assert.match(metin, /actionlint/);
@@ -72,7 +74,7 @@ test("11: arac.sh var, bash sözdizimi geçerli, üç araç linux-x64 için sür
   assert.match(metin, /sablonlar-araclar/, "önbellek dizini adı");
   assert.match(metin, /XDG_CACHE_HOME/, "önbellek XDG_CACHE_HOME'a saygı gösterir");
   assert.match(metin, /\.cache/, "XDG_CACHE_HOME yoksa ~/.cache");
-  assert.match(metin, /sha256sum/);
+  assert.match(metin, /sha256/);
   assert.match(metin, /linux.{0,4}(x64|x86_64|amd64)/i);
   const shalar = metin.match(/\b[0-9a-f]{64}\b/g) ?? [];
   assert.ok(new Set(shalar).size >= 3, `üç aracın sha256'sı sabit olmalı (bulunan farklı sha256: ${new Set(shalar).size})`);
@@ -80,58 +82,38 @@ test("11: arac.sh var, bash sözdizimi geçerli, üç araç linux-x64 için sür
   assert.doesNotMatch(metin, /\blatest\b/i, "sürüm 'latest' ile değil sabit verilir");
 });
 
-function sahteCurlOrtami(icerik) {
-  const dizin = gecici();
-  const bin = join(dizin, "bin");
-  mkdirSync(bin);
-  // Sahte curl: -o/--output dosyasına bozuk içerik yazar, ağ yok, hemen döner.
-  writeFileSync(
-    join(bin, "curl"),
-    `#!/usr/bin/env bash\nout=""\nwhile [ $# -gt 0 ]; do case "$1" in -o|--output) out="$2"; shift ;; esac; shift; done\n[ -n "$out" ] && printf '%s' '${icerik}' > "$out"\nexit 0\n`,
-  );
-  chmodSync(join(bin, "curl"), 0o755);
-  const cache = join(dizin, "cache");
-  mkdirSync(cache);
-  const env = { PATH: `${bin}${delimiter}${process.env.PATH}`, HOME: join(dizin, "ev"), XDG_CACHE_HOME: cache, LC_ALL: "C" };
-  return { env, cache, dizin };
-}
-
-test("11: indirilen arşivin sha256'sı uyuşmazsa her araç için çıkış 1 (bozuk arşiv kullanılmaz, yeniden denemede de kırmızı)", () => {
-  for (const arac of ["actionlint", "zizmor", "oasdiff"]) {
-    const { env } = sahteCurlOrtami("bozuk arsiv icerigi");
-    for (let deneme = 0; deneme < 2; deneme++) {
-      const r = spawnSync("bash", [ARAC, arac, "--version"], { encoding: "utf8", timeout: 60_000, env });
-      assert.equal(r.status, 1, `${arac} (deneme ${deneme + 1}): çıkış ${r.status}\n${r.stdout}${r.stderr}`);
-      assert.match(`${r.stdout}${r.stderr}`, /sha256/i, `${arac}: mesaj sha256 uyuşmazlığını söylemeli`);
-    }
-  }
+// sha256 uyuşmazlığı ve önbellek davranışı: ortak/betikler/test_arac.py (Python unittest).
+test("11: test_arac.py sha256 uyuşmazlığını ve önbelleği sınar", () => {
+  const metin = oku("ortak", "betikler", "test_arac.py");
+  assert.match(metin, /sha256/i);
+  assert.match(metin, /XDG_CACHE_HOME/);
 });
 
 test("11: bilinmeyen araç ve argümansız çağrı sıfırdan farklı çıkışla kırılır", () => {
-  const { env } = sahteCurlOrtami("x");
+  const env = { PATH: process.env.PATH, HOME: gecici(), XDG_CACHE_HOME: gecici(), LC_ALL: "C" };
   for (const args of [["bilinmeyen-arac"], []]) {
-    const r = spawnSync("bash", [ARAC, ...args], { encoding: "utf8", timeout: 30_000, env });
+    const r = spawnSync("python3", [ARAC, ...args], { encoding: "utf8", timeout: 30_000, env });
     assert.notEqual(r.status, 0, `args=${args}`);
   }
 });
 
-test("11: her yığının scripts/arac.sh.jinja'sı ortak betiği include eder (kopya elle tutulmaz)", () => {
-  for (const y of YIGINLAR) {
-    const yol = join("yigin", y, "scripts", "arac.sh.jinja");
+test("11: her yığının scripts/arac.py.jinja'sı ortak betiği include eder (kopya elle tutulmaz)", () => {
+  for (const y of ARAC_YIGINLARI) {
+    const yol = join("yigin", y, "scripts", "arac.py.jinja");
     assert.ok(existsSync(join(KOK, yol)), `${yol} yok`);
-    assert.match(oku(yol), /\{%-?\s*include\s+'ortak\/betikler\/arac\.sh'/, `${yol}: ortak betiği include etmiyor`);
+    assert.match(oku(yol), /\{%-?\s*include\s+'ortak\/betikler\/arac\.py'/, `${yol}: ortak betiği include etmiyor`);
   }
-  const ortak = oku("ortak", "betikler", "arac.sh");
+  const ortak = oku("ortak", "betikler", "arac.py");
   assert.doesNotMatch(ortak, /\{\{|\{%/, "jinja include güvenli: ortak betikte jinja sözdizimi yok");
 });
 
 // --- Ölçüt 10: kök ve çağrılan iş akışlarında actionlint + zizmor -------------------------------
-test("10: kök ci.yml actionlint'i arac.sh ile, yanında zizmor'u --offline koşar; satır içi sha256 kalmaz", () => {
+test("10: kök ci.yml actionlint'i arac.py ile, yanında zizmor'u --offline koşar; satır içi sha256 kalmaz", () => {
   const ci = oku(".github", "workflows", "ci.yml");
   const runlar = runGovdeleri(ci).join("\n");
-  assert.match(runlar, /arac\.sh actionlint/);
-  assert.match(runlar, /arac\.sh zizmor[^\n]*--offline/);
-  assert.doesNotMatch(ci, /ACTIONLINT_SHA256/, "actionlint indirmesi arac.sh'ye taşındı");
+  assert.match(runlar, /arac\.py actionlint/);
+  assert.match(runlar, /arac\.py zizmor[^\n]*--offline/);
+  assert.doesNotMatch(ci, /ACTIONLINT_SHA256/, "actionlint indirmesi arac.py'ye taşındı");
   assert.doesNotMatch(ci, /zizmor[^\n]*(GITHUB_TOKEN|GH_TOKEN)|(GITHUB_TOKEN|GH_TOKEN)[^\n]*zizmor/, "zizmor token istemez");
 });
 
@@ -143,11 +125,11 @@ test("10: kök ci.yml uret işi fetch-depth: 0 ile çeker", () => {
 });
 
 for (const ad of ["node-kontrol", "python-kontrol"]) {
-  test(`10: ${ad}.yml çağıranın iş akışlarında actionlint ve zizmor'u arac.sh ile (--offline) koşar`, () => {
+  test(`10: ${ad}.yml çağıranın iş akışlarında actionlint ve zizmor'u arac.py ile (--offline) koşar`, () => {
     const metin = oku(".github", "workflows", `${ad}.yml`);
     const runlar = runGovdeleri(metin).join("\n");
-    assert.match(runlar, /scripts\/arac\.sh actionlint/);
-    assert.match(runlar, /scripts\/arac\.sh zizmor[^\n]*--offline/);
+    assert.match(runlar, /python3 scripts\/arac\.py actionlint/);
+    assert.match(runlar, /python3 scripts\/arac\.py zizmor[^\n]*--offline/);
     assert.match(metin, /persist-credentials:\s*false/);
   });
 }
@@ -162,16 +144,19 @@ test("9: node-kontrol.yml 'openapi' girdisi (string, öntanımlı boş) alır; r
   for (const govde of runGovdeleri(metin)) assert.doesNotMatch(govde, /\$\{\{\s*inputs\.openapi/, "girdi env üzerinden geçmeli (şablon enjeksiyonu)");
 });
 
-test("9: node-kontrol.yml PR'da oasdiff breaking --fail-on ERR koşar, tabanda dosya yoksa mesajla atlar", () => {
+test("9: node-kontrol.yml PR'da oasdiff adımını ci_adim.py ile koşar; ci_adim.py oasdiff breaking --fail-on ERR verir, tabanda dosya yoksa mesajla atlar", () => {
   const metin = oku(".github", "workflows", "node-kontrol.yml");
   const runlar = runGovdeleri(metin).join("\n");
-  assert.match(runlar, /scripts\/arac\.sh oasdiff breaking/);
-  assert.match(runlar, /--fail-on ERR/);
+  assert.match(runlar, /python3 scripts\/ci_adim\.py oasdiff/);
   assert.match(metin, /github\.event_name == 'pull_request'|github\.base_ref/, "yalnız PR bağlamında");
   assert.match(metin, /inputs\.openapi/);
-  assert.match(runlar, /atlan/i, "tabanda dosya yoksa açık mesajla atlanır");
-  assert.match(runlar, /exit 0|return 0|skip|atla/i, "taban dosya yokluğu kırmaz");
+  assert.match(metin, /OPENAPI_DOSYA:\s*\$\{\{\s*inputs\.openapi/);
   assert.match(metin, /fetch-depth:\s*0/, "taban dal içeriği için geçmiş çekilir");
+  const adim = oku("ortak", "betikler", "ci_adim.py");
+  assert.match(adim, /"oasdiff",\s*"breaking",\s*"--fail-on",\s*"ERR"/);
+  assert.match(adim, /oasdiff atlandi/i, "tabanda dosya yoksa açık mesajla atlanır");
+  assert.match(adim, /return 0/, "taban dosya yokluğu kırmaz");
+  assert.match(adim, /"git",\s*"show",\s*f"origin\/\{dal\}:\{yol\}"/);
 });
 
 test("9: hono-workers ci.yml.jinja kontrol işine openapi: docs/openapi.json verir; diğer yığınlar vermez", () => {
@@ -227,15 +212,15 @@ test("10: her iş akışının üst düzeyinde permissions var; iş düzeyinde y
 function kirListe(betik, yigin) {
   const d = gecici();
   writeFileSync(join(d, ".copier-answers.yml"), `_commit: v0.0.1\nyigin: ${yigin}\nseviye: urun\n`);
-  const r = spawnSync("bash", [join(KIR_DIZINI, betik), "liste", d], { encoding: "utf8", timeout: 30_000 });
+  const r = spawnSync("python3", [join(KIR_DIZINI, betik), "liste", d], { encoding: "utf8", timeout: 30_000 });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.split("\n").filter(Boolean);
 }
 
-test("kir: ortak.zizmor.sh her yığın için pull_request_target senaryosu verir (ad|komut|regex, üçü dolu, regex dangerous-triggers)", () => {
-  assert.ok(existsSync(join(KIR_DIZINI, "ortak.zizmor.sh")), "betikler/kir/ortak.zizmor.sh yok");
+test("kir: ortak.zizmor.py her yığın için pull_request_target senaryosu verir (ad|komut|regex, üçü dolu, regex dangerous-triggers)", () => {
+  assert.ok(existsSync(join(KIR_DIZINI, "ortak.zizmor.py")), "betikler/kir/ortak.zizmor.py yok");
   for (const y of YIGINLAR) {
-    const satirlar = kirListe("ortak.zizmor.sh", y);
+    const satirlar = kirListe("ortak.zizmor.py", y);
     assert.ok(satirlar.length >= 1, `${y}: senaryo yok`);
     for (const s of satirlar) {
       const alanlar = s.split("|");
@@ -245,24 +230,24 @@ test("kir: ortak.zizmor.sh her yığın için pull_request_target senaryosu veri
   }
 });
 
-test("kir: hono-workers.openapi.sh yalnız hono-workers ürünlerinde senaryo verir; regex oasdiff'e ya da openapi'ye bağlı", () => {
-  assert.ok(existsSync(join(KIR_DIZINI, "hono-workers.openapi.sh")), "betikler/kir/hono-workers.openapi.sh yok");
-  const satirlar = kirListe("hono-workers.openapi.sh", "hono-workers");
+test("kir: hono-workers.openapi.py yalnız hono-workers ürünlerinde senaryo verir; regex oasdiff'e ya da openapi'ye bağlı", () => {
+  assert.ok(existsSync(join(KIR_DIZINI, "hono-workers.openapi.py")), "betikler/kir/hono-workers.openapi.py yok");
+  const satirlar = kirListe("hono-workers.openapi.py", "hono-workers");
   assert.ok(satirlar.length >= 1);
   for (const s of satirlar) {
     const [ad, komut, ...regex] = s.split("|");
     assert.ok(ad && komut && regex.join("|"), `satır ad|komut|regex değil: ${s}`);
     assert.match(s, /oasdiff|openapi/i);
   }
-  for (const y of ["python-cli", "vite-react", "astro-site", "hono-ssr"]) assert.deepEqual(kirListe("hono-workers.openapi.sh", y), [], `${y}: boş olmalı`);
+  for (const y of ["python-cli", "vite-react", "astro-site", "hono-ssr"]) assert.deepEqual(kirListe("hono-workers.openapi.py", y), [], `${y}: boş olmalı`);
 });
 
 test("kir: iki betik yeni senaryolarda ad eşsiz, uygula bilinmeyen adı reddeder", () => {
-  for (const betik of ["ortak.zizmor.sh", "hono-workers.openapi.sh"]) {
+  for (const betik of ["ortak.zizmor.py", "hono-workers.openapi.py"]) {
     const adlar = kirListe(betik, "hono-workers").map((s) => s.split("|")[0]);
     assert.equal(new Set(adlar).size, adlar.length, `${betik}: yinelenen ad`);
     const d = gecici();
-    const r = spawnSync("bash", [join(KIR_DIZINI, betik), "uygula", "yok-boyle-senaryo", d], { encoding: "utf8", timeout: 30_000 });
+    const r = spawnSync("python3", [join(KIR_DIZINI, betik), "uygula", "yok-boyle-senaryo", d], { encoding: "utf8", timeout: 30_000 });
     assert.notEqual(r.status, 0, `${betik}: bilinmeyen senaryo kabul edildi`);
   }
 });

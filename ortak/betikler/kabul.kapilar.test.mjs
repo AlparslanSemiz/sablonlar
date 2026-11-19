@@ -272,12 +272,20 @@ test("kabul 6: çıkış 1 iken her bulgu ayrı satırdır (iki bozuk şey, iki 
 test("kabul 7: node-kontrol ve python-kontrol check_gates ve mimari_denetim'i ayrı adımda, PR'da taban karşılaştırmasıyla koşar", () => {
   for (const ad of ["node-kontrol", "python-kontrol"]) {
     const m = oku(".github", "workflows", `${ad}.yml`);
-    assert.match(m, /check_gates/, `${ad}: check_gates yok`);
-    assert.match(m, /mimari_denetim/, `${ad}: mimari_denetim yok`);
-    assert.match(m, /--onceki-taban/, `${ad}: --onceki-taban yok`);
+    // K36: çok adımlı mantık ci_adim.py'de; iş akışı tek satır çağrı + TABAN_DALI verir.
+    assert.match(m, /run: python3 scripts\/ci_adim\.py kapi/, `${ad}: ci_adim.py kapi yok`);
+    assert.match(m, /TABAN_DALI:\s*\$\{\{\s*github\.base_ref\s*\}\}/, `${ad}: TABAN_DALI yok`);
     assert.match(m, /fetch-depth:\s*0/, `${ad}: fetch-depth 0 yok`);
-    const adimlar = m.split(/^\s*- (?:name|uses):/m).filter((a) => /check_gates/.test(a) || /mimari_denetim/.test(a));
-    assert.ok(adimlar.length >= 1);
+    const adimlar = m.split(/^\s*- (?:name|uses):/m).filter((a) => /ci_adim\.py kapi/.test(a));
+    assert.equal(adimlar.length, 1, `${ad}: kapı adımı ayrı ve tek olmalı`);
+  }
+  const ci = oku("ortak", "betikler", "ci_adim.py");
+  assert.match(ci, /check_gates\.py/, "check_gates yok");
+  assert.match(ci, /mimari_denetim\.py/, "mimari_denetim yok");
+  assert.match(ci, /--onceki-taban/, "--onceki-taban yok");
+  assert.match(ci, /\.kapi-taban\.json/);
+  for (const y of ["hono-workers", "vite-react", "astro-site", "ts-kutuphane", "hono-ssr", "python-cli"]) {
+    assert.match(oku("yigin", y, "scripts", "ci_adim.py.jinja"), /include\s+'ortak\/betikler\/ci_adim\.py'/, `${y}: ci_adim.py include yok`);
   }
 });
 
@@ -317,8 +325,8 @@ test("kir: gorev.py kir regex'ini grep'e değil Python re.search'e verir; '--sin
   const s = oku("betikler", "gorev.py");
   assert.match(s, /re\.search\(regex,/, "regex re.search ile eşleştirilmiyor");
   assert.doesNotMatch(s, /"grep"/, "grep çağrısı kalmış");
-  const kir = oku("betikler", "kir", "hono-workers.boyut.sh").match(/^boyut-sinir-gevsetme\|[^|]*\|(.+)$/m);
-  assert.ok(kir, "hono-workers.boyut.sh regex satırı yok");
+  const kir = oku("betikler", "kir", "hono-workers.boyut.py").match(/^boyut-sinir-gevsetme\|[^|]*\|(.+)$/m);
+  assert.ok(kir, "hono-workers.boyut.py regex satırı yok");
   const r = spawnSync("python3", ["-B", "-c", "import re,sys; sys.exit(0 if re.search(sys.argv[1], sys.stdin.read(), re.M) else 1)", kir[1]], {
     input: "KAPI UYUMU KIRMIZI: scripts.boyut --sinir 500 > worker_kb 300 kB\n",
     encoding: "utf8",

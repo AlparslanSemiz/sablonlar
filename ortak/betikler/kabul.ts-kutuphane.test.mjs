@@ -67,7 +67,7 @@ test("ts-kutuphane: yalnız ESM paket; exports types+default, files dist, sideEf
 
 test("ts-kutuphane: kontrol paket doğrulamayla (tsc derleme + publint --strict + attw esm-only) biter", () => {
   const pj = json(uret(), "package.json");
-  assert.match(pj.scripts.kontrol, /^npm run kapi && .* && npm run paket$/);
+  assert.match(pj.scripts.kontrol, /^node scripts\/kontrol\.ts kapi iz .* paket$/);
   assert.match(pj.scripts.paket, /^npm run build && /);
   assert.match(pj.scripts.build, /tsc -p tsconfig\.build\.json/);
   assert.match(pj.scripts.paket, /publint --strict/);

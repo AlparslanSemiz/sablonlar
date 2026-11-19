@@ -90,27 +90,27 @@ test("kombinasyonlar: python urun [llm, belge] ve python prototip [llm] dosyalar
 function liste(betik, cevaplar) {
   const urun = gecici();
   writeFileSync(join(urun, ".copier-answers.yml"), cevaplar);
-  const r = kos("bash", [join(KOK, "betikler", "kir", betik), "liste", urun]);
+  const r = kos("python3", [join(KOK, "betikler", "kir", betik), "liste", urun]);
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.split("\n").filter(Boolean).map((s) => s.split("|"));
 }
 const TABAN = "_commit: v0.0.1\nyigin: python-cli\nseviye: urun\n";
 
 test("kir eklentisi python-cli.llm: bütçe, yasak import ve eval eşiği; yalnız llm seçiliyse", () => {
-  const adlar = liste("python-cli.llm.sh", `${TABAN}profiller:\n- llm\n`).map((s) => s[0]);
+  const adlar = liste("python-cli.llm.py", `${TABAN}profiller:\n- llm\n`).map((s) => s[0]);
   assert.deepEqual(adlar, ["llm-butce-kesici", "llm-yasak-import", "llm-eval-esik"]);
-  assert.deepEqual(liste("python-cli.llm.sh", `${TABAN}profiller:\n- belge\n`), []);
-  assert.deepEqual(liste("python-cli.llm.sh", `${TABAN}profiller: []\n`), []);
-  assert.equal(liste("python-cli.llm.sh", `${TABAN}profiller: [belge, llm]\n`).length, 3, "satır içi liste tanınmalı");
-  const satirlar = liste("python-cli.llm.sh", `${TABAN}profiller:\n- llm\n`);
+  assert.deepEqual(liste("python-cli.llm.py", `${TABAN}profiller:\n- belge\n`), []);
+  assert.deepEqual(liste("python-cli.llm.py", `${TABAN}profiller: []\n`), []);
+  assert.equal(liste("python-cli.llm.py", `${TABAN}profiller: [belge, llm]\n`).length, 3, "satır içi liste tanınmalı");
+  const satirlar = liste("python-cli.llm.py", `${TABAN}profiller:\n- llm\n`);
   assert.deepEqual(satirlar.map((s) => s[1]), ["uv run python -m scripts.gorev test", "uv run python -m scripts.gorev sinir", "uv run python -m scripts.gorev eval"]);
 });
 
 test("kir eklentisi python-cli.belge: altın test, yasak import ve gevşek doğrulama; yalnız belge seçiliyse", () => {
-  const adlar = liste("python-cli.belge.sh", `${TABAN}profiller:\n- belge\n- llm\n`).map((s) => s[0]);
+  const adlar = liste("python-cli.belge.py", `${TABAN}profiller:\n- belge\n- llm\n`).map((s) => s[0]);
   assert.deepEqual(adlar, ["belge-altin-test", "belge-yasak-import", "belge-gevsek-dogrulama"]);
-  assert.deepEqual(liste("python-cli.belge.sh", `${TABAN}profiller:\n- llm\n`), []);
-  assert.deepEqual(liste("python-cli.belge.sh", `${TABAN}profiller: []\n`), []);
+  assert.deepEqual(liste("python-cli.belge.py", `${TABAN}profiller:\n- llm\n`), []);
+  assert.deepEqual(liste("python-cli.belge.py", `${TABAN}profiller: []\n`), []);
 });
 
 test("kir eklentileri: beklenen regex'ler kapının gerçek mesajıyla eşleşir (kapı betiği ve test adları)", () => {
@@ -192,7 +192,7 @@ test("üretim: core, ports ve use_cases G/S kütüphanesi import etmez; adaptör
   assert.ok(!/features\.belge/.test(u.oku("src", "urun", "features", "llm", "core.py")), "özellikler birbirini import ediyor");
 });
 
-test("üretim: profil dosyalarında bastırma yorumu yok; yalnız adaptör dosyalarına dosya bazında S310/S603 istisnası", () => {
+test("üretim: profil dosyalarında bastırma yorumu yok; yalnız adaptör ve araç-çalıştırıcı (gorev, arac, ci_adim) dosyalarına dosya bazında istisna", () => {
   const u = uret("tam", "profiller: [llm, belge]\n");
   const yeni = [...LLM_DOSYALARI, ...BELGE_DOSYALARI].filter((d) => d.endsWith(".py"));
   for (const d of yeni) assert.ok(!/noqa|type:\s*ignore|pyright:\s*ignore/i.test(u.oku(d)), `${d}: bastırma yorumu`);
@@ -201,7 +201,9 @@ test("üretim: profil dosyalarında bastırma yorumu yok; yalnız adaptör dosya
   assert.match(pj, /"src\/urun\/features\/belge\/adapters\.py" = \["S603"\]/);
   const istisnalar = [...pj.matchAll(/^"([^"]+)" = \[([^\]]*)\]/gm)].map((m) => m[1]);
   assert.match(pj, /"scripts\/gorev\.py" = \["S603"\]/);
-  assert.deepEqual(istisnalar.sort(), ["scripts/gorev.py", "src/urun/features/belge/adapters.py", "src/urun/features/llm/adapters.py", "tests/**"]);
+  assert.match(pj, /"scripts\/arac\.py" = \["S310", "S606"\]/);
+  assert.match(pj, /"scripts\/ci_adim\.py" = \["S603", "S607"\]/);
+  assert.deepEqual(istisnalar.sort(), ["scripts/arac.py", "scripts/ci_adim.py", "scripts/gorev.py", "src/urun/features/belge/adapters.py", "src/urun/features/llm/adapters.py", "tests/**"]);
   const kaynakIstisnalari = [...pj.matchAll(/^"(src\/[^"]+)" = \[([^\]]*)\]/gm)].map((m) => m[2]);
   assert.ok(kaynakIstisnalari.length === 2 && kaynakIstisnalari.every((k) => !/PLR/.test(k)), "kaynak istisnası PLR kuralı kapatıyor");
 });

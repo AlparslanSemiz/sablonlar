@@ -29,20 +29,7 @@ jobs:
         with:
           persist-credentials: false
       - id: liste
-        run: |
-          set -euo pipefail
-          for dosya in betikler/kombinasyonlar/*.yml; do
-            ad="$(basename "$dosya" .yml)"
-            yigin="$(sed -n 's/^yigin: *//p' "$dosya" | head -n1)"
-            seviye="$(sed -n 's/^seviye: *//p' "$dosya" | head -n1)"
-            if [ -z "$yigin" ] || [ -z "$seviye" ]; then
-              echo "yigin/seviye eksik: $dosya" >&2
-              exit 1
-            fi
-            jq -cn --arg ad "$ad" --arg yigin "$yigin" --arg seviye "$seviye" '{ad: $ad, yigin: $yigin, seviye: $seviye}'
-          done | jq -sc '{include: .}' > matris.json
-          test "$(jq '.include | length' matris.json)" -ge 1
-          echo "matris=$(cat matris.json)" >> "$GITHUB_OUTPUT"
+        run: echo "matris=$(python3 betikler/gorev.py kombinasyonlar --json)" >> "$GITHUB_OUTPUT"
 
   duman:
     name: duman ${{ matrix.ad }}

@@ -1,0 +1,949 @@
+{
+ "kombinasyonlar": {
+  "astro-site-prototip": {
+   "cevaplar": "ad: ornek-site\nalan_adi: ornek-site.example.com\nana_dil: en\nci_surum: v0.4.0\ndeploy: true\nmoduller: []\nozellik: iletisim\nseviye: prototip\nsite_adres: Ornek Sokak 1, 00000 Ornek Sehir, Ornekland\nsite_sorumlu: Kurgusal Ornek Sirketi\nyigin: astro-site\n",
+   "liste": {
+    "astro-site.mimari": [
+     "mimari-adaptor-baglama|npm run sinir|adaptor-yalniz-baglama-noktasindan: worker/guvenlik\\.ts",
+     "mimari-cozulemeyen-modul|npm run sinir|cozulemeyen-modul-yok: worker/kir\\.ts",
+     "mimari-dongu-modul|npm run sinir|dongu-yok: worker/kir-",
+     "mimari-dongu-klasor|npm run sinir|dongu-yok-klasor: worker/(core|iletisim) -> worker/(core|iletisim)"
+    ],
+    "astro-site.seo": [
+     "seo-i18n-eksik-en|npm run tip|Property 'gonder' is missing",
+     "seo-i18n-eksik-de|npm run tip|Property 'balKovasi' is missing",
+     "seo-title-uzun|npm run build && npm run test|title çok uzun",
+     "seo-noindex-sitemapte|npm run build && npm run test|noindex sayfa sitemap'te",
+     "seo-satir-ici-script|npm run build && npm run test|satır içi script",
+     "seo-canonical-yok|npm run build && npm run test|canonical yok",
+     "seo-xdefault-yok|npm run build && npm run test|hreflang x-default yok"
+    ],
+    "astro-site": [
+     "yasak-import-worker-core|npm run sinir|worker-core-saf",
+     "yasak-import-worker-src|npm run sinir|worker-sayfa-import-etmez",
+     "yasak-import-src-worker|npm run sinir|sayfa-worker-import-etmez",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "yasal-yer-tutucu|python3 scripts/mimari_denetim.py|site\\.config\\.json yer tutucu içeriyor",
+     "wrangler-gercek-kimlik|python3 scripts/mimari_denetim.py|account_id yer tutucu değil",
+     "gercek-eposta|python3 scripts/mimari_denetim.py|gerçek e-posta deseni",
+     "kapsama-dusuk|npm run test|does not meet"
+    ],
+    "astro-site.tipler": [
+     "astro-tip-kaymasi|npm run tipler:kontrol|^worker-configuration\\.d\\.ts eski \\(wrangler\\.jsonc değişti\\)",
+     "astro-dry-run-main-yok|npm run build && npm run kuru|entry-point file at \"worker/yok\\.ts\" was not found"
+    ],
+    "astro-site.worker": [
+     "worker-csp-frame-ancestors|npm run test|frame-ancestors 'none'",
+     "worker-csp-unsafe-inline|npm run test|satır içi script/stil ve eval yok",
+     "worker-set-cookie-atilmiyor|npm run test|Set-Cookie başlığı atılır",
+     "worker-honeypot-kaldir|npm run test|honeypot doluysa bot sayılır",
+     "worker-hiz-siniri-kaldir|npm run test|hız sınırı aşıldıysa",
+     "worker-turnstile-kaldir|npm run test|Turnstile geçersizse e-posta gönderilmez"
+    ],
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
+  "astro-site-urun": {
+   "cevaplar": "ad: ornek-urun\nalan_adi: ornek-urun.example.com\nalt_alan: app\nana_dil: tr\nci_surum: v0.4.0\ndeploy: true\nmoduller:\n  - blog\n  - waitlist\n  - alt-alan\nozellik: iletisim\nseviye: urun\nsite_adres: Ornek Sokak 1, 00000 Ornek Sehir, Ornekland\nsite_sorumlu: Kurgusal Ornek Sirketi\nyigin: astro-site\n",
+   "liste": {
+    "astro-site.mimari": [
+     "mimari-adaptor-baglama|npm run sinir|adaptor-yalniz-baglama-noktasindan: worker/guvenlik\\.ts",
+     "mimari-cozulemeyen-modul|npm run sinir|cozulemeyen-modul-yok: worker/kir\\.ts",
+     "mimari-dongu-modul|npm run sinir|dongu-yok: worker/kir-",
+     "mimari-dongu-klasor|npm run sinir|dongu-yok-klasor: worker/(core|iletisim) -> worker/(core|iletisim)"
+    ],
+    "astro-site.moduller": [
+     "blog-rss-siralama|npm run test|öğeler yeniden eskiye sıralanır",
+     "blog-baslik-uzun|npm run build|does not match collection schema",
+     "bekleme-turnstile|npm run test|Turnstile: geçersiz, belirteçsiz, ulaşılamaz",
+     "bekleme-cift-onay|npm run test|yeni kayıt onay bekler",
+     "bekleme-silme|npm run test|çıkış bağlantısı kaydı",
+     "bekleme-temizlik-suresi|npm run test|sınırı şimdi - ONAY_SURESI_MS olarak verir",
+     "bekleme-jurisdiction|npm run test|veritabanı AB jurisdiction'ında"
+    ],
+    "astro-site.seo": [
+     "seo-i18n-eksik-en|npm run tip|Property 'gonder' is missing",
+     "seo-i18n-eksik-de|npm run tip|Property 'balKovasi' is missing",
+     "seo-title-uzun|npm run build && npm run test|title çok uzun",
+     "seo-noindex-sitemapte|npm run build && npm run test|noindex sayfa sitemap'te",
+     "seo-satir-ici-script|npm run build && npm run test|satır içi script",
+     "seo-canonical-yok|npm run build && npm run test|canonical yok",
+     "seo-xdefault-yok|npm run build && npm run test|hreflang x-default yok"
+    ],
+    "astro-site": [
+     "yasak-import-worker-core|npm run sinir|worker-core-saf",
+     "yasak-import-worker-src|npm run sinir|worker-sayfa-import-etmez",
+     "yasak-import-src-worker|npm run sinir|sayfa-worker-import-etmez",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "yasal-yer-tutucu|python3 scripts/mimari_denetim.py|site\\.config\\.json yer tutucu içeriyor",
+     "wrangler-gercek-kimlik|python3 scripts/mimari_denetim.py|account_id yer tutucu değil",
+     "gercek-eposta|python3 scripts/mimari_denetim.py|gerçek e-posta deseni",
+     "kapsama-dusuk|npm run test|does not meet"
+    ],
+    "astro-site.tipler": [
+     "astro-tip-kaymasi|npm run tipler:kontrol|^worker-configuration\\.d\\.ts eski \\(wrangler\\.jsonc değişti\\)",
+     "astro-dry-run-main-yok|npm run build && npm run kuru|entry-point file at \"worker/yok\\.ts\" was not found"
+    ],
+    "astro-site.worker": [
+     "worker-csp-frame-ancestors|npm run test|frame-ancestors 'none'",
+     "worker-csp-unsafe-inline|npm run test|satır içi script/stil ve eval yok",
+     "worker-set-cookie-atilmiyor|npm run test|Set-Cookie başlığı atılır",
+     "worker-honeypot-kaldir|npm run test|honeypot doluysa bot sayılır",
+     "worker-hiz-siniri-kaldir|npm run test|hız sınırı aşıldıysa",
+     "worker-turnstile-kaldir|npm run test|Turnstile geçersizse e-posta gönderilmez"
+    ],
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
+  "godot-oyun-prototip": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\ngodot_render: mobile\nitch_hedef: ‹itch-kullanici›/urun\nozellik: skor\nseviye: prototip\nyigin: godot-oyun\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
+  "hono-ssr-prototip": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nozellik: notlar\nseviye: prototip\nyigin: hono-ssr\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "hono-ssr.mimari": [
+     "mimari-adaptor-baglama|npm run sinir|adaptor-yalniz-baglama-noktasindan: src/features/notlar/routes\\.tsx",
+     "mimari-cozulemeyen-modul|npm run sinir|cozulemeyen-modul-yok: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|yetim-modul-yok: src/shared/kir\\.ts",
+     "mimari-routes-zod|npm run sinir|routes-zod-ister: src/features/kir/routes\\.tsx",
+     "mimari-gorunum-saf|npm run sinir|gorunum-saf: src/features/notlar/sayfalar\\.tsx",
+     "mimari-dongu-modul|npm run sinir|dongu-yok: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|dongu-yok-klasor: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "hono-ssr": [
+     "yasak-import-core-hono|npm run sinir|cekirdek-hono-import-etmez",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet",
+     "csrf-yok|npx vitest run --project kenar src/index.test.tsx|CSRF denetiminde 403",
+     "parola-tekrar-gevsek|npx vitest run --project birim src/env.test.ts|PAROLA_TEKRAR"
+    ],
+    "hono-ssr.worker": [
+     "worker-tip-kaymasi|npm run tipler:kontrol|^worker-configuration\\.d\\.ts eski \\(wrangler\\.jsonc değişti\\)",
+     "worker-dry-run-main-yok|npm run boyut|dry-run başarısız",
+     "worker-kb-asimi|npm run boyut|boyut kapısı kırıldı: worker paketi",
+     "boyut-sinir-gevsetme|npm run kapi|--sinir 500 > worker_kb [0-9]+ kB"
+    ]
+   }
+  },
+  "hono-ssr-urun": {
+   "cevaplar": "ad: ornek-uygulama\nci_surum: v0.4.0\ndeploy: true\nozellik: gorevler\nseviye: urun\nyigin: hono-ssr\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "hono-ssr.mimari": [
+     "mimari-adaptor-baglama|npm run sinir|adaptor-yalniz-baglama-noktasindan: src/features/notlar/routes\\.tsx",
+     "mimari-cozulemeyen-modul|npm run sinir|cozulemeyen-modul-yok: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|yetim-modul-yok: src/shared/kir\\.ts",
+     "mimari-routes-zod|npm run sinir|routes-zod-ister: src/features/kir/routes\\.tsx",
+     "mimari-gorunum-saf|npm run sinir|gorunum-saf: src/features/notlar/sayfalar\\.tsx",
+     "mimari-dongu-modul|npm run sinir|dongu-yok: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|dongu-yok-klasor: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "hono-ssr": [
+     "yasak-import-core-hono|npm run sinir|cekirdek-hono-import-etmez",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet",
+     "csrf-yok|npx vitest run --project kenar src/index.test.tsx|CSRF denetiminde 403",
+     "parola-tekrar-gevsek|npx vitest run --project birim src/env.test.ts|PAROLA_TEKRAR"
+    ],
+    "hono-ssr.worker": [
+     "worker-tip-kaymasi|npm run tipler:kontrol|^worker-configuration\\.d\\.ts eski \\(wrangler\\.jsonc değişti\\)",
+     "worker-dry-run-main-yok|npm run boyut|dry-run başarısız",
+     "worker-kb-asimi|npm run boyut|boyut kapısı kırıldı: worker paketi",
+     "boyut-sinir-gevsetme|npm run kapi|--sinir 500 > worker_kb [0-9]+ kB"
+    ]
+   }
+  },
+  "hono-workers-prototip": {
+   "cevaplar": "ad: urun\nalan_adi: urun.example.com\nci_surum: v0.4.0\ndeploy: true\nozellik: links\nprofiller: []\nseviye: prototip\nyigin: hono-workers\n",
+   "liste": {
+    "hono-workers.boyut": [
+     "boyut-sinir-gevsetme|npm run kapi|--sinir 500 > worker_kb [0-9]+ kB"
+    ],
+    "hono-workers.mimari": [
+     "mimari-adaptor-baglama|npm run sinir|adaptor-yalniz-baglama-noktasindan: src/features/links/routes\\.ts",
+     "mimari-cozulemeyen-modul|npm run sinir|cozulemeyen-modul-yok: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|yetim-modul-yok: src/shared/kir\\.ts",
+     "mimari-routes-zod|npm run sinir|routes-zod-ister: src/features/kir/routes\\.ts",
+     "mimari-dongu-modul|npm run sinir|dongu-yok: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|dongu-yok-klasor: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "hono-workers.openapi": [
+     "openapi-kirici-degisiklik|git show HEAD:docs/openapi.json >.git/openapi-taban.json && python3 scripts/arac.py oasdiff breaking --fail-on ERR .git/openapi-taban.json docs/openapi.json|response-success-status-removed"
+    ],
+    "hono-workers": [
+     "yasak-import-core-hono|npm run sinir|cekirdek-hono-import-etmez",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet"
+    ],
+    "hono-workers.worker": [
+     "worker-tip-kaymasi|npm run tipler:kontrol|^worker-configuration\\.d\\.ts eski \\(wrangler\\.jsonc değişti\\)",
+     "openapi-fark|npx vitest run --project kenar src/openapi.test.ts|docs/openapi\\.json eski",
+     "worker-dry-run-main-yok|npm run boyut|dry-run başarısız",
+     "worker-kb-asimi|npm run boyut|boyut kapısı kırıldı: worker paketi"
+    ],
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
+  "hono-workers-prototip-zamanli": {
+   "cevaplar": "ad: urun\nalan_adi: urun.example.com\nci_surum: v0.4.0\ndeploy: true\nozellik: links\nprofiller:\n  - zamanli\nseviye: prototip\nyigin: hono-workers\n",
+   "liste": {
+    "hono-workers.boyut": [
+     "boyut-sinir-gevsetme|npm run kapi|--sinir 500 > worker_kb [0-9]+ kB"
+    ],
+    "hono-workers.mimari": [
+     "mimari-adaptor-baglama|npm run sinir|adaptor-yalniz-baglama-noktasindan: src/features/links/routes\\.ts",
+     "mimari-cozulemeyen-modul|npm run sinir|cozulemeyen-modul-yok: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|yetim-modul-yok: src/shared/kir\\.ts",
+     "mimari-routes-zod|npm run sinir|routes-zod-ister: src/features/kir/routes\\.ts",
+     "mimari-dongu-modul|npm run sinir|dongu-yok: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|dongu-yok-klasor: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "hono-workers.openapi": [
+     "openapi-kirici-degisiklik|git show HEAD:docs/openapi.json >.git/openapi-taban.json && python3 scripts/arac.py oasdiff breaking --fail-on ERR .git/openapi-taban.json docs/openapi.json|response-success-status-removed"
+    ],
+    "hono-workers": [
+     "yasak-import-core-hono|npm run sinir|cekirdek-hono-import-etmez",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet"
+    ],
+    "hono-workers.worker": [
+     "worker-tip-kaymasi|npm run tipler:kontrol|^worker-configuration\\.d\\.ts eski \\(wrangler\\.jsonc değişti\\)",
+     "openapi-fark|npx vitest run --project kenar src/openapi.test.ts|docs/openapi\\.json eski",
+     "worker-dry-run-main-yok|npm run boyut|dry-run başarısız",
+     "worker-kb-asimi|npm run boyut|boyut kapısı kırıldı: worker paketi"
+    ],
+    "hono-workers.zamanli": [
+     "zamanli-idempotency|npm run test|aynı cron \\+ planlı an ikinci kez gelirse bildirim tekrar gönderilmez",
+     "zamanli-core-platform|npm run sinir|cekirdek-platform-import-etmez",
+     "zamanli-cron-surukleme|npm run test|production cron'ları ISLER ile birebir aynı",
+     "zamanli-webhook-sir|npm run test|FAIL .*sır başlığı yok ya da yanlış: 401"
+    ],
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
+  "hono-workers-urun": {
+   "cevaplar": "ad: ornek-urun\nalan_adi: ornek-urun.example.com\nci_surum: v0.4.0\ndeploy: true\nozellik: kisayol\nprofiller: []\nseviye: urun\nyigin: hono-workers\n",
+   "liste": {
+    "hono-workers.boyut": [
+     "boyut-sinir-gevsetme|npm run kapi|--sinir 500 > worker_kb [0-9]+ kB"
+    ],
+    "hono-workers.mimari": [
+     "mimari-adaptor-baglama|npm run sinir|adaptor-yalniz-baglama-noktasindan: src/features/links/routes\\.ts",
+     "mimari-cozulemeyen-modul|npm run sinir|cozulemeyen-modul-yok: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|yetim-modul-yok: src/shared/kir\\.ts",
+     "mimari-routes-zod|npm run sinir|routes-zod-ister: src/features/kir/routes\\.ts",
+     "mimari-dongu-modul|npm run sinir|dongu-yok: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|dongu-yok-klasor: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "hono-workers.openapi": [
+     "openapi-kirici-degisiklik|git show HEAD:docs/openapi.json >.git/openapi-taban.json && python3 scripts/arac.py oasdiff breaking --fail-on ERR .git/openapi-taban.json docs/openapi.json|response-success-status-removed"
+    ],
+    "hono-workers": [
+     "yasak-import-core-hono|npm run sinir|cekirdek-hono-import-etmez",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet"
+    ],
+    "hono-workers.worker": [
+     "worker-tip-kaymasi|npm run tipler:kontrol|^worker-configuration\\.d\\.ts eski \\(wrangler\\.jsonc değişti\\)",
+     "openapi-fark|npx vitest run --project kenar src/openapi.test.ts|docs/openapi\\.json eski",
+     "worker-dry-run-main-yok|npm run boyut|dry-run başarısız",
+     "worker-kb-asimi|npm run boyut|boyut kapısı kırıldı: worker paketi"
+    ],
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
+  "hono-workers-urun-profiller": {
+   "cevaplar": "ad: urun\nalan_adi: urun.example.com\nci_surum: v0.4.0\ndeploy: true\nozellik: links\nprofiller:\n  - llm\n  - zamanli\nseviye: urun\nyigin: hono-workers\n",
+   "liste": {
+    "hono-workers.boyut": [
+     "boyut-sinir-gevsetme|npm run kapi|--sinir 500 > worker_kb [0-9]+ kB"
+    ],
+    "hono-workers.llm": [
+     "llm-butce-kesici|npm run test|bütçe kesici: günlük istek tavanı dolunca sağlayıcıya gidilmez",
+     "llm-eval-esigi|npm run eval|LLM eval doğruluğu %[0-9]+ < eşik %[0-9]+",
+     "llm-sema|npm run test|şemaya uymayan çıktı reddedilir",
+     "llm-core-ag|npm run sinir|cekirdek-ag-adaptorlerini-import-etmez"
+    ],
+    "hono-workers.mimari": [
+     "mimari-adaptor-baglama|npm run sinir|adaptor-yalniz-baglama-noktasindan: src/features/links/routes\\.ts",
+     "mimari-cozulemeyen-modul|npm run sinir|cozulemeyen-modul-yok: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|yetim-modul-yok: src/shared/kir\\.ts",
+     "mimari-routes-zod|npm run sinir|routes-zod-ister: src/features/kir/routes\\.ts",
+     "mimari-dongu-modul|npm run sinir|dongu-yok: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|dongu-yok-klasor: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "hono-workers.openapi": [
+     "openapi-kirici-degisiklik|git show HEAD:docs/openapi.json >.git/openapi-taban.json && python3 scripts/arac.py oasdiff breaking --fail-on ERR .git/openapi-taban.json docs/openapi.json|response-success-status-removed"
+    ],
+    "hono-workers": [
+     "yasak-import-core-hono|npm run sinir|cekirdek-hono-import-etmez",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet"
+    ],
+    "hono-workers.worker": [
+     "worker-tip-kaymasi|npm run tipler:kontrol|^worker-configuration\\.d\\.ts eski \\(wrangler\\.jsonc değişti\\)",
+     "openapi-fark|npx vitest run --project kenar src/openapi.test.ts|docs/openapi\\.json eski",
+     "worker-dry-run-main-yok|npm run boyut|dry-run başarısız",
+     "worker-kb-asimi|npm run boyut|boyut kapısı kırıldı: worker paketi"
+    ],
+    "hono-workers.zamanli": [
+     "zamanli-idempotency|npm run test|aynı cron \\+ planlı an ikinci kez gelirse bildirim tekrar gönderilmez",
+     "zamanli-core-platform|npm run sinir|cekirdek-platform-import-etmez",
+     "zamanli-cron-surukleme|npm run test|production cron'ları ISLER ile birebir aynı",
+     "zamanli-webhook-sir|npm run test|FAIL .*sır başlığı yok ya da yanlış: 401"
+    ],
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
+  "hono-workers-urun-veritabani": {
+   "cevaplar": "ad: urun\nalan_adi: urun.example.com\nci_surum: v0.4.0\ndeploy: true\nozellik: links\nprofiller:\n  - veritabani\nseviye: urun\nyigin: hono-workers\n",
+   "liste": {
+    "hono-workers.boyut": [
+     "boyut-sinir-gevsetme|npm run kapi|--sinir 500 > worker_kb [0-9]+ kB"
+    ],
+    "hono-workers.mimari": [
+     "mimari-adaptor-baglama|npm run sinir|adaptor-yalniz-baglama-noktasindan: src/features/links/routes\\.ts",
+     "mimari-cozulemeyen-modul|npm run sinir|cozulemeyen-modul-yok: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|yetim-modul-yok: src/shared/kir\\.ts",
+     "mimari-routes-zod|npm run sinir|routes-zod-ister: src/features/kir/routes\\.ts",
+     "mimari-dongu-modul|npm run sinir|dongu-yok: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|dongu-yok-klasor: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "hono-workers.openapi": [
+     "openapi-kirici-degisiklik|git show HEAD:docs/openapi.json >.git/openapi-taban.json && python3 scripts/arac.py oasdiff breaking --fail-on ERR .git/openapi-taban.json docs/openapi.json|response-success-status-removed"
+    ],
+    "hono-workers": [
+     "yasak-import-core-hono|npm run sinir|cekirdek-hono-import-etmez",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet"
+    ],
+    "hono-workers.worker": [
+     "worker-tip-kaymasi|npm run tipler:kontrol|^worker-configuration\\.d\\.ts eski \\(wrangler\\.jsonc değişti\\)",
+     "openapi-fark|npx vitest run --project kenar src/openapi.test.ts|docs/openapi\\.json eski",
+     "worker-dry-run-main-yok|npm run boyut|dry-run başarısız",
+     "worker-kb-asimi|npm run boyut|boyut kapısı kırıldı: worker paketi"
+    ],
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "hono-workers.veritabani": [
+     "veritabani-gocsuz-sema|npm run test|GÖÇ KAPISI: links sema.ts ile göçler ayrıştı",
+     "veritabani-goc-degisti|npm run goc|GOC KAPISI KIRMIZI: migrations/0001_create_links.sql: uygulanmis goc degistirilemez",
+     "veritabani-geri-goc|npm run goc|GOC KAPISI KIRMIZI: 0004_links_down.sql: geri alma gocu yazilmaz",
+     "veritabani-tohum|npm run test|FAIL .*src/db/sema.test.ts > tohum verisi"
+    ]
+   }
+  },
+  "python-cli-prototip": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nozellik: notes\nprofiller: []\nseviye: prototip\nyigin: python-cli\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "python-cli.mimari": [
+     "mimari-dongu|uv run python -m scripts.gorev sinir|Kardes paketler dongusuz .*BROKEN",
+     "mimari-adaptor-importu|uv run python -m scripts.gorev sinir|Adaptorler yalniz cli baglama noktasindan import edilir .*BROKEN",
+     "mimari-ozel-modul|uv run python -m scripts.gorev sinir|Ozel moduller yalniz kendi paketinden import edilir .*BROKEN",
+     "mimari-rehber-silme|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "bagimlilik-eksik|uv run python -m scripts.gorev bagimlilik|DEP001.* .numpy. imported but missing",
+     "bagimlilik-gecisli|uv run python -m scripts.gorev bagimlilik|DEP003.* .annotated_types. imported but it is a transitive dependency"
+    ],
+    "python-cli": [
+     "yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1",
+     "karmasiklik|uv run python -m scripts.gorev karmasiklik|asiri_karmasik +16 .*FAILED",
+     "cok-parametre|uv run python -m scripts.gorev lint|too-many-arguments: Too many arguments.*\\(5 > 4\\)",
+     "uzun-fonksiyon|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*uzun_fonksiyon\\(\\) 51 satir",
+     "uzun-dosya|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*dosya 301 satir",
+     "ic-ice-blok|uv run python -m scripts.gorev lint|too-many-nested-blocks: Too many nested blocks",
+     "kopya-blok|uv run python -m scripts.gorev kopya|Found [1-9][0-9]* clones",
+     "esik-500|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|uv run python -m scripts.gorev kapi|noqa bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "sifir-modul|PATH=\"$PWD/.kir-sahte:$PWD/.venv/bin:$PATH\" .venv/bin/python scripts/sinir.py|SINIR KAPISI KIRMIZI: taranan dosya sayisi 0"
+    ]
+   }
+  },
+  "python-cli-prototip-llm": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nozellik: notes\nprofiller:\n- llm\nseviye: prototip\nyigin: python-cli\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "python-cli.llm": [
+     "llm-butce-kesici|uv run python -m scripts.gorev test|FAILED tests/unit/test_llm_.*butce",
+     "llm-yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1",
+     "llm-eval-esik|uv run python -m scripts.gorev eval|LLM EVAL KIRMIZI: dogruluk %[0-9]+ < esik %[0-9]+"
+    ],
+    "python-cli.mimari": [
+     "mimari-dongu|uv run python -m scripts.gorev sinir|Kardes paketler dongusuz .*BROKEN",
+     "mimari-adaptor-importu|uv run python -m scripts.gorev sinir|Adaptorler yalniz cli baglama noktasindan import edilir .*BROKEN",
+     "mimari-ozel-modul|uv run python -m scripts.gorev sinir|Ozel moduller yalniz kendi paketinden import edilir .*BROKEN",
+     "mimari-rehber-silme|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "bagimlilik-eksik|uv run python -m scripts.gorev bagimlilik|DEP001.* .numpy. imported but missing",
+     "bagimlilik-gecisli|uv run python -m scripts.gorev bagimlilik|DEP003.* .annotated_types. imported but it is a transitive dependency"
+    ],
+    "python-cli": [
+     "yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1",
+     "karmasiklik|uv run python -m scripts.gorev karmasiklik|asiri_karmasik +16 .*FAILED",
+     "cok-parametre|uv run python -m scripts.gorev lint|too-many-arguments: Too many arguments.*\\(5 > 4\\)",
+     "uzun-fonksiyon|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*uzun_fonksiyon\\(\\) 51 satir",
+     "uzun-dosya|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*dosya 301 satir",
+     "ic-ice-blok|uv run python -m scripts.gorev lint|too-many-nested-blocks: Too many nested blocks",
+     "kopya-blok|uv run python -m scripts.gorev kopya|Found [1-9][0-9]* clones",
+     "esik-500|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|uv run python -m scripts.gorev kapi|noqa bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "sifir-modul|PATH=\"$PWD/.kir-sahte:$PWD/.venv/bin:$PATH\" .venv/bin/python scripts/sinir.py|SINIR KAPISI KIRMIZI: taranan dosya sayisi 0"
+    ]
+   }
+  },
+  "python-cli-urun": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nozellik: notes\nprofiller: []\nseviye: urun\nyigin: python-cli\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "python-cli.mimari": [
+     "mimari-dongu|uv run python -m scripts.gorev sinir|Kardes paketler dongusuz .*BROKEN",
+     "mimari-adaptor-importu|uv run python -m scripts.gorev sinir|Adaptorler yalniz cli baglama noktasindan import edilir .*BROKEN",
+     "mimari-ozel-modul|uv run python -m scripts.gorev sinir|Ozel moduller yalniz kendi paketinden import edilir .*BROKEN",
+     "mimari-rehber-silme|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "bagimlilik-eksik|uv run python -m scripts.gorev bagimlilik|DEP001.* .numpy. imported but missing",
+     "bagimlilik-gecisli|uv run python -m scripts.gorev bagimlilik|DEP003.* .annotated_types. imported but it is a transitive dependency"
+    ],
+    "python-cli": [
+     "yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1",
+     "karmasiklik|uv run python -m scripts.gorev karmasiklik|asiri_karmasik +16 .*FAILED",
+     "cok-parametre|uv run python -m scripts.gorev lint|too-many-arguments: Too many arguments.*\\(5 > 4\\)",
+     "uzun-fonksiyon|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*uzun_fonksiyon\\(\\) 51 satir",
+     "uzun-dosya|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*dosya 301 satir",
+     "ic-ice-blok|uv run python -m scripts.gorev lint|too-many-nested-blocks: Too many nested blocks",
+     "kopya-blok|uv run python -m scripts.gorev kopya|Found [1-9][0-9]* clones",
+     "esik-500|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|uv run python -m scripts.gorev kapi|noqa bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "sifir-modul|PATH=\"$PWD/.kir-sahte:$PWD/.venv/bin:$PATH\" .venv/bin/python scripts/sinir.py|SINIR KAPISI KIRMIZI: taranan dosya sayisi 0"
+    ]
+   }
+  },
+  "python-cli-urun-profiller": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nozellik: notes\nprofiller:\n- belge\n- llm\nseviye: urun\nyigin: python-cli\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "python-cli.belge": [
+     "belge-altin-test|uv run python -m scripts.gorev test|FAILED tests/unit/test_belge_core.py::test_baski_kaynagi_altin",
+     "belge-yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1",
+     "belge-gevsek-dogrulama|uv run python -m scripts.gorev test|FAILED tests/unit/test_belge_core.py::test_kayit_coz_gecersiz_kaydi"
+    ],
+    "python-cli.llm": [
+     "llm-butce-kesici|uv run python -m scripts.gorev test|FAILED tests/unit/test_llm_.*butce",
+     "llm-yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1",
+     "llm-eval-esik|uv run python -m scripts.gorev eval|LLM EVAL KIRMIZI: dogruluk %[0-9]+ < esik %[0-9]+"
+    ],
+    "python-cli.mimari": [
+     "mimari-dongu|uv run python -m scripts.gorev sinir|Kardes paketler dongusuz .*BROKEN",
+     "mimari-adaptor-importu|uv run python -m scripts.gorev sinir|Adaptorler yalniz cli baglama noktasindan import edilir .*BROKEN",
+     "mimari-ozel-modul|uv run python -m scripts.gorev sinir|Ozel moduller yalniz kendi paketinden import edilir .*BROKEN",
+     "mimari-rehber-silme|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "bagimlilik-eksik|uv run python -m scripts.gorev bagimlilik|DEP001.* .numpy. imported but missing",
+     "bagimlilik-gecisli|uv run python -m scripts.gorev bagimlilik|DEP003.* .annotated_types. imported but it is a transitive dependency"
+    ],
+    "python-cli": [
+     "yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1",
+     "karmasiklik|uv run python -m scripts.gorev karmasiklik|asiri_karmasik +16 .*FAILED",
+     "cok-parametre|uv run python -m scripts.gorev lint|too-many-arguments: Too many arguments.*\\(5 > 4\\)",
+     "uzun-fonksiyon|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*uzun_fonksiyon\\(\\) 51 satir",
+     "uzun-dosya|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*dosya 301 satir",
+     "ic-ice-blok|uv run python -m scripts.gorev lint|too-many-nested-blocks: Too many nested blocks",
+     "kopya-blok|uv run python -m scripts.gorev kopya|Found [1-9][0-9]* clones",
+     "esik-500|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|uv run python -m scripts.gorev kapi|noqa bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "sifir-modul|PATH=\"$PWD/.kir-sahte:$PWD/.venv/bin:$PATH\" .venv/bin/python scripts/sinir.py|SINIR KAPISI KIRMIZI: taranan dosya sayisi 0"
+    ]
+   }
+  },
+  "python-cli-urun-veritabani": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nozellik: notes\nprofiller:\n- veritabani\nseviye: urun\nyigin: python-cli\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "python-cli.mimari": [
+     "mimari-dongu|uv run python -m scripts.gorev sinir|Kardes paketler dongusuz .*BROKEN",
+     "mimari-adaptor-importu|uv run python -m scripts.gorev sinir|Adaptorler yalniz cli baglama noktasindan import edilir .*BROKEN",
+     "mimari-ozel-modul|uv run python -m scripts.gorev sinir|Ozel moduller yalniz kendi paketinden import edilir .*BROKEN",
+     "mimari-rehber-silme|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "bagimlilik-eksik|uv run python -m scripts.gorev bagimlilik|DEP001.* .numpy. imported but missing",
+     "bagimlilik-gecisli|uv run python -m scripts.gorev bagimlilik|DEP003.* .annotated_types. imported but it is a transitive dependency"
+    ],
+    "python-cli": [
+     "yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1",
+     "karmasiklik|uv run python -m scripts.gorev karmasiklik|asiri_karmasik +16 .*FAILED",
+     "cok-parametre|uv run python -m scripts.gorev lint|too-many-arguments: Too many arguments.*\\(5 > 4\\)",
+     "uzun-fonksiyon|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*uzun_fonksiyon\\(\\) 51 satir",
+     "uzun-dosya|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*dosya 301 satir",
+     "ic-ice-blok|uv run python -m scripts.gorev lint|too-many-nested-blocks: Too many nested blocks",
+     "kopya-blok|uv run python -m scripts.gorev kopya|Found [1-9][0-9]* clones",
+     "esik-500|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|uv run python -m scripts.gorev kapi|noqa bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "sifir-modul|PATH=\"$PWD/.kir-sahte:$PWD/.venv/bin:$PATH\" .venv/bin/python scripts/sinir.py|SINIR KAPISI KIRMIZI: taranan dosya sayisi 0"
+    ],
+    "python-cli.veritabani": [
+     "veritabani-gocsuz-sema|uv run python -m scripts.gorev test|FAILED tests/integration/test_veritabani.py::test_goc_kapisi_sema_ile_gocler_esit",
+     "veritabani-goc-degisti|uv run python -m scripts.gorev goc|GOC KAPISI KIRMIZI: src/.*/0001_create_notes.py: uygulanmis goc degistirilemez",
+     "veritabani-downgrade|uv run python -m scripts.gorev test|FAILED tests/integration/test_veritabani.py::test_gocler_ileri_only_downgrade_yok",
+     "veritabani-cekirdek-orm|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1"
+    ]
+   }
+  },
+  "ts-kutuphane-prototip": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nozellik: metin\nprofiller: []\nseviye: prototip\nyigin: ts-kutuphane\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
+  "ts-kutuphane-prototip-mcp": {
+   "cevaplar": "ad: ornek-mcp\nci_surum: v0.4.0\ndeploy: true\nozellik: metin\nprofiller:\n  - mcp\nseviye: prototip\nyigin: ts-kutuphane\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
+  "vite-react-prototip": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nmasaustu: false\nozellik: tasks\nseviye: prototip\nyigin: vite-react\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "vite-react.boyut": [
+     "boyut-dist-asimi|npm run build && npm run boyut|Package size limit has exceeded",
+     "boyut-dist-tek-asimi|npm run build:tek && npm run boyut|Package size limit has exceeded",
+     "boyut-limit-gevsetme|npm run kapi|limiti 500 kB > paket_kb [0-9]+ kB"
+    ],
+    "vite-react.mimari": [
+     "mimari-platform-baglama|npm run sinir|adapters-only-from-compose: src/app/App\\.tsx -> src/platform/",
+     "mimari-store-baglama|npm run sinir|adapters-only-from-compose: src/app/ErrorBoundary\\.tsx -> src/features/tasks/local-storage-store",
+     "mimari-cozulemeyen-modul|npm run sinir|no-unresolvable: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|no-orphans: src/shared/kir\\.ts",
+     "mimari-dongu-modul|npm run sinir|no-circular: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|no-circular-folders: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "vite-react.platform": [
+     "features-platform|npm run sinir|features-not-to-platform",
+     "web-tauri|npm run sinir|platform-web-not-to-tauri",
+     "platform-app|npm run sinir|platform-not-to-app",
+     "min-version|npm run test|min_version",
+     "surum-uyumsuz|npm run build|surum\\.json version"
+    ],
+    "vite-react": [
+     "yasak-import-core-react|npm run sinir|core-is-pure",
+     "yasak-global-core-localstorage|npm run lint|noRestrictedGlobals",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet"
+    ]
+   }
+  },
+  "vite-react-urun": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nmasaustu: false\nozellik: tasks\nseviye: urun\nyigin: vite-react\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "vite-react.boyut": [
+     "boyut-dist-asimi|npm run build && npm run boyut|Package size limit has exceeded",
+     "boyut-dist-tek-asimi|npm run build:tek && npm run boyut|Package size limit has exceeded",
+     "boyut-limit-gevsetme|npm run kapi|limiti 500 kB > paket_kb [0-9]+ kB"
+    ],
+    "vite-react.mimari": [
+     "mimari-platform-baglama|npm run sinir|adapters-only-from-compose: src/app/App\\.tsx -> src/platform/",
+     "mimari-store-baglama|npm run sinir|adapters-only-from-compose: src/app/ErrorBoundary\\.tsx -> src/features/tasks/local-storage-store",
+     "mimari-cozulemeyen-modul|npm run sinir|no-unresolvable: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|no-orphans: src/shared/kir\\.ts",
+     "mimari-dongu-modul|npm run sinir|no-circular: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|no-circular-folders: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "vite-react.platform": [
+     "features-platform|npm run sinir|features-not-to-platform",
+     "web-tauri|npm run sinir|platform-web-not-to-tauri",
+     "platform-app|npm run sinir|platform-not-to-app",
+     "min-version|npm run test|min_version",
+     "surum-uyumsuz|npm run build|surum\\.json version"
+    ],
+    "vite-react": [
+     "yasak-import-core-react|npm run sinir|core-is-pure",
+     "yasak-global-core-localstorage|npm run lint|noRestrictedGlobals",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet"
+    ]
+   }
+  },
+  "vite-react-urun-masaustu": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nmasaustu: true\nozellik: tasks\nseviye: urun\nyigin: vite-react\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ],
+    "vite-react.boyut": [
+     "boyut-dist-asimi|npm run build && npm run boyut|Package size limit has exceeded",
+     "boyut-dist-tek-asimi|npm run build:tek && npm run boyut|Package size limit has exceeded",
+     "boyut-limit-gevsetme|npm run kapi|limiti 500 kB > paket_kb [0-9]+ kB"
+    ],
+    "vite-react.mimari": [
+     "mimari-platform-baglama|npm run sinir|adapters-only-from-compose: src/app/App\\.tsx -> src/platform/",
+     "mimari-store-baglama|npm run sinir|adapters-only-from-compose: src/app/ErrorBoundary\\.tsx -> src/features/tasks/local-storage-store",
+     "mimari-cozulemeyen-modul|npm run sinir|no-unresolvable: src/shared/kir\\.ts",
+     "mimari-yetim-modul|npm run sinir|no-orphans: src/shared/kir\\.ts",
+     "mimari-dongu-modul|npm run sinir|no-circular: src/shared/kir-",
+     "mimari-dongu-klasor|npm run sinir|no-circular-folders: src/(platform|shared) -> src/(platform|shared)"
+    ],
+    "vite-react.platform": [
+     "features-platform|npm run sinir|features-not-to-platform",
+     "web-tauri|npm run sinir|platform-web-not-to-tauri",
+     "platform-app|npm run sinir|platform-not-to-app",
+     "min-version|npm run test|min_version",
+     "surum-uyumsuz|npm run build|surum\\.json version",
+     "tauri-pubkey-bozuk|node scripts/tauri-dogrula.mjs|updater\\.pubkey geçersiz",
+     "tauri-endpoint-http|node scripts/tauri-dogrula.mjs|updater\\.endpoints yalnız https",
+     "tauri-izin-genis|node scripts/tauri-dogrula.mjs|izin izinli listede değil",
+     "tauri-imza-kimligi|node scripts/tauri-dogrula.mjs|bundle\\.macOS\\.signingIdentity \"-\" olmalı",
+     "tauri-anahtar-duz-metin|node scripts/tauri-dogrula.mjs|yalnız secrets bağlamından"
+    ],
+    "vite-react": [
+     "yasak-import-core-react|npm run sinir|core-is-pure",
+     "yasak-global-core-localstorage|npm run lint|noRestrictedGlobals",
+     "karmasiklik|npm run lint|noExcessiveCognitiveComplexity",
+     "uzun-fonksiyon|npm run lint|noExcessiveLinesPerFunction",
+     "ic-ice-blok|npm run lint|noExcessiveNestedBlocks",
+     "kopya-blok|npm run kopya|too many duplicates",
+     "cok-parametre|npm run lint|useMaxParams",
+     "uzun-dosya|npm run uzunluk|Dosya uzunluğu kapısı kırıldı",
+     "uzun-dosya-biome|npm run lint|noExcessiveLinesPerFile",
+     "sifir-modul|npm run sinir|taranan modül sayısı 0",
+     "esik-500|npm run kapi|KAPI UYUMU KIRMIZI",
+     "yeni-bastirma|npm run kapi|biome_ignore bastirma sayisi [0-9]+ > taban",
+     "mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\\.md yer tutucu içeriyor",
+     "kapsama-dusuk|npm run test|does not meet"
+    ]
+   }
+  }
+ }
+}

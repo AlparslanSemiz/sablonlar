@@ -1,7 +1,7 @@
 // TS yığınlarının (hono-workers, vite-react, astro-site) mimari kural kabulü: .dependency-cruiser.cjs
 // yapılandırmaları şablon dosyaları üzerinde, ağsız ve depcruise çalıştırmadan sınanır. Gerçek çalıştırma
 // (iskelet temiz, her kural bilerek kırılınca kırmızı) kök `gorev.py kontrol`un kir adımındadır
-// (betikler/kir/<yigin>.mimari.sh); burada kural şekli, kalıp isabeti, kir senaryolarının varlığı ve ADR'ler.
+// (betikler/kir/<yigin>.mimari.py); burada kural şekli, kalıp isabeti, kir senaryolarının varlığı ve ADR'ler.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -226,7 +226,7 @@ for (const [yigin, bilgi] of Object.entries(YIGINLAR)) {
   });
 }
 
-// --- kir/<yigin>.mimari.sh ------------------------------------------------------------------------
+// --- kir/<yigin>.mimari.py ------------------------------------------------------------------------
 function urunIskeleti(yigin) {
   const d = mkdtempSync(join(tmpdir(), "kabul-mimari-"));
   GECICI.push(d);
@@ -249,15 +249,12 @@ function satirAyir(satir) {
   const [ad, komut, ...regex] = satir.split("|");
   return [ad, komut, regex.join("|")];
 }
-// Mimari kir betiği .sh (eski) ya da .py (K36 sonrası) olabilir; yorumlayıcı uzantıdan seçilir.
-const betik = (yigin) => {
-  const py = join(KOK, "betikler", "kir", `${yigin}.mimari.py`);
-  return existsSync(py) ? py : join(KOK, "betikler", "kir", `${yigin}.mimari.sh`);
-};
-const calistir = (b, ...a) => spawnSync(b.endsWith(".py") ? "python3" : "bash", [b, ...a], { encoding: "utf8" });
+// Mimari kir betiği yalnız Python (K36).
+const betik = (yigin) => join(KOK, "betikler", "kir", `${yigin}.mimari.py`);
+const calistir = (b, ...a) => spawnSync("python3", [b, ...a], { encoding: "utf8" });
 
 for (const yigin of Object.keys(YIGINLAR)) {
-  test(`${yigin}.mimari.sh: her yeni kural için senaryo var, regex kural adı, üç alan dolu`, () => {
+  test(`${yigin}.mimari.py: her yeni kural için senaryo var, regex kural adı, üç alan dolu`, () => {
     const { d } = urunIskeleti(yigin);
     const s = calistir(betik(yigin), "liste", d);
     assert.equal(s.status, 0, s.stderr);
@@ -273,7 +270,7 @@ for (const yigin of Object.keys(YIGINLAR)) {
     assert.equal(new Set(adlar).size, adlar.length);
   });
 
-  test(`${yigin}.mimari.sh: başka yığının ürününde boş liste; bilinmeyen senaryo reddedilir`, () => {
+  test(`${yigin}.mimari.py: başka yığının ürününde boş liste; bilinmeyen senaryo reddedilir`, () => {
     const baska = yigin === "hono-workers" ? "vite-react" : "hono-workers";
     const { d } = urunIskeleti(baska);
     assert.equal(calistir(betik(yigin), "liste", d).stdout, "");
@@ -281,7 +278,7 @@ for (const yigin of Object.keys(YIGINLAR)) {
     assert.notEqual(calistir(betik(yigin), "uygula", "yok-boyle-senaryo", bu).status, 0);
   });
 
-  test(`${yigin}.mimari.sh: her senaryo üründe değişiklik üretir`, () => {
+  test(`${yigin}.mimari.py: her senaryo üründe değişiklik üretir`, () => {
     const { d: liste } = urunIskeleti(yigin);
     const adlar = calistir(betik(yigin), "liste", liste).stdout.split("\n").filter(Boolean).map((l) => satirAyir(l)[0]);
     for (const ad of adlar) {

@@ -97,11 +97,11 @@ test("kök README ve CHANGELOG: v0.4.0 kapıları (araç adları) ve güncelleme
   assert.match(r, /`onceki`/, "README önceki sürümden güncelleme adımını anlatmalı");
   assert.match(r, /_message_after_update/);
   assert.match(r, /duman\.yml/);
-  // Sürüm numaraları arac.sh ile aynıdır (belge sürüm uydurmaz).
-  const arac = oku("ortak", "betikler", "arac.sh");
-  for (const [ad, deger] of [["ACTIONLINT", /ACTIONLINT_SURUM="([\d.]+)"/], ["ZIZMOR", /ZIZMOR_SURUM="([\d.]+)"/], ["OASDIFF", /OASDIFF_SURUM="([\d.]+)"/]]) {
+  // Sürüm numaraları arac.py ile aynıdır (belge sürüm uydurmaz).
+  const arac = oku("ortak", "betikler", "arac.py");
+  for (const [ad, deger] of [["actionlint", /"actionlint":\s*Arac\(\s*"([\d.]+)"/], ["zizmor", /"zizmor":\s*Arac\(\s*"([\d.]+)"/], ["oasdiff", /"oasdiff":\s*Arac\(\s*"([\d.]+)"/]]) {
     const surum = deger.exec(arac)?.[1];
-    assert.ok(surum, `${ad} sürümü arac.sh'de yok`);
+    assert.ok(surum, `${ad} sürümü arac.py'de yok`);
     assert.ok(r.includes(surum) && c.includes(surum), `${ad} ${surum} README ve CHANGELOG'da yazmalı`);
   }
 });

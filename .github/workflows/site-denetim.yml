@@ -36,11 +36,7 @@ jobs:
       - name: Lighthouse CI (bütçe lighthouserc.json assert bölümünde; ihlal derlemeyi kırar)
         env:
           BUILD_DIZINI: ${{ inputs.build_dizini }}
-        run: |
-          set -euo pipefail
-          test -f lighthouserc.json
-          test -d "$BUILD_DIZINI"
-          npx --yes @lhci/cli@0.16.1 autorun --config=lighthouserc.json
+        run: test -f lighthouserc.json && test -d "$BUILD_DIZINI" && npx --yes @lhci/cli@0.16.1 autorun --config=lighthouserc.json
       - name: Kırık link denetimi (lychee; yapılandırma lychee.toml)
         uses: lycheeverse/lychee-action@e7477775783ea5526144ba13e8db5eec57747ce8 # v2.9.0
         with:
