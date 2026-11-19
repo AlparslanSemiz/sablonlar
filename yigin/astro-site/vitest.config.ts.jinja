@@ -1,0 +1,62 @@
+import { globSync } from "node:fs";
+import { cloudflareTest } from "@cloudflare/vitest-plugin";
+import { defineConfig, type TestProjectInlineConfiguration } from "vitest/config";
+
+// Stryker (mutasyon) yalnız saf çekirdek birim testlerini koşar: Workers havuzu yavaş, SEO testi dist/ ister.
+const mutasyon = process.env.STRYKER_MUTATOR_WORKER !== undefined;
+// Kenar testi (worker/**/*.workers.test.ts) henüz yoksa proje açılmaz; eklenince kendiliğinden devreye girer.
+const kenarVar = globSync("worker/**/*.workers.test.ts").length > 0;
+
+const birim: TestProjectInlineConfiguration = {
+  // Saf birim testleri: ağ ve çalışma zamanı yok, hızlı.
+  extends: false,
+  test: {
+    name: "birim",
+    environment: "node",
+    include: ["worker/core/**/*.test.ts", "src/**/*.test.ts"],
+  },
+};
+
+const kenar: TestProjectInlineConfiguration = {
+  // Kenar testleri: gerçek Workers çalışma zamanı (yerel workerd), ağ yok.
+  extends: false,
+  plugins: [
+    cloudflareTest({
+      wrangler: { configPath: "./wrangler.jsonc" },
+      miniflare: { bindings: { ENVIRONMENT: "test" } },
+    }),
+  ],
+  test: {
+    name: "kenar",
+    include: ["worker/**/*.workers.test.ts"],
+  },
+};
+
+const seo: TestProjectInlineConfiguration = {
+  // Derlenmiş site (dist/) üzerinde SEO denetimi; `npm run build` sonrası koşar.
+  extends: false,
+  test: {
+    name: "seo",
+    environment: "node",
+    include: ["tests/seo/**/*.test.ts"],
+  },
+};
+
+export default defineConfig({
+  test: {
+    coverage: {
+      provider: "istanbul",
+      include: ["worker/core/**/*.ts"],
+      exclude: ["**/*.test.ts"],
+      reporter: ["text", "json-summary"],
+      // Saf çekirdekte kapsama eşiği; düşürmek yasak (docs/MIMARI.md).
+      thresholds: {
+        lines: {{ esik_kapsama }},
+        statements: {{ esik_kapsama }},
+        branches: {{ esik_kapsama }},
+        functions: {{ esik_kapsama }},
+      },
+    },
+    projects: mutasyon ? [birim] : [birim, ...(kenarVar ? [kenar] : []), seo],
+  },
+});

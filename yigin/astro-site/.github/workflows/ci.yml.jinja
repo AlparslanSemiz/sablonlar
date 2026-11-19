@@ -1,0 +1,83 @@
+# Yeniden kullanılır iş akışları şablon reposundan, etiketle çağrılır ({{ ci_surum }}, sabit etiket; @main değil).
+# Seviye: {{ seviye }}. Derleme sitemap lastmod için git geçmişi ister: her checkout fetch-depth 0.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+{%- if seviye == 'urun' %}
+  schedule:
+    - cron: "17 4 * * 1"
+  workflow_dispatch:
+{%- endif %}
+
+permissions:
+  contents: read
+
+jobs:
+  kontrol:
+{%- if seviye == 'urun' %}
+    if: github.event_name != 'schedule'
+{%- endif %}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/node-kontrol.yml@{{ ci_surum }}
+    with:
+      e2e: {{ 'true' if seviye == 'urun' else 'false' }}
+
+  sir:
+{%- if seviye == 'urun' %}
+    if: github.event_name != 'schedule'
+{%- endif %}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }}
+{%- if seviye == 'urun' %}
+
+  # Lighthouse CI bütçesi (lighthouserc.json) ve lychee kırık link (lychee.toml); yalnız urun seviyesi.
+  site-denetim:
+    if: github.event_name != 'schedule'
+    uses: AlparslanSemiz/sablonlar/.github/workflows/site-denetim.yml@{{ ci_surum }}
+
+  # Haftalık; PR'ı kırmaz. Mutasyon puanı < %{{ esik_mutasyon }} ise kırmızı.
+  mutasyon:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    uses: AlparslanSemiz/sablonlar/.github/workflows/mutasyon.yml@{{ ci_surum }}
+    with:
+      tur: node
+
+  denetim:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    uses: AlparslanSemiz/sablonlar/.github/workflows/denetim.yml@{{ ci_surum }}
+    with:
+      tur: node
+{%- endif %}
+{%- if deploy and seviye == 'urun' %}
+
+  # Deploy: repo değişkeni CF_ENABLED='true' değilse iş kendini atlar (README "Deploy").
+  # Yalnız main'e push'ta, kontrol, sır taraması ve site denetimi yeşilse çalışır.
+  deploy:
+    needs: [kontrol, sir, site-denetim]
+{%- raw %}
+    if: ${{ vars.CF_ENABLED == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+{%- endraw %}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    concurrency: deploy-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - uses: cloudflare/wrangler-action@953926a2e2182532811c01a25e53647d93bf07c0 # v4.1.3
+        with:
+{%- raw %}
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+{%- endraw %}
+          command: deploy
+{%- endif %}

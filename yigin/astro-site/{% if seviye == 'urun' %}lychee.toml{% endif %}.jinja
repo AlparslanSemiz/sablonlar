@@ -1,0 +1,10 @@
+# Kırık link denetimi (lychee; kök site-denetim.yml çağırır, yalnız urun seviyesi).
+# Derlenmiş site (dist/) taranır; site içi bağlantılar dosya olarak çözülür, dış bağlantılar ağdan.
+max_redirects = 5
+timeout = 20
+max_retries = 2
+retry_wait_time = 5
+accept = ["200..=299", "429"]
+include_fragments = true
+# Henüz yayında olmayabilecek kendi alan adımız (canonical, hreflang, sitemap) ağdan denetlenmez.
+exclude = ['^https://{{ alan_adi | replace(".", "\\.") }}']
