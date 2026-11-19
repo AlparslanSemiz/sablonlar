@@ -1,0 +1,31 @@
+// Blog RSS'i (dil başına): /<dil>/rss.xml. XML saf işlevle üretilir (lib/rss.ts).
+
+import { getCollection } from "astro:content";
+import type { APIRoute } from "astro";
+import { ceviri } from "../../i18n";
+import { rssXml } from "../../lib/rss";
+import { type Dil, dilYollari, kok, site } from "../../lib/site";
+
+export const getStaticPaths = dilYollari;
+
+export const GET: APIRoute = async ({ params }) => {
+  const dil = params.dil as Dil;
+  const t = ceviri(dil).blog;
+  const yazilar = (await getCollection("blog")).filter((y) => y.id.startsWith(`${dil}/`));
+  const xml = rssXml(
+    {
+      baslik: `${t.seoBaslik} | ${site.ad}`,
+      aciklama: t.seoAciklama,
+      baglanti: `${kok}/${dil}/blog/`,
+      kendi: `${kok}/${dil}/rss.xml`,
+      dil,
+    },
+    yazilar.map((y) => ({
+      baslik: y.data.baslik,
+      aciklama: y.data.aciklama,
+      baglanti: `${kok}/${dil}/blog/${y.id.split("/")[1]}/`,
+      tarih: y.data.tarih,
+    })),
+  );
+  return new Response(xml, { headers: { "content-type": "application/rss+xml; charset=utf-8" } });
+};

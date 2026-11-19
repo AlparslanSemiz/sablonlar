@@ -1,0 +1,27 @@
+---
+import { getCollection } from "astro:content";
+import { ceviri } from "../../../i18n";
+import Taban from "../../../layouts/Taban.astro";
+import { type Dil, dilYollari } from "../../../lib/site";
+
+export const getStaticPaths = dilYollari;
+const dil = Astro.params.dil as Dil;
+const t = ceviri(dil);
+const yazilar = (await getCollection("blog"))
+  .filter((y) => y.id.startsWith(`${dil}/`))
+  .sort((a, b) => b.data.tarih.getTime() - a.data.tarih.getTime());
+---
+<Taban dil={dil} yol="blog/" baslik={t.blog.seoBaslik} aciklama={t.blog.seoAciklama}>
+  <h1>{t.blog.baslik}</h1>
+  <p><a href={`/${dil}/rss.xml`}>{t.blog.rss}</a></p>
+  {yazilar.length === 0 && <p>{t.blog.bos}</p>}
+  <ul>
+    {yazilar.map((y) => (
+      <li>
+        <a href={`/${dil}/blog/${y.id.split("/")[1]}/`}>{y.data.baslik}</a>
+        <time datetime={y.data.tarih.toISOString().slice(0, 10)}> {y.data.tarih.toISOString().slice(0, 10)}</time>
+        <p>{y.data.aciklama}</p>
+      </li>
+    ))}
+  </ul>
+</Taban>

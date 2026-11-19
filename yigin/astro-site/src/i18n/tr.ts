@@ -8,6 +8,8 @@ export const tr = {
     ana: "Ana sayfa",
     iletisim: "İletişim",
     dilSec: "Dil seçimi",
+    blog: "Blog",
+    bekleme: "Bekleme listesi",
   },
   altBilgi: {
     etiket: "Yasal bağlantılar",
@@ -71,6 +73,35 @@ export const tr = {
     haklarBaslik: "Haklarınız",
     haklar:
       "Verilerinize erişme, düzeltme, silme, işlemeyi kısıtlama, itiraz ve taşınabilirlik haklarına sahipsiniz; ayrıca yetkili veri koruma kurumuna şikâyet edebilirsiniz.",
+  },
+  blog: {
+    seoBaslik: "Blog",
+    seoAciklama: "Yazılar ve duyurular. Bu metni kendi blogunun açıklamasıyla değiştir.",
+    baslik: "Blog",
+    bos: "Henüz yazı yok.",
+    oku: "Yazıyı oku",
+    tumYazilar: "Tüm yazılar",
+    rss: "RSS ile takip et",
+  },
+  bekleme: {
+    seoBaslik: "Bekleme listesi",
+    seoAciklama: "Bekleme listesine katılın: yayınlandığında e-postayla haber verelim.",
+    baslik: "Bekleme listesi",
+    giris:
+      "E-posta adresinizi yazın; yayınlandığında haber verelim. Kaydınız e-postadaki bağlantıyla onaylanır.",
+    eposta: "E-posta adresiniz",
+    gonder: "Listeye katıl",
+    jsGerekli:
+      "Spam koruması (Cloudflare Turnstile) doğrulama için JavaScript ister. Katılmak için JavaScript'i açın.",
+    kontrolEt: "E-postanızı kontrol edin: kaydı onaylamanız için bir bağlantı gönderdik.",
+    onaylandi: "Teşekkürler, kaydınız onaylandı.",
+    silindi: "Kaydınız ve e-posta adresiniz silindi.",
+    gecersizBaglanti: "Bağlantı geçersiz ya da süresi dolmuş.",
+    dogrulamaHatasi: "Doğrulama başarısız oldu. Lütfen tekrar deneyin.",
+    gecersiz: "Geçerli bir e-posta adresi yazın.",
+    cokFazla: "Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.",
+    hata: "Şu anda kaydedilemedi. Lütfen daha sonra tekrar deneyin.",
+    balKovasi: "Bu alanı boş bırakın",
   },
   hata404: {
     seoBaslik: "Sayfa bulunamadı",

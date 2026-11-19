@@ -8,6 +8,8 @@ export const de = {
     ana: "Startseite",
     iletisim: "Kontakt",
     dilSec: "Sprachauswahl",
+    blog: "Blog",
+    bekleme: "Warteliste",
   },
   altBilgi: {
     etiket: "Rechtliche Hinweise",
@@ -74,6 +76,36 @@ export const de = {
     haklarBaslik: "Ihre Rechte",
     haklar:
       "Sie haben die Rechte auf Auskunft, Berichtigung, Löschung, Einschränkung, Widerspruch und Datenübertragbarkeit und können sich bei der zuständigen Datenschutzbehörde beschweren.",
+  },
+  blog: {
+    seoBaslik: "Blog",
+    seoAciklama:
+      "Beiträge und Neuigkeiten. Ersetze diesen Text durch die Beschreibung deines Blogs.",
+    baslik: "Blog",
+    bos: "Noch keine Beiträge.",
+    oku: "Beitrag lesen",
+    tumYazilar: "Alle Beiträge",
+    rss: "Per RSS folgen",
+  },
+  bekleme: {
+    seoBaslik: "Warteliste",
+    seoAciklama: "Tragen Sie sich in die Warteliste ein: Wir informieren Sie per E-Mail zum Start.",
+    baslik: "Warteliste",
+    giris:
+      "Geben Sie Ihre E-Mail-Adresse ein; wir melden uns zum Start. Der Eintrag wird über einen Link in einer E-Mail bestätigt.",
+    eposta: "Ihre E-Mail-Adresse",
+    gonder: "In die Liste eintragen",
+    jsGerekli:
+      "Der Spamschutz (Cloudflare Turnstile) benötigt JavaScript. Aktivieren Sie JavaScript zum Eintragen.",
+    kontrolEt: "Bitte prüfen Sie Ihr Postfach: Wir haben einen Bestätigungslink gesendet.",
+    onaylandi: "Vielen Dank, Ihr Eintrag ist bestätigt.",
+    silindi: "Ihr Eintrag und Ihre E-Mail-Adresse wurden gelöscht.",
+    gecersizBaglanti: "Der Link ist ungültig oder abgelaufen.",
+    dogrulamaHatasi: "Die Prüfung ist fehlgeschlagen. Bitte versuchen Sie es erneut.",
+    gecersiz: "Geben Sie eine gültige E-Mail-Adresse ein.",
+    cokFazla: "Zu viele Versuche. Bitte warten Sie kurz und versuchen Sie es erneut.",
+    hata: "Das Speichern ist gerade nicht möglich. Bitte versuchen Sie es später erneut.",
+    balKovasi: "Dieses Feld leer lassen",
   },
   hata404: {
     seoBaslik: "Seite nicht gefunden",

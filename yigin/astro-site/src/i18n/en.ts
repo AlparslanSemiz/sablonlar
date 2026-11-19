@@ -8,6 +8,8 @@ export const en = {
     ana: "Home",
     iletisim: "Contact",
     dilSec: "Language selection",
+    blog: "Blog",
+    bekleme: "Waiting list",
   },
   altBilgi: {
     etiket: "Legal links",
@@ -73,6 +75,35 @@ export const en = {
     haklarBaslik: "Your rights",
     haklar:
       "You have the rights of access, rectification, erasure, restriction, objection and data portability, and you may complain to the competent data protection authority.",
+  },
+  blog: {
+    seoBaslik: "Blog",
+    seoAciklama: "Posts and announcements. Replace this text with your blog description.",
+    baslik: "Blog",
+    bos: "No posts yet.",
+    oku: "Read the post",
+    tumYazilar: "All posts",
+    rss: "Follow via RSS",
+  },
+  bekleme: {
+    seoBaslik: "Waiting list",
+    seoAciklama: "Join the waiting list: we will email you when it launches.",
+    baslik: "Waiting list",
+    giris:
+      "Enter your email address and we will let you know at launch. Your entry is confirmed through a link in an email.",
+    eposta: "Your email address",
+    gonder: "Join the list",
+    jsGerekli:
+      "Spam protection (Cloudflare Turnstile) needs JavaScript to verify. Enable JavaScript to join.",
+    kontrolEt: "Check your inbox: we sent a link to confirm your entry.",
+    onaylandi: "Thank you, your entry is confirmed.",
+    silindi: "Your entry and email address have been deleted.",
+    gecersizBaglanti: "The link is invalid or has expired.",
+    dogrulamaHatasi: "Verification failed. Please try again.",
+    gecersiz: "Enter a valid email address.",
+    cokFazla: "Too many attempts. Please wait a moment and try again.",
+    hata: "Could not be saved right now. Please try again later.",
+    balKovasi: "Leave this field empty",
   },
   hata404: {
     seoBaslik: "Page not found",

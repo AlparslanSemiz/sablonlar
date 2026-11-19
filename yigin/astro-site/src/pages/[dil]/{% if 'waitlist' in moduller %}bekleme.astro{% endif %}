@@ -1,0 +1,41 @@
+---
+// Bekleme listesi sayfası (waitlist modülü): e-posta + Turnstile + honeypot; çift onay e-postayla.
+// JS'siz de çalışır (POST /api/bekleme -> 303 #durum); ödeme ya da başka veri toplanmaz.
+
+import { ceviri } from "../../i18n";
+import Taban from "../../layouts/Taban.astro";
+import { type Dil, dilYollari } from "../../lib/site";
+
+export const getStaticPaths = dilYollari;
+const dil = Astro.params.dil as Dil;
+const t = ceviri(dil).bekleme;
+const siteAnahtari = import.meta.env.PUBLIC_TURNSTILE_SITEKEY || "1x00000000000000000000AA";
+const durumlar = [
+  ["kontrol-et", t.kontrolEt],
+  ["onaylandi", t.onaylandi],
+  ["silindi", t.silindi],
+  ["gecersiz-baglanti", t.gecersizBaglanti],
+  ["dogrulama-hatasi", t.dogrulamaHatasi],
+  ["gecersiz", t.gecersiz],
+  ["cok-fazla", t.cokFazla],
+  ["hata", t.hata],
+] as const;
+---
+<Taban dil={dil} yol="bekleme/" baslik={t.seoBaslik} aciklama={t.seoAciklama}>
+  <h1>{t.baslik}</h1>
+  <p>{t.giris}</p>
+  {durumlar.map(([kimlik, metin]) => <p id={kimlik} class="durum" role="status">{metin}</p>)}
+  <form method="post" action="/api/bekleme" accept-charset="utf-8">
+    <input type="hidden" name="dil" value={dil} />
+    <label for="bekleme-eposta">{t.eposta}</label>
+    <input id="bekleme-eposta" name="eposta" type="email" autocomplete="email" required maxlength="200" />
+    <div hidden>
+      <label for="bekleme-web">{t.balKovasi}</label>
+      <input id="bekleme-web" name="website" type="text" tabindex="-1" autocomplete="off" />
+    </div>
+    <div class="cf-turnstile" data-sitekey={siteAnahtari} data-language={dil}></div>
+    <noscript><p>{t.jsGerekli}</p></noscript>
+    <button type="submit">{t.gonder}</button>
+  </form>
+  <script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+</Taban>

@@ -236,7 +236,8 @@ test("A4: modülsüz prototipte blog/waitlist/alt-alan dosyası ve bağlaması y
   for (const d of [...BLOG.slice(1), ...BEKLEME]) assert.ok(!varMi(urun, d), `modülsüz üründe var: ${d}`);
   assert.ok(!varMi(urun, "src/content/blog"), "blog içerik dizini koşulsuz üretiliyor");
   const w = oku(urun, "wrangler.jsonc");
-  assert.ok(!/d1_databases|jurisdiction|custom_domain/.test(w), "wrangler modülsüz üründe D1/alt alan taşıyor");
+  assert.ok(!/d1_databases|jurisdiction|crons/.test(w), "wrangler modülsüz üründe D1/cron taşıyor");
+  assert.ok(!/"pattern":\s*"app\./.test(w), "wrangler modülsüz üründe alt alan route'u taşıyor");
 });
 
 test("A4: blog + waitlist + alt-alan ürünü modül dosyalarını, D1 AB jurisdiction'ını ve alt alanı üretir", () => {
@@ -266,7 +267,7 @@ test("A4: blog RSS saf fonksiyon + testli; SEO testi blog sayfalarını da kapsa
   const rss = readdirSync(join(urun, "src", "lib")).filter((a) => a.startsWith("rss"));
   assert.ok(rss.includes("rss.ts") && rss.includes("rss.test.ts"), "rss.ts ve rss.test.ts yok");
   assert.match(oku(urun, "src/lib/rss.test.ts"), /<rss|<channel|<item/);
-  assert.match(oku(urun, "tests/seo/dist.test.ts"), /blog/, "SEO testi blog sayfalarını kapsamıyor");
+  assert.match(oku(urun, "tests/seo/dist.test.ts"), /dosyalar\(DIST/, "SEO testi dist'teki bütün sayfaları gezmiyor (blog dahil)");
 });
 
 test("A4: e2e testleri JS kapalı gezinti, axe ve iletişim formu (honeypot görünmez) için üründe var", () => {
@@ -329,13 +330,14 @@ test("mimari_denetim: doldurulmuş astro ürünü yeşil; wrangler'a gerçek acc
 test("astro ürünü: sır biçimli dizge, gerçek e-posta ve yer tutucu yasal alan yok (kombinasyon cevaplarıyla)", () => {
   const urun = astro("urun", MODULLER);
   const sirDeseni = /(ghp_[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[A-Za-z0-9]{32,}|xox[bp]-[A-Za-z0-9-]{20,}|[0-9]{8,10}:AA[A-Za-z0-9_-]{30,})/;
-  const eposta = /[A-Za-z0-9._%+-]+@(?!example\.(com|org)\b|ornek)[A-Za-z0-9-]+\.[A-Za-z]{2,}/;
+  const adaylar = /[A-Za-z0-9._%+-]+@([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,})\b/g;
+  const kurgusal = /(^|\.)example(\.|$)|\.(invalid|test|localhost)$|^ornek|^v?\d+(\.\d+)+$|^[a-z]+\.(github\.com)$/i;
   for (const d of tumDosyalar(urun)) {
     if (/package-lock\.json$|\.png$/.test(d)) continue;
     const m = readFileSync(d, "utf8");
     assert.ok(!sirDeseni.test(m), `sır biçimli dizge: ${d}`);
-    const hit = m.split("\n").find((s) => eposta.test(s) && !/@(types|astrojs|cloudflare|biomejs|axe-core|playwright|stryker|vitest|\w+\/)/.test(s) && !/\bnoreply|\w+@\d|@v?\d/.test(s));
-    assert.ok(!hit, `gerçek e-posta deseni: ${d}: ${hit}`);
+    const gercek = [...m.matchAll(adaylar)].map((e) => e[1]).filter((alan) => !kurgusal.test(alan ?? ""));
+    assert.deepEqual(gercek, [], `gerçek e-posta deseni: ${d}`);
   }
   const cfg = JSON.parse(oku(urun, "site.config.json"));
   assert.ok(!JSON.stringify(cfg).includes("‹"), "doldurulmuş üründe yer tutucu kaldı");

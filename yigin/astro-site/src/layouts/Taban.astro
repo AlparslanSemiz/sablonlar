@@ -20,10 +20,20 @@ const { dil, diller = site.diller, ...seo } = Astro.props;
 const t = ceviri(dil);
 const aktifYol = seo.yol ?? "";
 const analitikToken = import.meta.env.PUBLIC_CF_ANALYTICS_TOKEN ?? "";
+// Seçmeli modül sayfaları (yoksa glob boş döner): blog ve waitlist bağlantıları kendiliğinden görünür.
+const modulSayfalari = Object.keys(
+  import.meta.glob(["../pages/*/blog/index.astro", "../pages/*/bekleme.astro"]),
+);
+const blogVar = modulSayfalari.some((s) => s.includes("/blog/"));
+const beklemeVar = modulSayfalari.some((s) => s.endsWith("/bekleme.astro"));
 const gezinti = [
   { yol: "", ad: t.gezinti.ana },
+  ...(blogVar ? [{ yol: "blog/", ad: t.gezinti.blog }] : []),
+  ...(beklemeVar ? [{ yol: "bekleme/", ad: t.gezinti.bekleme }] : []),
   { yol: "iletisim/", ad: t.gezinti.iletisim },
 ];
+const aktifMi = (yol: string): boolean =>
+  yol === aktifYol || (yol !== "" && aktifYol.startsWith(yol));
 ---
 <!doctype html>
 <html lang={dil}>
@@ -31,6 +41,7 @@ const gezinti = [
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <Seo dil={dil} diller={diller} {...seo} />
+    {blogVar && <link rel="alternate" type="application/rss+xml" title={t.blog.rss} href={`/${dil}/rss.xml`} />}
     {
       analitikToken !== "" && (
         <script
@@ -46,7 +57,7 @@ const gezinti = [
     <a class="atla" href="#icerik">{t.atla}</a>
     <header>
       <nav aria-label={t.gezinti.etiket}>
-        {gezinti.map((g) => <a href={`/${dil}/${g.yol}`} aria-current={g.yol === aktifYol ? "page" : undefined}>{g.ad}</a>)}
+        {gezinti.map((g) => <a href={`/${dil}/${g.yol}`} aria-current={aktifMi(g.yol) ? "page" : undefined}>{g.ad}</a>)}
       </nav>
       <nav aria-label={t.gezinti.dilSec} class="diller">
         {diller.map((d) => <a href={`/${d}/${aktifYol}`} lang={d} hreflang={d} aria-current={d === dil ? "true" : undefined}>{ceviri(d).dilAdi}</a>)}

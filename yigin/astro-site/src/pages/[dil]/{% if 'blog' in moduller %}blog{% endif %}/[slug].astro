@@ -1,0 +1,41 @@
+---
+import { getCollection, render } from "astro:content";
+import { ceviri } from "../../../i18n";
+import Taban from "../../../layouts/Taban.astro";
+import { type Dil, kok, site } from "../../../lib/site";
+
+export async function getStaticPaths() {
+  const hepsi = await getCollection("blog");
+  return hepsi.map((yazi) => {
+    const [dil, slug] = yazi.id.split("/") as [Dil, string];
+    const diller = hepsi.filter((y) => y.id.endsWith(`/${slug}`)).map((y) => y.id.split("/")[0] as Dil);
+    return { params: { dil, slug }, props: { yazi, diller } };
+  });
+}
+
+const { yazi, diller } = Astro.props;
+const dil = Astro.params.dil as Dil;
+const slug = Astro.params.slug as string;
+const t = ceviri(dil);
+const { Content } = await render(yazi);
+const url = `${kok}/${dil}/blog/${slug}/`;
+const ld = {
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  headline: yazi.data.baslik,
+  description: yazi.data.aciklama,
+  datePublished: yazi.data.tarih.toISOString(),
+  inLanguage: dil,
+  url,
+  mainEntityOfPage: url,
+  isPartOf: { "@type": "WebSite", name: site.ad, url: `${kok}/${dil}/` },
+};
+---
+<Taban dil={dil} yol={`blog/${slug}/`} diller={diller} baslik={yazi.data.baslik} aciklama={yazi.data.aciklama} jsonLdVeri={ld}>
+  <article>
+    <h1>{yazi.data.baslik}</h1>
+    <p><time datetime={yazi.data.tarih.toISOString().slice(0, 10)}>{yazi.data.tarih.toISOString().slice(0, 10)}</time></p>
+    <Content />
+  </article>
+  <p><a href={`/${dil}/blog/`}>{t.blog.tumYazilar}</a></p>
+</Taban>

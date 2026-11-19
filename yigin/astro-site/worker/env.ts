@@ -11,6 +11,8 @@ export interface Env {
   CONTACT_EMAIL: SendEmail;
   /** Workers Rate Limiting bağlaması (isolate'lar arası best-effort; ADR 0004). */
   HIZ_SINIRI: RateLimit;
+  /** waitlist modülü: D1 veritabanı (AB jurisdiction; wrangler.jsonc). Modül yoksa bağlama da yoktur. */
+  DB?: D1Database | undefined;
   /** SECRET: iletişim mesajlarının gideceği doğrulanmış adres (Email Routing'de doğrulanmış olmalı). */
   CONTACT_TO?: string;
   /** SECRET: Turnstile gizli anahtarı (site anahtarı herkese açıktır, derleme değişkenidir). */
