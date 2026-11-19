@@ -328,11 +328,38 @@ class CliTest(unittest.TestCase):
             self.assertEqual(gorev.main(["kontrol", "--kombinasyon", "yok-boyle"], Sahte()), 1)
 
 
+class KirYorumlayiciTest(unittest.TestCase):
+    """K36: yeni kapı kırma betikleri Python'dur; eski .sh eklentileri bash ile koşar."""
+
+    ENV = DenemeTest.ENV
+    deneme = DenemeTest.deneme
+
+    def test_uzantiya_gore_yorumlayici(self):
+        self.assertEqual(gorev.kir_yorumlayici(Path("hono-ssr.py")), [sys.executable])
+        self.assertEqual(gorev.kir_yorumlayici(Path("hono-workers.sh")), ["bash"])
+
+    def test_py_ana_ve_eklenti_betikleri_bulunur(self):
+        with tempfile.TemporaryDirectory() as t:
+            kir = Path(t)
+            for ad in ("hono-ssr.py", "hono-ssr.mimari.py", "ortak.kalinti.sh", "hono-workers.sh", "notlar.txt"):
+                (kir / ad).write_text("", encoding="utf-8")
+            calisan = []
+
+            def yanit(argv):
+                calisan.append(Path(argv[1]).name)
+                return 0, ""
+
+            d, _ = self.deneme(yigin="hono-ssr", yanit=yanit)
+            d.kir_dizini = kir
+            d.kapi_kir()
+            self.assertEqual(calisan, ["hono-ssr.py", "hono-ssr.mimari.py", "ortak.kalinti.sh"])
+
+
 class DepoTemizligiTest(unittest.TestCase):
     """K36: depoda Makefile ve shell betiği kalmaz (yalnız aşağıdaki, ayrı işte taşınacak istisnalar)."""
 
     # Taşınmayı bekleyen kapı kırma eklentileri ve araç indirici (ayrı iş; liste küçülür, büyümez).
-    ISTISNA_ONEKLERI = ("betikler/kir/", "ortak/betikler/arac.sh", "yigin/astro-site/scripts/arac.sh", "yigin/hono-workers/scripts/arac.sh", "yigin/python-cli/scripts/arac.sh", "yigin/vite-react/scripts/arac.sh", "yigin/ts-kutuphane/scripts/arac.sh")
+    ISTISNA_ONEKLERI = ("betikler/kir/", "ortak/betikler/arac.sh", "yigin/astro-site/scripts/arac.sh", "yigin/hono-workers/scripts/arac.sh", "yigin/python-cli/scripts/arac.sh", "yigin/vite-react/scripts/arac.sh", "yigin/ts-kutuphane/scripts/arac.sh", "yigin/hono-ssr/scripts/arac.sh")
 
     def izlenen(self):
         cikti = subprocess.run(

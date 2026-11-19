@@ -14,10 +14,11 @@ const KOK = fileURLToPath(new URL("../../", import.meta.url));
 // astro-site yığını yigin/ altına eklendiği anda bütün yığın döngülerine girer (var olmayan yığın
 // için testler boşuna kırmızı olmaz). Stryker/mutasyon yalnız ilk üç yığındadır (MUTASYONLU).
 const ASTRO = existsSync(join(KOK, "yigin", "astro-site")) ? ["astro-site"] : [];
-const YIGINLAR = ["hono-workers", "python-cli", "vite-react", ...ASTRO];
-const TS_YIGINLARI = ["hono-workers", "vite-react", ...ASTRO];
-const MUTASYONLU = ["hono-workers", "python-cli", "vite-react"];
-const STRYKERLI = ["hono-workers", "vite-react"];
+const SSR = existsSync(join(KOK, "yigin", "hono-ssr")) ? ["hono-ssr"] : [];
+const YIGINLAR = ["hono-workers", "python-cli", "vite-react", ...ASTRO, ...SSR];
+const TS_YIGINLARI = ["hono-workers", "vite-react", ...ASTRO, ...SSR];
+const MUTASYONLU = ["hono-workers", "python-cli", "vite-react", ...SSR];
+const STRYKERLI = ["hono-workers", "vite-react", ...SSR];
 const IS_AKISLARI = ["node-kontrol", "python-kontrol", "mutasyon", "denetim", "sir"];
 const GECICI = [];
 
@@ -100,9 +101,11 @@ test("2: gorev.py dene geçersiz yığın/seviyeyi üretime girmeden reddeder", 
 // --- Ölçüt 5: kapı kırma betikleri -----------------------------------------------------
 test("5: her yığının kapı kırma listesi sınır, karmaşıklık ve sıfır-modül kapılarını içerir", () => {
   for (const yg of YIGINLAR) {
-    const betik = yol("betikler", "kir", `${yg}.sh`);
+    // Ana kir betiği .sh (eski) ya da .py (K36: yeni betikler Python) olabilir.
+    const py = yol("betikler", "kir", `${yg}.py`);
+    const betik = existsSync(py) ? py : yol("betikler", "kir", `${yg}.sh`);
     assert.ok(existsSync(betik), `${yg}: kir betiği yok`);
-    const r = kos("bash", [betik, "liste"], { cwd: gecici() });
+    const r = kos(betik.endsWith(".py") ? "python3" : "bash", [betik, "liste"], { cwd: gecici() });
     assert.equal(r.status, 0, r.stderr);
     const satirlar = r.stdout.split("\n").filter(Boolean);
     assert.ok(satirlar.length >= 3, `${yg}: en az 3 kapı bekleniyordu`);

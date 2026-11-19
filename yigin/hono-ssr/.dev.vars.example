@@ -1,0 +1,5 @@
+# Kopyala: cp .dev.vars.example .dev.vars   (.dev.vars git'e girmez)
+# Gerçek sırlar buraya YAZILMAZ; canlıda `wrangler secret put` ile verilir.
+# Yerelde bu dosya wrangler.jsonc'taki vars değerlerini ezer.
+ENVIRONMENT=development
+LOG_LEVEL=debug

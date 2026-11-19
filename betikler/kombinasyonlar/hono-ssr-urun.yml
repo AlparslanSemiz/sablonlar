@@ -1,0 +1,5 @@
+# Kombinasyon: hono-ssr urun. Varsayılandan farklı ad ve özellik değeriyle üretim.
+yigin: hono-ssr
+seviye: urun
+ad: ornek-uygulama
+ozellik: gorevler

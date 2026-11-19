@@ -53,6 +53,17 @@ const YIGINLAR = {
     kirKurallari: ["adaptor-yalniz-baglama-noktasindan", "cozulemeyen-modul-yok", "dongu-yok", "dongu-yok-klasor"],
     iskelet: ["worker/guvenlik.ts", "worker/iletisim/adaptorler.ts", "worker/core/yanit.ts"],
   },
+  "hono-ssr": {
+    adr: "0005-mimari-kurallar-arac.md",
+    adaptor: "adaptor-yalniz-baglama-noktasindan",
+    cozulemeyen: "cozulemeyen-modul-yok",
+    yetim: { ad: "yetim-modul-yok", severity: "error" },
+    dongu: "dongu-yok",
+    klasor: "dongu-yok-klasor",
+    sanal: ["cloudflare:workers"],
+    kirKurallari: ["adaptor-yalniz-baglama-noktasindan", "cozulemeyen-modul-yok", "yetim-modul-yok", "routes-zod-ister", "gorunum-saf", "dongu-yok", "dongu-yok-klasor"],
+    iskelet: ["src/shared/ids.ts", "src/platform/app-env.ts", "src/features/notlar/routes.tsx", "src/features/notlar/sayfalar.tsx", "src/features/notlar/d1-depo.ts"],
+  },
 };
 
 const yapilandirma = (yigin) => require(join(KOK, "yigin", yigin, ".dependency-cruiser.cjs"));
@@ -238,8 +249,12 @@ function satirAyir(satir) {
   const [ad, komut, ...regex] = satir.split("|");
   return [ad, komut, regex.join("|")];
 }
-const betik = (yigin) => join(KOK, "betikler", "kir", `${yigin}.mimari.sh`);
-const calistir = (...a) => spawnSync("bash", a, { encoding: "utf8" });
+// Mimari kir betiği .sh (eski) ya da .py (K36 sonrası) olabilir; yorumlayıcı uzantıdan seçilir.
+const betik = (yigin) => {
+  const py = join(KOK, "betikler", "kir", `${yigin}.mimari.py`);
+  return existsSync(py) ? py : join(KOK, "betikler", "kir", `${yigin}.mimari.sh`);
+};
+const calistir = (b, ...a) => spawnSync(b.endsWith(".py") ? "python3" : "bash", [b, ...a], { encoding: "utf8" });
 
 for (const yigin of Object.keys(YIGINLAR)) {
   test(`${yigin}.mimari.sh: her yeni kural için senaryo var, regex kural adı, üç alan dolu`, () => {

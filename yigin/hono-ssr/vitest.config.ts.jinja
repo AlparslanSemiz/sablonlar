@@ -1,0 +1,54 @@
+import path from "node:path";
+import { cloudflareTest, readD1Migrations } from "@cloudflare/vitest-plugin";
+import { defineConfig } from "vitest/config";
+
+const migrations = await readD1Migrations(path.join(import.meta.dirname, "migrations"));
+
+// Kenar testleri: gerçek Workers çalışma zamanı (yerel workerd) + gerçek (yerel) D1, mock yok.
+const KENAR = ["src/**/routes.test.tsx", "src/**/*.workers.test.{ts,tsx}", "src/index.test.tsx"];
+
+export default defineConfig({
+  test: {
+    coverage: {
+      provider: "istanbul",
+      include: ["src/features/*/core.ts", "src/shared/authorize.ts", "src/shared/ids.ts"],
+      reporter: ["text", "json-summary"],
+      // Çekirdek ve saf paylaşılan kodda kapsama eşiği; düşürmek yasak (docs/MIMARI.md, kod-kalitesi).
+      thresholds: {
+        lines: {{ esik_kapsama }},
+        statements: {{ esik_kapsama }},
+        branches: {{ esik_kapsama }},
+        functions: {{ esik_kapsama }},
+      },
+    },
+    projects: [
+      {
+        // Saf birim testleri ve JSX görünümleri: veritabanı ve HTTP yok, hızlı.
+        extends: false,
+        test: {
+          name: "birim",
+          environment: "node",
+          include: ["src/**/*.test.{ts,tsx}"],
+          exclude: KENAR,
+        },
+      },
+      {
+        extends: false,
+        plugins: [
+          cloudflareTest({
+            wrangler: { configPath: "./wrangler.jsonc" },
+            // PAROLA_TEKRAR testte düşüktür (hız); üretim değeri wrangler.jsonc'ta, sınırı env.ts'te.
+            miniflare: {
+              bindings: { TEST_MIGRATIONS: migrations, ENVIRONMENT: "test", PAROLA_TEKRAR: "1000" },
+            },
+          }),
+        ],
+        test: {
+          name: "kenar",
+          include: KENAR,
+          setupFiles: ["./test/apply-migrations.ts"],
+        },
+      },
+    ],
+  },
+});

@@ -32,6 +32,7 @@ yigin:
     astro-site: astro-site
     godot-oyun: godot-oyun
     ts-kutuphane: ts-kutuphane
+    hono-ssr: hono-ssr
 
 ad:
   type: str
@@ -46,7 +47,7 @@ ozellik:
   type: str
   help: İlk özelliğin adı (örnek özellik bu adla üretilir)
   default: >-
-    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks', 'astro-site': 'iletisim', 'godot-oyun': 'skor', 'ts-kutuphane': 'metin'}[yigin] }}
+    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks', 'astro-site': 'iletisim', 'godot-oyun': 'skor', 'ts-kutuphane': 'metin', 'hono-ssr': 'notlar'}[yigin] }}
   validator: >-
     {% if not (ozellik | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
     Özellik adı slug olmalı: küçük harfle başlar; küçük harf, rakam ve tek tire içerir.
@@ -64,7 +65,7 @@ seviye:
 
 deploy:
   type: bool
-  help: Dağıtım/yayın iş akışları (hono deploy işi, python surum.yml, ts-kutuphane elle npm yayini yayin.yml) üretilsin mi?
+  help: Dağıtım/yayın iş akışları (hono-workers ve hono-ssr deploy işi, python surum.yml, ts-kutuphane elle npm yayini yayin.yml) üretilsin mi?
   default: true
 
 alan_adi:

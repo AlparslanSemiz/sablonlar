@@ -1,0 +1,94 @@
+# Mimari Karar Belgesi: {{ ad }}
+
+Tarih: <tarih> · Tür: Dinamik web uygulaması (şablon) · Kademe: 1 (prototip / iç araç)
+
+> Bu belge `sablonlar` şablonunun `hono-ssr` yığınından üretildi (seviye: {{ seviye }}, bkz. `docs/adr/0001-seviye-ve-kapilar.md`). Adım 0 ürüne göre doldurulur; diğer adımlar şablonun varsayılan kararlarını gösterir ve ürün sapınca güncellenir (sapma = ADR). Kurallar: `AGENTS.md`.
+
+## İlkeler
+
+- Varsayılanla başla, kanıtla sap. Sapma ADR ister.
+- Tek yönlü [1Y] kapılara zaman harca; iki yönlülere [2Y] harcama.
+- Önce modüler monolit; tek Worker, net sınırlar.
+- Kurallar yazılı kalmaz, denetlenir (CI: biome, tsc, depcruise, knip, vitest, Playwright).
+
+## Adım 0: Ürün profili (ürün doldurur)
+
+| Soru                                                    | Cevap                      | Etkilediği karar              |
+| ------------------------------------------------------- | -------------------------- | ----------------------------- |
+| Ürün tek cümlede ne yapıyor?                            | <doldur>                   | Modül sınırları               |
+| Kullanıcı kim, ilk yıl kaç kişi?                        | <doldur>                   | Barındırma, ölçek, plan       |
+| Başarı ölçüsü ve sıralı ilk 3 kalite hedefi?            | <doldur>                   | SLO, test çıtası              |
+| Neler yapılmayacak?                                     | <doldur>                   | Kapsam                        |
+| İstemci etkileşimi (JS) gerekiyor mu?                   | <doldur>                   | ADR 0002 (ada/betik)          |
+| Kim giriş yapıyor, roller var mı? E-posta doğrulama?    | <doldur>                   | ADR 0003                      |
+| Kişisel veri var mı? (GDPR, AB/Almanya)                 | <doldur>                   | Sunucu yeri, log, silme akışı |
+| Aylık bütçe? Ücretsiz katman yeter mi?                  | <doldur> (varsayılan 0 €)  | Parola tekrar sayısı (CPU)    |
+| Haftalık saat ve ilk sürüme kaç hafta?                  | <doldur>                   | Hazır servis oranı            |
+
+## Adım 1: Tek yönlü kapılar (şablon varsayılanları)
+
+| #   | Karar [1Y]                     | Varsayılan                         | Seçim                                     | ADR  |
+| --- | ------------------------------ | ---------------------------------- | ----------------------------------------- | ---- |
+| 1   | Amaç ve platform               | Profilden                          | <doldur>                                  |      |
+| 2   | Veri sınıflandırması, gizlilik | Kişisel veri en aza, AB'de         | E-posta + parola özeti; D1 `--jurisdiction eu` | 0004 |
+| 3   | Yığın ve barındırma            | TS + Hono SSR + Cloudflare Workers | Aynı                                      | 0002 |
+| 4   | Ana veri deposu                | D1                                 | D1, düz SQL                               | 0004 |
+| 5   | Kimlik ve yetki                | Kendi oturum katmanı + `authorize()` | PBKDF2, D1 oturumları, varsayılan red   | 0003 |
+| 6   | Kimlik biçimi                  | UUIDv7, UTC                        | `src/shared/ids.ts`                       |      |
+| 7   | Kod ve varlık lisansı          | K27                                | MIT (kod)                                 |      |
+| 8   | Yedek, RPO/RTO                 | Günlük dışa aktarım, RPO 24 sa     | <doldur>                                  |      |
+
+## Adım 2: Katman tablosu
+
+| Katman      | Seçim                                                       | Not      |
+| ----------- | ----------------------------------------------------------- | -------- |
+| Çatı        | Hono + `hono/jsx` (sunucuda HTML, PRG formlar, istemci JS yok) | ADR 0002 |
+| Dil         | TypeScript strict                                           |          |
+| ORM         | Yok, düz SQL                                                | ADR 0004 |
+| Doğrulama   | zod, her sınırda (form, parametre, env)                     |          |
+| Test        | Vitest birim (Node) + kenar (workerd, yerel D1) + Playwright (JS açık/kapalı, axe) | ADR 0004 |
+| Statik      | Workers Static Assets (`public/`)                           |          |
+| E-posta, ödeme, dosya, kuyruk | Yok                                       | İhtiyaç doğunca |
+
+## Adım 3: Modüller ve temiz mimari
+
+| Modül            | Sorumluluk                                                         | Sahip olduğu veri          | Bağımlı olduğu     |
+| ---------------- | ------------------------------------------------------------------ | -------------------------- | ------------------ |
+| `hesap`          | Kayıt, giriş, çıkış, oturum doğrulama ve çerez.                    | `kullanicilar`, `oturumlar` | `shared`, `platform` |
+| `notlar` (örnek) | Oturum açmış kullanıcının kendi notlarını ekler, listeler, siler.   | `notlar`                   | `shared`, `platform` |
+| `shared`         | Saf yardımcılar: Result, AppError, UUIDv7, `authorize()`.          | Yok                        | Yok                |
+| `platform`       | İstek kimliği, JSON log, güvenlik başlıkları ve CSRF, hız sınırı, düzen, HTML hata sayfaları. | Yok | `shared`, `env` |
+
+Özellikler birbirini import etmez: oturum bilgisi `c.var.oturum` ile gelir (bağlama `src/index.tsx`). Sınır denetimi: `.dependency-cruiser.cjs` (ADR 0005).
+
+## Adım 4: Kalan alanlar
+
+| Alan                      | Durum         | Karar / gerekçe                                                                                   |
+| ------------------------- | ------------- | ------------------------------------------------------------------------------------------------- |
+| Güvenlik ve tehdit modeli | Karar         | CSP `default-src 'none'`, CSRF (Origin + SameSite), `__Host-` çerez, hız sınırı, sabit zamanlı karşılaştırma (ADR 0003) |
+| Erişilebilirlik           | Karar         | Etiketli formlar, `role=alert` hatalar; e2e'de axe (WCAG 2.1 AA)                                  |
+| Test stratejisi           | Karar         | {% if seviye == 'urun' %}core kapsama ≥ %{{ esik_kapsama }}, haftalık mutasyon ≥ %{{ esik_mutasyon }}, e2e{% else %}prototip: kapsama eşiği, mutasyon ve e2e kapalı{% endif %} |
+| CI/CD, ortamlar           | Karar         | {% if deploy and seviye == 'urun' %}deploy işi hazır, `vars.CF_ENABLED` yoksa atlanır{% else %}deploy işi yok{% endif %} |
+| Gözlem                    | Karar         | İstek kimlikli JSON log; kişisel veri (e-posta, IP) loglanmaz                                     |
+| Maliyet ve kota           | Ürün doldurur | Varsayılan 0 €; parola özeti ücretsiz CPU sınırına yakın (RISKS.md)                                |
+| Riskler ve sözlük         | Karar         | `RISKS.md`, `GLOSSARY.md`                                                                         |
+
+## Adım 5: Kesişen konular
+
+- [x] Tipli config doğrulaması (`src/env.ts`), yalnız örnek dosyalar repoda
+- [x] gitleaks commit öncesi (lefthook) ve CI'da
+- [x] Göçler (`migrations/`), tek global hata yakalayıcı, istek kimlikli log
+- [ ] Ayrı geliştirme ve canlı veritabanı (`wrangler d1 create ... --jurisdiction eu`)
+- [ ] E-posta doğrulama, parola sıfırlama, hesap silme akışı (kişisel veri)
+- [ ] Yedek ve bir kez geri yükleme denemesi
+
+## Adım 6: Kalite senaryoları (ürün doldurur)
+
+| Kalite   | Uyarı    | Yanıt    | Ölçü     |
+| -------- | -------- | -------- | -------- |
+| <doldur> | <doldur> | <doldur> | <doldur> |
+
+## İlk PR'lar
+
+1. P0: şablondan repo, Adım 0, `database_id`, `npm run kontrol` yeşil.
+2. İlk gerçek özellik `notlar` kalıbıyla{% if ozellik != 'notlar' %} (ilk özelliğin adı: `{{ ozellik }}`){% endif %}.

@@ -1,0 +1,69 @@
+import { type Context, Hono } from "hono";
+import { createD1HesapDeposu } from "./features/hesap/d1-depo";
+import { createWebCryptoKripto } from "./features/hesap/kripto-webcrypto";
+import { createHesapRouter, oturumAraKatmani } from "./features/hesap/routes";
+import type { HesapDeps } from "./features/hesap/use-cases";
+import { createD1NotDeposu } from "./features/notlar/d1-depo";
+import { createNotlarRouter } from "./features/notlar/routes";
+import type { NotDeps } from "./features/notlar/use-cases";
+import type { AppEnv } from "./platform/app-env";
+import { Duzen } from "./platform/duzen";
+import { guvenlik } from "./platform/guvenlik";
+import { onError, onNotFound } from "./platform/hata";
+import { hizSiniri } from "./platform/hiz-siniri";
+import { requestContext } from "./platform/middleware";
+import { uuidV7 } from "./shared/ids";
+
+// Tek bağlama noktası (kural 8): adaptörler yalnız burada oluşturulur ve özelliklere verilir.
+const simdi = () => new Date();
+const rastgele = (n: number) => crypto.getRandomValues(new Uint8Array(n));
+const yeniId = () => uuidV7(simdi, rastgele);
+const kripto = createWebCryptoKripto();
+
+const hesapDeps = (c: Context<AppEnv>): HesapDeps => ({
+  depo: createD1HesapDeposu(c.env.DB),
+  kripto,
+  rastgele,
+  simdi,
+  yeniId,
+  ayar: { parolaTekrar: c.var.env.PAROLA_TEKRAR, oturumGun: c.var.env.OTURUM_GUN },
+});
+const notDeps = (c: Context<AppEnv>): NotDeps => ({
+  depo: createD1NotDeposu(c.env.DB),
+  simdi,
+  yeniId,
+});
+
+const app = new Hono<AppEnv>();
+
+// Sıra önemli: istek kimliği + env doğrulaması → güvenlik başlıkları ve CSRF → hız sınırı → oturum.
+app.use("*", requestContext);
+app.use("*", ...guvenlik);
+app.use("*", hizSiniri("RATE_LIMITER"));
+app.use("*", oturumAraKatmani(hesapDeps));
+app.onError(onError);
+app.notFound(onNotFound);
+
+app.get("/saglik", (c) => c.json({ durum: "tamam" }));
+
+app.get("/", (c) => {
+  const oturum = c.var.oturum;
+  return c.html(
+    <Duzen baslik="{{ ad }}" kullanici={oturum?.eposta}>
+      {oturum ? (
+        <p>
+          Hoş geldin. <a href="/notlar">Notlarına git</a>.
+        </p>
+      ) : (
+        <p>
+          Devam etmek için <a href="/giris">giriş yap</a> ya da <a href="/kayit">kayıt ol</a>.
+        </p>
+      )}
+    </Duzen>,
+  );
+});
+
+app.route("/", createHesapRouter(hesapDeps));
+app.route("/notlar", createNotlarRouter(notDeps));
+
+export default app;
