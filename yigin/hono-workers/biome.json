@@ -10,5 +10,11 @@
       "!package-lock.json",
       "!**/*.md"
     ]
-  }
+  },
+  "overrides": [
+    {
+      "includes": ["worker-configuration.d.ts", "docs/openapi.json"],
+      "formatter": { "enabled": false }
+    }
+  ]
 }

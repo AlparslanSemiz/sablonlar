@@ -21,12 +21,27 @@ Temiz mimari sınırları, kod kalitesi kapıları ve CI ilk commit'ten hazırd�
 
 | Komut                                | Ne yapar                                                                 |
 | ------------------------------------ | ------------------------------------------------------------------------ |
-| `make kontrol` (= `npm run kontrol`) | biome, tsc, dosya uzunluğu, dependency-cruiser (0 modül kırmızı){% if seviye == 'urun' %}, knip, vitest + kapsama{% else %}, vitest{% endif %} |
+| `make kontrol` (= `npm run kontrol`) | biome, tsc, Worker tipi kayması, dosya uzunluğu, dependency-cruiser (0 modül kırmızı){% if seviye == 'urun' %}, knip, vitest + kapsama{% else %}, vitest{% endif %}, OpenAPI anlık görüntüsü (kenar testi), Worker paket boyutu |
+| `npm run tipler`                     | `worker-configuration.d.ts` yeniden üretilir (`wrangler types`); `wrangler.jsonc` değişince çalıştır ve commit et |
+| `npm run openapi:yaz`                | `docs/openapi.json` uygulamanın `/openapi.json` çıktısından yeniden yazılır (sözleşmeyi bilerek değiştirince) |
+| `npm run boyut`                      | `wrangler deploy --dry-run` paketinin gzip boyutu, bütçe {{ esik_worker_kb }} kB (`worker_kb`) |
 | `npm run dev`                        | `wrangler dev` (önce `npm run db:yerel`)                                 |
 | `npm run lint:duzelt`                | biome ile biçim ve güvenli düzeltmeler                                   |
 | `npm run mutasyon`                   | StrykerJS, `features/*/core.ts`{% if seviye == 'urun' %} (puan < %{{ esik_mutasyon }} ise kırmızı; haftalık CI){% else %} (prototipte elle){% endif %} |
 
 Sözleşme: çalışırken `/openapi.json`. Hata biçimi: RFC 9457 (`application/problem+json`).
+
+## Worker tipleri, OpenAPI anlık görüntüsü ve paket boyutu
+
+Ayrıntı ve gerekçe: `docs/adr/0011-worker-tipleri-openapi-boyut.md`.
+
+- **Worker tipleri:** `worker-configuration.d.ts` commit'lidir (`wrangler types --include-runtime=false --strict-vars=false`; wrangler
+  sürümü `package-lock.json`'da sabit). `wrangler.jsonc`'e bağlama ya da değişken eklersen `npm run tipler` çalıştır ve dosyayı
+  commit et; `make kontrol` dosyayı yeniden üretip karşılaştırır, ayrışırsa kırmızıdır. Telemetri kapalıdır (`WRANGLER_SEND_METRICS=false`).
+- **OpenAPI:** `docs/openapi.json` sıralı JSON'dur; `src/openapi.test.ts` (workerd) uygulamanın belgesiyle derin karşılaştırır ve
+  ayrışırsa `npm run openapi:yaz` önerir. Kırıcı değişiklik PR'da `oasdiff breaking` ile ayrıca denetlenir (CI `openapi` girdisi).
+- **Paket boyutu:** `npm run boyut` ağsız `wrangler deploy --dry-run --outdir .wrangler/kuru` çıktısının (production ortamı) gzip boyutunu
+  `worker_kb` bütçesiyle ({{ esik_worker_kb }} kB; `ortak/esikler.toml`) karşılaştırır. Bütçe aşılırsa bağımlılığı çıkar; eşiği gevşetmek ADR ister.
 
 ## Güvenlik kenarı
 
