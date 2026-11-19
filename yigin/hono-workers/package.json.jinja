@@ -3,7 +3,8 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "wrangler dev",
-    "kontrol": "npm run lint && npm run tip && npm run uzunluk && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test",
+    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test",
+    "kapi": "python3 scripts/check_gates.py",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
     "tip": "tsc --noEmit",
@@ -13,7 +14,8 @@
     "mutasyon": "stryker run",
     "db:yerel": "wrangler d1 migrations apply DB --local",
     "prepare": "lefthook install",
-    "uzunluk": "node scripts/dosya-uzunlugu.mjs --kok src --uzanti .ts"
+    "uzunluk": "node scripts/dosya-uzunlugu.mjs --kok src --uzanti .ts --sinir {{ esik_dosya }}",
+    "kopya": "jscpd --config .jscpd.json"
   },
   "type": "module",
   "dependencies": {
@@ -22,7 +24,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.8",
+    "@biomejs/biome": "2.6.8",
     "@cloudflare/vitest-plugin": "^1.8.4",
     "@cloudflare/workers-types": "^5.20261118.1",
     "@stryker-mutator/core": "^10.1.1",
@@ -30,6 +32,7 @@
     "@types/node": "^24.19.2",
     "@vitest/coverage-istanbul": "^5.1.1",
     "dependency-cruiser": "^18.8.0",
+    "jscpd": "5.4.3",
     "knip": "^6.46.0",
     "lefthook": "^2.2.2",
     "typescript": "^6.0.3",

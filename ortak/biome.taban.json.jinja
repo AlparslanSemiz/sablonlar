@@ -25,13 +25,13 @@
         "noExcessiveCognitiveComplexity": {
           "level": "error",
           "options": {
-            "maxAllowedComplexity": 15
+            "maxAllowedComplexity": {{ esik_karmasiklik }}
           }
         },
         "noExcessiveLinesPerFunction": {
           "level": "error",
           "options": {
-            "maxLines": 50,
+            "maxLines": {{ esik_fonksiyon }},
             "skipBlankLines": true,
             "skipIifes": true
           }
@@ -39,7 +39,15 @@
         "useMaxParams": {
           "level": "error",
           "options": {
-            "max": 4
+            "max": {{ esik_parametre }}
+          }
+        }
+      },
+      "nursery": {
+        "noExcessiveNestedBlocks": {
+          "level": "error",
+          "options": {
+            "max": {{ esik_ic_ice }}
           }
         }
       },
@@ -48,6 +56,13 @@
         "noTsIgnore": "error"
       },
       "style": {
+        "noExcessiveLinesPerFile": {
+          "level": "error",
+          "options": {
+            "maxLines": {{ esik_dosya }},
+            "skipBlankLines": false
+          }
+        },
         "noNonNullAssertion": "error",
         "useImportType": "error"
       }
@@ -60,6 +75,9 @@
         "rules": {
           "complexity": {
             "noExcessiveLinesPerFunction": "off"
+          },
+          "style": {
+            "noExcessiveLinesPerFile": "off"
           }
         }
       }

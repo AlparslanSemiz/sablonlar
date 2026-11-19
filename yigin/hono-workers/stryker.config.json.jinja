@@ -4,6 +4,6 @@
   "vitest": { "configFile": "vitest.mutasyon.config.ts" },
   "mutate": ["src/features/*/core.ts"],
   "reporters": ["clear-text", "progress", "html"],
-  "thresholds": { "high": 80, "low": 60, "break": 60 },
+  "thresholds": { "high": {{ esik_mutasyon_yuksek }}, "low": {{ esik_mutasyon_dusuk }}, "break": {{ esik_mutasyon }} },
   "coverageAnalysis": "perTest"
 }

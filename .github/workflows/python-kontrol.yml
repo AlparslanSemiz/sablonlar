@@ -1,4 +1,5 @@
 # Yeniden kullanılır: python-cli ürünü için tüm kapılar (`make kontrol`).
+# Çağıran repo kendi .nvmrc ve package-lock.json dosyasını taşır (yalnız jscpd için Node).
 name: python-kontrol
 
 on:
@@ -17,8 +18,26 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
       - name: Kurulum
         run: uv sync --locked
+      - name: Kurulum (jscpd; yaşam döngüsü betiği yok)
+        run: npm ci --ignore-scripts
+      - name: Kapı uyumu ve mimari denetim
+        env:
+          TABAN_DALI: ${{ github.base_ref }}
+        run: |
+          set -euo pipefail
+          onceki=()
+          if [ -n "$TABAN_DALI" ] && git show "origin/${TABAN_DALI}:.kapi-taban.json" > "$RUNNER_TEMP/onceki-taban.json" 2>/dev/null; then
+            onceki=(--onceki-taban "$RUNNER_TEMP/onceki-taban.json")
+          fi
+          python3 scripts/check_gates.py "${onceki[@]}"
+          python3 scripts/mimari_denetim.py
       - name: Tüm kapılar
         run: make kontrol

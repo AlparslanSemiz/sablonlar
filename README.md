@@ -1,6 +1,6 @@
 # sablonlar
 
-Yeni ürünlerin tek kaynaktan başladığı [copier](https://copier.readthedocs.io) şablonları. Kurallar: beyin `makine/claude/skills/mimari/` (`temiz-mimari.md`, `kod-kalitesi.md`). Ortak parçalar (11 kural ve eşikler, lefthook, dosya uzunluğu ve sınır betikleri, biome tabanı, gitleaks sürümü, Node sürümü) `ortak/` altında tek kopyadır; yığınlar bunları üretimde alır, elle kopya tutulmaz.
+Yeni ürünlerin tek kaynaktan başladığı [copier](https://copier.readthedocs.io) şablonları. Kurallar: beyin `makine/claude/skills/mimari/` (`temiz-mimari.md`, `kod-kalitesi.md`). Ortak parçalar (11 kural ve eşikler, `esikler.toml`, lefthook, dosya uzunluğu ve sınır betikleri, kapı uyumu ve mimari denetim betikleri, biome ve jscpd tabanı, gitleaks sürümü, Node sürümü) `ortak/` altında tek kopyadır; yığınlar bunları üretimde alır, elle kopya tutulmaz.
 
 ## Yığınlar
 
@@ -39,6 +39,9 @@ Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez
 | Kapı | `prototip` | `urun` |
 |---|---|---|
 | lint, tip, sınır, dosya uzunluğu, test | var | var |
+| karmaşıklık (≤ 15), parametre (≤ 4), fonksiyon (≤ 50) ve dosya (≤ 300) uzunluğu, iç içe blok (≤ 3) | var | var |
+| kopya kod (jscpd, deterministik mod) | var | var |
+| kapı uyumu (`scripts/check_gates.py`, `make kontrol`'ün ilk adımı) ve mimari denetim (CI) | var | var |
 | ölü kod (knip / vulture) | yok | var |
 | core kapsama eşiği (%80) | yok | var |
 | mutasyon (puan ≥ 60, haftalık CI) | yok | var |
@@ -47,7 +50,7 @@ Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez
 | haftalık bağımlılık denetimi | yok | var |
 | gitleaks (CI ve commit öncesi) | var | var |
 
-Seçim üretilen `docs/adr/0001-seviye-ve-kapilar.md` dosyasına yazılır. Prototipten ürüne geçmek: `copier update` ile `seviye` cevabını değiştirmek.
+Eşik sayılarının tek kaynağı `ortak/esikler.toml`'dur; yapılandırmalar bundan üretilir. Üründe `.kapi-esikler.toml` (eşiklerin kopyası) ve `.kapi-taban.json` (bastırma yorumu sayısı: `noqa`, `type: ignore`, `biome-ignore`, `@ts-ignore`) bulunur; `check_gates.py` yapılandırma gevşetilmişse ya da bastırma sayısı tabanı aşmışsa kırar. Pull request'te taban, hedef daldaki `.kapi-taban.json` ile de karşılaştırılır (artış yok). Seçim üretilen `docs/adr/0001-seviye-ve-kapilar.md` dosyasına yazılır. Prototipten ürüne geçmek: `copier update` ile `seviye` cevabını değiştirmek.
 
 ## Şablon düzeltmelerini almak (`copier update`)
 
@@ -66,8 +69,8 @@ uvx copier@9.19.1 update --vcs-ref v0.2.0
 
 | İş akışı | Girdi | İş |
 |---|---|---|
-| `node-kontrol.yml` | `e2e` (bool) | `npm ci --ignore-scripts`, `npm run kontrol`, isteğe bağlı e2e; hatada rapor artifact'i |
-| `python-kontrol.yml` | yok | `uv sync --locked`, `make kontrol` |
+| `node-kontrol.yml` | `e2e` (bool) | `npm ci --ignore-scripts`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), `npm run kontrol`, isteğe bağlı e2e; hatada rapor artifact'i |
+| `python-kontrol.yml` | yok | `uv sync --locked`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), `make kontrol` |
 | `mutasyon.yml` | `tur` (node, python) | StrykerJS ya da mutmut; puan eşiğin altındaysa kırmızı |
 | `denetim.yml` | `tur` (node, python) | `npm audit --omit=dev` ya da `pip-audit` (haftalık çağrılır) |
 | `sir.yml` | yok | gitleaks CLI (sha256 doğrulamalı), `gitleaks git`, tam geçmiş |
@@ -77,12 +80,13 @@ Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents
 ## Bu repoda geliştirme
 
 ```sh
-make kontrol   # ortak betik testleri + 3 yığın x 2 seviye üret, kontrol et, kapıları kır, copier update dene
+make ortak-test   # node ve Python (unittest) ortak betik testleri
+make kontrol      # ortak-test + 3 yığın x 2 seviye üret, kontrol et, kapıları kır, copier update dene
 make e2e       # vite-react urun: Playwright (axe, CSP)
 make uret YIGIN=vite-react SEVIYE=urun HEDEF=/tmp/urunum
 ```
 
-Üretimler sırayla koşar (RAM). Kök CI aynısını matrisle yapar, ayrıca `node --test ortak/betikler`, actionlint ve `sir.yml` çalışır. Commit öncesi gitleaks için `lefthook install`.
+Üretimler sırayla koşar (RAM). Kök CI aynısını matrisle yapar, ayrıca `node --test ortak/betikler`, `python3 -m unittest discover -s ortak/betikler`, actionlint ve `sir.yml` çalışır. Commit öncesi gitleaks için `lefthook install`.
 
 ## Alp'in elle yapacağı adımlar
 

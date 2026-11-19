@@ -1,0 +1,23 @@
+{#- Eşik okuyucu: ortak/esikler.toml'dan `anahtar = tamsayı` değerini verir.
+    Kullanım: {% import 'ortak/esik.jinja' as e %}{{ e.esik('dosya_satir') }}
+    Anahtar yoksa ya da değer tamsayı değilse tanımsız bir değişkene erişir ve üretim düşer;
+    boş ya da sahte değer üretilmez. -#}
+{%- set icerik -%}{% include 'ortak/esikler.toml' %}{%- endset -%}
+{%- macro esik(anahtar) -%}
+{%- set ns = namespace(deger=none, adet=0) -%}
+{%- for satir in icerik.splitlines() -%}
+{%- set s = satir.strip() -%}
+{%- if s and not s.startswith('#') and '=' in s -%}
+{%- set parca = s.split('=') -%}
+{%- if parca[0].strip() == anahtar -%}
+{%- set ns.deger = parca[1].strip() -%}
+{%- set ns.adet = ns.adet + 1 -%}
+{%- endif -%}
+{%- endif -%}
+{%- endfor -%}
+{%- if ns.adet != 1 or ns.deger is none or not ns.deger.isdigit() -%}
+{{ esik_anahtari_yok_ya_da_tamsayi_degil[anahtar] }}
+{%- else -%}
+{{ ns.deger }}
+{%- endif -%}
+{%- endmacro -%}

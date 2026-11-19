@@ -1,0 +1,43 @@
+# Kanonik eşik dosyası: bütün sayısal eşikler yalnız burada durur.
+# Biçim: `anahtar = tamsayı` satırları, tam satır yorumlar ve boş satırlar; anahtarlar benzersiz.
+# Yığın yapılandırmaları (biome, ruff, complexipy, jscpd, stryker, uzunluk betikleri) bundan
+# copier ile üretilir (ortak/esik.jinja); elle yazılmış eşik sayısı bulunmaz.
+#
+# Doğrulanan araç sürümleri ve ad/seçenek adları (2026-11-19):
+#   @biomejs/biome 2.6.8 (tam sürüme sabit; nursery kuralı sürümler arası değişebilir)
+#     complexity/useMaxParams                     seçenek: max
+#     complexity/noExcessiveLinesPerFunction      seçenekler: maxLines, skipBlankLines, skipIifes
+#     complexity/noExcessiveCognitiveComplexity   seçenek: maxAllowedComplexity (1-254)
+#     style/noExcessiveLinesPerFile               seçenekler: maxLines, skipBlankLines
+#     nursery/noExcessiveNestedBlocks             seçenek: max
+#   jscpd 5.4.3: .jscpd.json anahtarları minTokens, minLines, threshold (en çok kopya yüzdesi),
+#     mode (strict), format, path, ignore, reporters; --semantic ve --similarity kullanılmaz.
+#   complexipy 9.0.0: pyproject [tool.complexipy] max-complexity-allowed, paths.
+#   ruff: PLR0913 max-args, PLR0917 max-positional-args, PLR1702 max-nested-blocks (preview).
+
+# Dosya uzunluğu (test hariç), satır.
+dosya_satir = 300
+# Fonksiyon gövdesi uzunluğu, satır.
+fonksiyon_satir = 50
+# Bilişsel karmaşıklık, fonksiyon başına.
+bilissel_karmasiklik = 15
+# Parametre sayısı, fonksiyon başına.
+parametre = 4
+# İç içe if/döngü/try/switch bloğu derinliği.
+ic_ice_blok = 3
+# Core satır kapsaması, yüzde (yalnız urun seviyesi).
+kapsama = 80
+# Core mutasyon puanı, yüzde (yalnız urun seviyesi, haftalık CI).
+mutasyon = 60
+# Stryker raporlama rengi (kapı değil): bu puanın altı kırmızı/sarı. mutasyon_yuksek >= mutasyon_dusuk >= mutasyon.
+mutasyon_dusuk = 60
+# Stryker raporlama rengi (kapı değil): bu puanın üstü yeşil.
+mutasyon_yuksek = 80
+# Fonksiyon başına en çok dal (ruff PLR0912).
+dal_sayisi = 12
+# jscpd: kopya sayılan en az token.
+kopya_min_token = 60
+# jscpd: kopya sayılan en az satır.
+kopya_min_satir = 6
+# jscpd: izin verilen en çok kopya yüzdesi (0 = hiç kopya blok yok).
+kopya_yuzde = 0

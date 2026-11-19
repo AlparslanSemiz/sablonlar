@@ -68,7 +68,8 @@ ci_surum:
     Etiket vMAJOR.MINOR.PATCH biçiminde olmalı.
     {% endif %}
 
-# --- Hesaplanan değerler ve gizli eşik sabitleri (sorulmaz, answers dosyasına yazılmaz) ---
+# --- Hesaplanan değerler ve eşikler (sorulmaz, answers dosyasına yazılmaz) ---
+# Eşik sayıları burada yazılmaz: ortak/esikler.toml tek kaynaktır, ortak/esik.jinja okur.
 paket:
   type: str
   when: false
@@ -82,24 +83,52 @@ ozellik_py:
 esik_dosya:
   type: int
   when: false
-  default: 300
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('dosya_satir') }}"
 esik_fonksiyon:
   type: int
   when: false
-  default: 50
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('fonksiyon_satir') }}"
 esik_karmasiklik:
   type: int
   when: false
-  default: 15
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('bilissel_karmasiklik') }}"
 esik_parametre:
   type: int
   when: false
-  default: 4
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('parametre') }}"
+esik_ic_ice:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('ic_ice_blok') }}"
 esik_kapsama:
   type: int
   when: false
-  default: 80
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('kapsama') }}"
 esik_mutasyon:
   type: int
   when: false
-  default: 60
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('mutasyon') }}"
+esik_mutasyon_dusuk:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('mutasyon_dusuk') }}"
+esik_mutasyon_yuksek:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('mutasyon_yuksek') }}"
+esik_dal:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('dal_sayisi') }}"
+esik_kopya_min_token:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('kopya_min_token') }}"
+esik_kopya_min_satir:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('kopya_min_satir') }}"
+esik_kopya_yuzde:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('kopya_yuzde') }}"

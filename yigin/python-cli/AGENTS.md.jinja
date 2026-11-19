@@ -5,12 +5,13 @@
 ## Komutlar
 
 - `uv sync --locked`: kurulum; `make kurulum` commit öncesi kancayı da açar (lefthook ve gitleaks sistemde kurulu olmalı)
-- `make kontrol`: tek kapı. Sırayla `lint`, `tip`, `sinir`{% if seviye == 'urun' %}, `olu-kod`{% endif %}, `uzunluk`, `test`. Her değişiklikten sonra çalıştır; kırmızıysa merge yok.
+- `make kontrol`: tek kapı. Sırayla `kapi`, `lint`, `tip`, `sinir`{% if seviye == 'urun' %}, `olu-kod`{% endif %}, `uzunluk`, `karmasiklik`, `kopya`, `test`. Her değişiklikten sonra çalıştır; kırmızıysa merge yok.
+- `make kapi`: `scripts/check_gates.py`; kapıyı gevşeten ya da bastırma tabanını (`.kapi-taban.json`) aşan değişiklik kırmızı olur. CI ayrıca `scripts/mimari_denetim.py` koşar (MIMARI.md, ADR biçimi, AGENTS/CLAUDE eşliği, `ci.yml` etiketi). Kural gevşetilmez; kod düzeltilir.
 - `make lint`: ruff biçim ve lint denetimi; `make lint:duzelt`: biçimle ve otomatik düzelt
 - `make tip`: pyright strict (`src`, `tests`, `scripts`)
 - `make sinir`: import-linter; çıkış kodu ve taranan dosya sayısı birlikte denetlenir (0 dosya = kırmızı)
 - `make olu-kod`: vulture{% if seviye == 'prototip' %} (prototipte `kontrol` içinde değil){% endif %}
-- `make uzunluk`: dosya uzunluğu; `make test`: pytest{% if seviye == 'urun' %} + core kapsaması{% endif %}
+- `make uzunluk`: dosya ve fonksiyon uzunluğu (`scripts/uzunluk.py`); `make karmasiklik`: complexipy; `make kopya`: jscpd; `make test`: pytest{% if seviye == 'urun' %} + core kapsaması{% endif %}
 - `make mutasyon`: mutmut{% if seviye == 'urun' %} + puan eşiği (≥ %{{ esik_mutasyon }}); haftalık CI{% else %} (prototipte elle){% endif %}
 - `make denetim`: pip-audit; `make gizli`: `gitleaks git`
 
@@ -20,11 +21,12 @@
 
 | Eşik | Araç |
 |---|---|
-| Dosya ≤ {{ esik_dosya }} satır | `tests/test_kalite.py` (`make uzunluk`) |
-| Fonksiyon ≤ {{ esik_fonksiyon }} satır | ruff PLR0915 |
-| Karmaşıklık | ruff C901 ≤ 10 (bilişsel karmaşıklık ≤ {{ esik_karmasiklik }} için vekil, daha sıkı) |
+| Dosya ≤ {{ esik_dosya }} satır, fonksiyon ≤ {{ esik_fonksiyon }} satır | `scripts/uzunluk.py` (`make uzunluk`) |
+| Bilişsel karmaşıklık ≤ {{ esik_karmasiklik }} | complexipy (`make karmasiklik`) |
+| Kopya kod | jscpd (`make kopya`) |
+| Kapı gevşetilmesi, bastırma sayısı | `scripts/check_gates.py` (`make kapi`) |
 | Parametre ≤ {{ esik_parametre }} | ruff PLR0913/PLR0917 |
-| İç içe blok ≤ 3 | ruff PLR1702 |
+| İç içe blok ≤ {{ esik_ic_ice }} | ruff PLR1702 |
 | `Any`/`# type: ignore` yok | ruff ANN401, PGH003; pyright `enableTypeIgnoreComments=false` |
 | Sınır sözleşmeleri | import-linter (`pyproject.toml`), `scripts/sinir.py` |
 {%- if seviye == 'urun' %}

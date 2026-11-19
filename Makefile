@@ -14,6 +14,7 @@ kontrol: ortak-test
 
 ortak-test:
 	node --test 'ortak/betikler/*.test.mjs'
+	python3 -m unittest discover -s ortak/betikler -p 'test_*.py'
 
 # Kullanım: make uret YIGIN=vite-react SEVIYE=urun HEDEF=/tmp/urunum [EK="--ad benim-urunum"]
 uret:
