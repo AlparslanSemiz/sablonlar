@@ -1,0 +1,66 @@
+"""Goc, tohum ve yedek islemleri (G/S burada; cekirdek bilmez).
+
+- `yukselt`: Alembic `upgrade head`; acilista ve `db yukselt` komutuyla calisir.
+- `alembic_ayari`: paketle gelen goc dizini + verilen SQLite dosyasi (test, CLI ve kapi ortak).
+- `tohumla`: ornek satirlari yalniz tablo bossa ekler (iki kez calismak guvenli).
+- `yedekle`: SQLite cevrimici yedek API'si; yazma surerken bile tutarli kopya.
+"""
+
+import logging
+import sqlite3
+from contextlib import closing
+from datetime import UTC, datetime
+from importlib import resources
+from pathlib import Path
+
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Engine, create_engine, func, insert, select
+
+from {{ paket }}.db.sema import NotSatiri
+
+TOHUM_NOTLARI = ("Ilk not: tohum verisi", "Ikinci not: yerel gelistirme icin")
+
+
+def sqlite_url(yol: Path) -> str:
+    return f"sqlite:///{yol}"
+
+
+def alembic_ayari(yol: Path) -> Config:
+    """Goc dizini paketin icindedir; alembic.ini olmadan da calisir."""
+    ayar = Config()
+    dizin = resources.files("{{ paket }}.db").joinpath("migrations")
+    ayar.set_main_option("script_location", str(dizin))
+    ayar.set_main_option("sqlalchemy.url", sqlite_url(yol))
+    return ayar
+
+
+def yukselt(yol: Path) -> Engine:
+    """Dosyayi acar (gerekirse klasorunu olusturur), gocleri `head`e uygular, motoru dondurur."""
+    yol.parent.mkdir(parents=True, exist_ok=True)
+    # Alembic her acilista INFO/DEBUG satiri yazar; CLI'nin stderr'ine yalniz uyari ve hata karisir.
+    logging.getLogger("alembic").setLevel(logging.WARNING)
+    command.upgrade(alembic_ayari(yol), "head")
+    return create_engine(sqlite_url(yol))
+
+
+def tohumla(motor: Engine, simdi: datetime) -> int:
+    """Tablo bossa ornek notlari ekler; eklenen satir sayisini dondurur."""
+    with motor.begin() as baglanti:
+        if baglanti.execute(select(func.count()).select_from(NotSatiri)).scalar_one():
+            return 0
+        satirlar = [{"text": t, "created_at": simdi.isoformat()} for t in TOHUM_NOTLARI]
+        baglanti.execute(insert(NotSatiri), satirlar)
+    return len(satirlar)
+
+
+def yedekle(kaynak: Path, hedef_dizin: Path, simdi: datetime) -> Path:
+    """`<hedef_dizin>/<ad>-<UTC damga>.db` dosyasina tutarli kopya alir; eskinin uzerine yazmaz."""
+    damga = simdi.astimezone(UTC).strftime("%Y%m%dT%H%M%SZ")
+    hedef = hedef_dizin / f"{kaynak.stem}-{damga}.db"
+    if hedef.exists():
+        raise FileExistsError(hedef)
+    hedef_dizin.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(kaynak)) as src, closing(sqlite3.connect(hedef)) as dst:
+        src.backup(dst)
+    return hedef

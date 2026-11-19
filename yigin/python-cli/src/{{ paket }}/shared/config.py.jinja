@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     belge_pdftotext: str = "pdftotext"
     belge_typst: str = "typst"
 {%- endif %}
+{%- if 'veritabani' in profiller %}
+
+    # Veritabani profili: `db yedek` tarihli kopyalari buraya yazar (git disi).
+    yedek_dizini: Path = Path("yedek")
+{%- endif %}
 
 
 def load_settings() -> Settings:

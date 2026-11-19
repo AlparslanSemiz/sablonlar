@@ -15,7 +15,9 @@
   "name": "{{ ad }}",
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
-  "compatibility_flags": ["nodejs_compat"],
+  "compatibility_flags": ["nodejs_compat"],{% if 'veritabani' in profiller %}
+  // veritabani profili: Drizzle paketi büyütür (~20 kB gzip); küçültme worker_kb bütçesini korur.
+  "minify": true,{% endif %}
   // Gözlem: Workers Logs (JSON loglar sorgulanabilir). Kişisel veri loglanmaz (src/platform/logger.ts).
   "observability": { "enabled": true, "head_sampling_rate": 1 },
 

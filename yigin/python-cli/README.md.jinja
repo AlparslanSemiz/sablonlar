@@ -37,7 +37,7 @@ uv run python -m scripts.gorev kontrol
 {% if profiller -%}
 ## Profiller
 
-Bu ürün seçilen profillerle üretildi: **{{ profiller | join(', ') }}**. Profiller yeni bağımlılık eklemez (`uv.lock` ortak şablonla aynıdır); her profil kendi `features/<ad>` dilimidir ve sınır sözleşmelerine aynen uyar.
+Bu ürün seçilen profillerle üretildi: **{{ profiller | join(', ') }}**. {% if 'veritabani' in profiller %}`veritabani` dışındaki profiller{% else %}Profiller{% endif %} yeni bağımlılık eklemez (`uv.lock` ortak şablonla aynıdır); her profil kendi dilimidir ve sınır sözleşmelerine aynen uyar.
 
 {% endif -%}
 {% if 'llm' in profiller -%}
@@ -70,6 +70,24 @@ export APP_LLM_MODEL=model-adi
 - Kaynak gerçek `kayitlar/*.json`'dur (git'te, kayıt başına bir dosya); SQLite türetilmiştir, silinip yeniden kurulur ve `.gitignore`'dadır. PDF çıktıları için `baski/` dizinini kullan (o da `.gitignore`'dadır).
 - `pdftotext` (poppler) ve `typst` sisteme ayrıca kurulur (`APP_BELGE_PDFTOTEXT`, `APP_BELGE_TYPST` ile yolu verilir). Testler bu araçlar olmadan, sahte komutla çalışır; altın test `tests/golden/` içindedir.
 - Ayrıntı: `docs/adr/0011-belge-hatti.md`.
+
+{% endif -%}
+{% if 'veritabani' in profiller -%}
+### `veritabani`: SQLAlchemy 2 + Alembic, ileri-only göçler
+
+```
+{{ ad }} db yukselt                  # Alembic goclerini head'e uygula (acilista da calisir)
+{{ ad }} db tohum                    # bos veritabanina ornek satirlar (yerel)
+{{ ad }} db yedek                    # data/notes.db -> yedek/notes-<UTC damga>.db (tutarli kopya)
+uv run alembic revision --autogenerate --rev-id 0002 -m "ad"   # sema.py degisince yeni goc
+```
+
+- **Şema → tip:** `src/{{ paket }}/db/sema.py` (SQLAlchemy 2 `Mapped`) tabloların ve satır tiplerinin tek kaynağıdır; `features/notes/adapters.py` sorguları buradan yazar. Çekirdek SQLAlchemy'yi bilmez (import-linter).
+- **Göç:** `src/{{ paket }}/db/migrations/versions/NNNN_ad.py` (Alembic, SQLite için `render_as_batch`). Üretilen dosya `ruff format`'tan geçer; elle gözden geçir, sonra `db yukselt`.
+- **Göç kapısı:** `tests/integration/test_veritabani.py` göçleri geçici SQLite'a uygular ve `alembic check` çalıştırır: göç yazmadan `sema.py` değişirse `test` kırmızıdır. `scripts.gorev goc` (`scripts/goc_kapisi.py`) uygulanmış göçün değişmesini/silinmesini, down göçü adını ve numara boşluğunu kırmızı sayar.
+- **İleri-only:** her göçün `downgrade()`'i `NotImplementedError` fırlatır (test denetler). Geri dönüş `db yedek` kopyasından; hatalı göç yeni bir göçle düzeltilir.
+- **Test veritabanı:** her test kendi geçici SQLite dosyasını kurar (`tmp_path`), mock yok.
+- Ayrıntı: `docs/adr/0013-veritabani-katmani.md`.
 
 {% endif -%}
 ## Secret'lar

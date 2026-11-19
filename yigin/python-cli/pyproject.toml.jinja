@@ -7,7 +7,13 @@ license = "MIT"
 license-files = ["LICENSE"]
 requires-python = ">=3.12"
 dependencies = [
+{%- if 'veritabani' in profiller %}
+    "alembic>=1.20.1",
+{%- endif %}
     "pydantic-settings>=2.16.3",
+{%- if 'veritabani' in profiller %}
+    "sqlalchemy>=2.1.9",
+{%- endif %}
 ]
 
 [dependency-groups]
@@ -74,6 +80,12 @@ known-local-folder = ["tests", "scripts"]
 # Saglayici adaptoru URL'yi calisma aninda alir; yalniz http(s) kabul edilir (ADR 0010)
 "src/{{ paket }}/features/llm/adapters.py" = ["S310"]
 {%- endif %}
+{%- if 'veritabani' in profiller %}
+# Goc kapisi: sabit arac (git), kabuk yok, argv listesi (ADR 0013)
+"scripts/goc_kapisi.py" = ["S603", "S607"]
+# Alembic goc dosyalari NNNN_ad.py adlidir (gecerli modul adi degil; ithal edilmez, Alembic yukler)
+"src/{{ paket }}/db/migrations/versions/*" = ["N999"]
+{%- endif %}
 {%- if 'belge' in profiller %}
 # Alt surec adaptoru: kabuk yok, argv listesi, arac adi ayardan (ADR 0011)
 "src/{{ paket }}/features/belge/adapters.py" = ["S603"]
@@ -106,15 +118,19 @@ branch = true
 [tool.vulture]
 paths = ["src", "tests", "scripts", "vulture_whitelist.py"]
 min_confidence = 60
+{%- if 'veritabani' in profiller %}
+# Alembic goc modulleri: revision/upgrade/downgrade adlarini Alembic yansima ile okur
+exclude = ["src/{{ paket }}/db/migrations/versions/"]
+{%- endif %}
 
 [tool.importlinter]
 root_package = "{{ paket }}"
 include_external_packages = true
 
 [[tool.importlinter.contracts]]
-name = "Katmanlar: cli > features > shared"
+name = "Katmanlar: cli > features > {% if 'veritabani' in profiller %}db > {% endif %}shared"
 type = "layers"
-layers = ["{{ paket }}.cli", "{{ paket }}.features", "{{ paket }}.shared"]
+layers = ["{{ paket }}.cli", "{{ paket }}.features",{% if 'veritabani' in profiller %} "{{ paket }}.db",{% endif %} "{{ paket }}.shared"]
 broken_contract_guidance = "Alt katman ust katmani import edemez. Ortak kodu shared'e tasi ya da bagimliligi cli'daki baglama noktasindan parametre olarak ver; ignore_imports ekleme."
 
 [[tool.importlinter.contracts]]
@@ -125,6 +141,9 @@ forbidden_modules = [
     "sqlite3", "httpx", "requests", "urllib", "urllib3", "http", "socket",
     "os", "subprocess", "shutil", "pathlib", "tempfile", "glob", "io",
     "{{ paket }}.features.*.adapters",
+{%- if 'veritabani' in profiller %}
+    "sqlalchemy", "alembic", "{{ paket }}.db",
+{%- endif %}
 ]
 broken_contract_guidance = "core ve use_cases saf kalir: G/S ya da adaptor gerekiyorsa ports.py'de bir arayuz (Protocol) tanimla, adaptoru adapters.py'de yaz ve cli.py'de enjekte et."
 

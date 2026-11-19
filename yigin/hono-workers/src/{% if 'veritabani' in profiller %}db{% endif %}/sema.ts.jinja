@@ -1,0 +1,82 @@
+{% set ekler = [] -%}
+{%- if 'llm' in profiller %}{% set _ = ekler.append('integer') %}{% endif -%}
+{%- if 'zamanli' in profiller or 'llm' in profiller %}{% set _ = ekler.append('check') %}{% endif -%}
+{%- set adlar = (ekler + ['foreignKey', 'index', 'primaryKey', 'sqliteTable', 'text']) | sort(case_sensitive=false) -%}
+{%- set satir = 'import { ' ~ (adlar | join(', ')) ~ ' } from "drizzle-orm/sqlite-core";' -%}
+import { sql } from "drizzle-orm";
+{% if satir | length <= 100 -%}
+{{ satir }}
+{%- else -%}
+import {
+{%- for a in adlar %}
+  {{ a }},
+{%- endfor %}
+} from "drizzle-orm/sqlite-core";
+{%- endif %}
+
+// Şemanın TypeScript yüzü: tipler buradan türer ($inferSelect / $inferInsert), sorgular bunu kullanır.
+// Veritabanını değiştiren tek şey migrations/*.sql dosyalarıdır. İkisi src/db/sema.test.ts ile eşit
+// tutulur: burada bir değişiklik göç dosyası olmadan yapılırsa test kırmızıdır (ADR 0012).
+
+export const links = sqliteTable(
+  "links",
+  {
+    id: text("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    url: text("url").notNull(),
+    createdAt: text("created_at").notNull(),
+  },
+  (t) => [index("links_created_at_id_idx").on(sql`${t.createdAt} DESC`, sql`${t.id} DESC`)],
+);
+
+export const idempotencyKeys = sqliteTable(
+  "idempotency_keys",
+  {
+    scope: text("scope").notNull(),
+    idempotencyKey: text("idempotency_key").notNull(),
+    fingerprint: text("fingerprint").notNull(),
+    linkId: text("link_id").notNull(),
+    createdAt: text("created_at").notNull(),
+    expiresAt: text("expires_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.scope, t.idempotencyKey] }),
+    foreignKey({ columns: [t.linkId], foreignColumns: [links.id] }),
+    index("idempotency_keys_expires_at_idx").on(t.expiresAt),
+  ],
+);
+{%- if 'zamanli' in profiller %}
+
+// zamanli profili (migrations/0004_create_zamanli_isler.sql).
+export const zamanliIsler = sqliteTable(
+  "zamanli_isler",
+  {
+    anahtar: text("anahtar").primaryKey(),
+    cron: text("cron").notNull(),
+    zamanlandi: text("zamanlandi").notNull(),
+    durum: text("durum", { enum: ["calisiyor", "tamam", "hata"] }).notNull(),
+    basladi: text("basladi").notNull(),
+    bitti: text("bitti"),
+  },
+  (t) => [
+    check("zamanli_isler_durum", sql`${t.durum} IN ('calisiyor', 'tamam', 'hata')`),
+    index("zamanli_isler_basladi_idx").on(t.basladi),
+  ],
+);
+{%- endif %}
+{%- if 'llm' in profiller %}
+
+// llm profili (migrations/0005_create_llm_kullanim.sql).
+export const llmKullanim = sqliteTable(
+  "llm_kullanim",
+  {
+    gun: text("gun").primaryKey(),
+    istek: integer("istek").notNull().default(0),
+    token: integer("token").notNull().default(0),
+  },
+  (t) => [
+    check("llm_kullanim_istek", sql`${t.istek} >= 0`),
+    check("llm_kullanim_token", sql`${t.token} >= 0`),
+  ],
+);
+{%- endif %}

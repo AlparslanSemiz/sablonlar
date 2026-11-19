@@ -4,7 +4,7 @@
   "scripts": {
     "dev": "wrangler dev",
     "kur": "npm ci --ignore-scripts && npx lefthook install",
-    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run tipler:kontrol && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %}{% if 'llm' in profiller %} && npm run eval{% endif %} && npm run test && npm run boyut",
+    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run tipler:kontrol && npm run uzunluk && npm run kopya && npm run sinir{% if 'veritabani' in profiller %} && npm run goc{% endif %}{% if seviye == 'urun' %} && npm run olu-kod{% endif %}{% if 'llm' in profiller %} && npm run eval{% endif %} && npm run test && npm run boyut",
     "kapi": "python3 scripts/check_gates.py",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
@@ -18,14 +18,20 @@
     "tipler:kontrol": "t=$(mktemp); cp worker-configuration.d.ts \"$t\"; npm run --silent tipler >/dev/null || { rm -f \"$t\"; exit 1; }; if cmp -s \"$t\" worker-configuration.d.ts; then rm -f \"$t\"; else cp \"$t\" worker-configuration.d.ts; rm -f \"$t\"; echo 'worker-configuration.d.ts eski (wrangler.jsonc değişti): npm run tipler ile yeniden üret ve commit et' >&2; exit 1; fi",
     "openapi:yaz": "node scripts/openapi-yaz.mjs",
     "boyut": "node scripts/worker-boyutu.mjs --sinir {{ esik_worker_kb }}",
-    "db:yerel": "wrangler d1 migrations apply DB --local",
+    "db:yerel": "wrangler d1 migrations apply DB --local",{% if 'veritabani' in profiller %}
+    "db:goc-yeni": "wrangler d1 migrations create DB",
+    "db:tohum": "wrangler d1 execute DB --local --file tohum/tohum.sql",
+    "db:yedek": "node scripts/db-yedek.mjs",
+    "db:zaman-yolculugu": "wrangler d1 time-travel info DB --env production",
+    "goc": "python3 scripts/goc_kapisi.py --dizin migrations --uzanti .sql",{% endif %}
     "prepare": "lefthook install",
     "uzunluk": "node scripts/dosya-uzunlugu.mjs --kok src --uzanti .ts --sinir {{ esik_dosya }}",
     "kopya": "jscpd --config .jscpd.json"
   },
   "type": "module",
   "dependencies": {
-    "@hono/zod-openapi": "^1.6.3",
+    "@hono/zod-openapi": "^1.6.3",{% if 'veritabani' in profiller %}
+    "drizzle-orm": "^0.45.4",{% endif %}
     "hono": "^4.13.19",
     "zod": "^4.6.7"
   },

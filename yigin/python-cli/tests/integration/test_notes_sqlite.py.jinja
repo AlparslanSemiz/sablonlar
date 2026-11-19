@@ -1,3 +1,13 @@
+{% if 'veritabani' in profiller -%}
+"""Entegrasyon testleri: gercek gecici SQLite dosyasi (Alembic gocleri), mock yok."""
+
+from datetime import UTC, datetime
+from pathlib import Path
+
+from {{ paket }}.features.notes.adapters import SqliteNoteStore, open_database
+
+STAMP = datetime(2026, 3, 4, 5, 6, 7, tzinfo=UTC)
+{% else -%}
 """Entegrasyon testleri: gercek gecici SQLite dosyasi, mock yok."""
 
 import sqlite3
@@ -22,7 +32,7 @@ def test_migrations_apply_in_order_and_only_once(tmp_path: Path) -> None:
     recorded = [r[0] for r in conn.execute("SELECT name FROM schema_migrations ORDER BY name")]
     assert recorded == first
     conn.close()
-
+{% endif %}
 
 def test_store_roundtrip_preserves_timezone(tmp_path: Path) -> None:
     conn = open_database(tmp_path / "n.db")

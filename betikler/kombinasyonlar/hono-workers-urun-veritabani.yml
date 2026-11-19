@@ -1,0 +1,5 @@
+# Kombinasyon: hono-workers urun, veritabani profili (Drizzle şeması, göç kapısı, tohum, yedek).
+yigin: hono-workers
+seviye: urun
+profiller:
+  - veritabani

@@ -1,0 +1,44 @@
+# 0013: Veritabanı katmanı: SQLAlchemy 2 + Alembic, ileri-only göçler
+
+Tarih: 2026-11-19
+Durum: Kabul edildi (ADR 0005'in "stdlib sqlite3 + numaralı SQL" kararını bu üründe değiştirir)
+Kapı: 1Y
+
+## Bağlam
+
+`veritabani` profili seçildi: veri modeli büyüyecek; elle SQL ve elle satır eşleme ile şemanın kodla
+ayrışması gerçek risk. ADR 0005 Alembic'i "bu ölçekte YAGNI" saymıştı; profil bu ölçeği aşan ürün içindir.
+
+## Karar
+
+- **Şema ve tip:** SQLAlchemy 2 (`DeclarativeBase`, `Mapped[...]`), tek dosya `db/sema.py`; kısıt
+  adları `naming_convention` ile sabit (SQLite toplu göçlerinde adsız kısıt değiştirilemez).
+- **Göç:** Alembic; dizin paketin içinde (`db/migrations`), ayar kodda (`db.goc.alembic_ayari`), yeni
+  göç `alembic revision --autogenerate --rev-id NNNN` ile (kök `alembic.ini`), `render_as_batch=True`.
+- **Kapı (göçsüz şema değişikliği kırmızı):** `alembic check` (Alembic 1.9+) geçici SQLite'ı `head`e
+  yükseltip şemayla karşılaştırır; fark varsa test kırmızı.
+- **İleri-only:** `downgrade()` yazılmaz, `NotImplementedError` fırlatır (test denetler); `goc_kapisi.py`
+  tabandaki göçün değişmesini/silinmesini ve numara boşluğunu kırar. Gerekçe: SQLite'ta down göçü
+  "taşı ve kopyala" ile veri kaybı riski taşır ve üretimde nadiren denenir; geri dönüş `db yedek`
+  (SQLite çevrimiçi yedek API'si) ile yapılır, hatalı göç yeni göçle telafi edilir. hono-workers
+  `veritabani` profiliyle aynı kural (D1'de down yok, Time Travel var).
+- **Tohum ve yedek:** `db tohum` (tablo boşsa), `db yedek` (`yedek/<ad>-<UTC>.db`, üzerine yazmaz).
+- `belge` profilinin türetilmiş veritabanı göç kapsamı dışındadır (her seferinde sıfırdan kurulur).
+
+## Değerlendirilen seçenekler
+
+- **stdlib sqlite3 + numaralı SQL (ADR 0005):** bağımlılık yok; şema farkı ve satır tipi yok. Profilsiz
+  üründe geçerli kalır.
+- **yoyo-migrations / düz SQL göç + elle tip:** hafif ama otomatik fark (autogenerate/check) yok.
+- **SQLModel:** pydantic + SQLAlchemy; ek katman, Alembic yine gerekir.
+
+## Sonuçlar
+
+- \+ Tip güvenli sorgu, satır tipi şemadan; göç taslağı otomatik, fark kapıda kırmızı.
+- − Bağımlılıklar: sqlalchemy, alembic (mako, markupsafe); `uv.lock` profile göre değişir.
+- − Autogenerate her şeyi görmez (CHECK, sunucu varsayılanı ayrıntıları): üretilen göç elle okunur.
+
+## Çıkış planı (1Y)
+
+Port (`NoteStore`) çekirdekte; değişim `adapters.py`, `db/` ve göç dizinine sınırlı. Postgres'e
+geçişte Alembic göçleri büyük ölçüde taşınır, `render_as_batch` kapatılır.

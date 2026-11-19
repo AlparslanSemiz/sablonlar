@@ -54,7 +54,7 @@ Ayrıntı ve gerekçe: `docs/adr/0006-guvenlik-kenari-ve-uuidv7.md`.
 - **Yetki:** `src/shared/authorize.ts` tek merkezi fonksiyon; varsayılan olarak reddeder. Route'lara satır içi rol kontrolü yazma.
 - **Kimlik:** kayıt kimlikleri UUIDv7 (`src/shared/ids.ts`).
 
-{%- if 'zamanli' in profiller or 'llm' in profiller %}
+{%- if profiller %}
 
 ## Profiller
 
@@ -83,6 +83,20 @@ Bu ürün şu profillerle üretildi: {{ profiller | join(', ') }} (`.copier-answ
 - **Eval:** `evals/ozet.jsonl` kayıtlı yanıtlarla `npm run eval` (ağ yok); doğruluk eşiği `ortak/esikler.toml` `llm_eval` (şu an %{{ esik_llm_eval }}), `npm run kontrol` ve CI'da çalışır. İstemi ya da şemayı değiştirince eval setini de güncelle.
 - **Secret (yalnız ad):** `LLM_API_KEY` (`npx wrangler secret put LLM_API_KEY --env production`). Anahtar repoya, loga ve yanıta girmez. Anahtar yoksa uç 503 döner.
 - **Gizlilik:** kullanıcı metni üçüncü taraf sağlayıcıya gider; kişisel veri varsa `docs/MIMARI.md` Adım 0'da değerlendir.
+{%- endif %}
+{%- if 'veritabani' in profiller %}
+
+### veritabani: Drizzle şeması, ileri-only göçler, tohum, yedek
+
+- **Şema → tip:** `src/db/sema.ts` (Drizzle) tablo tanımlarının ve satır tiplerinin tek kaynağıdır (`$inferSelect`); sorgular `src/features/*/d1-*.ts` adaptörlerinde Drizzle ile yazılır (ADR 0012).
+- **Göç:** veritabanını yalnız `migrations/NNNN_ad.sql` değiştirir: `npm run db:goc-yeni -- <ad>` boş dosya açar, SQL'i elle yaz, `npm run db:yerel` yerelde uygular. Uzakta: `npx wrangler d1 migrations apply DB --remote --env staging|production` (deploy'dan önce).
+- **Göç kapısı:** `src/db/sema.test.ts` göçleri boş bir SQLite'a (node:sqlite) uygular ve şemayla karşılaştırır: göç yazmadan `sema.ts` değişirse ya da tersi `npm run test` kırmızıdır. `npm run goc` (`scripts/goc_kapisi.py`) uygulanmış göçün değiştirilmesini, silinmesini, geri alma (down) göçünü ve numara boşluğunu kırmızı sayar. Göçler **ileri-only**'dir: geri dönüş Time Travel ya da yedekle yapılır.
+- **Tohum:** `tohum/tohum.sql` (`INSERT OR IGNORE`, iki kez çalışabilir); `npm run db:tohum` yalnız yerel veritabanına uygular. Şemaya uyumu `sema.test.ts` denetler.
+- **Test veritabanı:** birim projesinde bellek içi `node:sqlite` (göç + tohum), kenar projesinde Miniflare yerel D1 (gerçek göçler, `test/apply-migrations.ts`). Mock yok.
+- **Yedek:** `npm run db:yedek -- production` → `yedek/production-<UTC damga>.sql` (`wrangler d1 export --remote`; `yedek/` git dışı). Dışa aktarma sürerken veritabanı diğer istekleri bekletir; sanal tablolu veritabanı dışa aktarılamaz.
+- **Time Travel:** D1 son 30 gün (Workers Paid) / 7 gün (Free) içinde dakikasına geri sarar. `npm run db:zaman-yolculugu` güncel yer imini gösterir; geri yükleme `npx wrangler d1 time-travel restore DB --env production --timestamp <unix|RFC3339>` **yıkıcıdır** (yerinde üzerine yazar, süren sorgular iptal olur): önce `db:yedek` al.
+- **Konum:** `npx wrangler d1 create <ad> --jurisdiction eu` verinin AB'de çalışıp saklanmasını sınırlar ve yalnız oluştururken verilir (sonradan eklenemez/değiştirilemez); `--location weur` yalnız ipucudur, yer garanti etmez.
+- **Ücretsiz kota (2026-11):** günde 5 milyon satır okuma, 100.000 satır yazma, toplam 5 GB, veritabanı başına 500 MB, hesapta 10 veritabanı, çağrı başına 50 sorgu. Güncel değerler: Cloudflare D1 "Pricing" ve "Limits" sayfaları.
 {%- endif %}
 
 ## Ortamlar

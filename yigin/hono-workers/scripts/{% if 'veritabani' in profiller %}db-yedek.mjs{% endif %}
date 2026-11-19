@@ -1,0 +1,10 @@
+// Uzak D1'i SQL dosyasına yedekler: `npm run db:yedek -- production` (öntanım production).
+// Komut src/db/yedek.ts'te kurulur ve test edilir; burada yalnız çalıştırılır (kabuk yok).
+import { spawnSync } from "node:child_process";
+import { mkdirSync } from "node:fs";
+import { yedekKomutu } from "../src/db/yedek.ts";
+
+const [arac, ...argv] = yedekKomutu(process.argv[2] ?? "production", new Date());
+mkdirSync("yedek", { recursive: true });
+const sonuc = spawnSync("npx", ["--no-install", arac, ...argv], { stdio: "inherit" });
+process.exit(sonuc.status ?? 1);

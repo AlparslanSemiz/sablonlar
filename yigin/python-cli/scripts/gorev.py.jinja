@@ -27,6 +27,13 @@ GOREVLER: Mapping[str, Sequence[str]] = {
     # Bagimlilik hijyeni (deptry; pyproject [tool.deptry])
     "bagimlilik": [f"{UV} deptry ."],
     "olu-kod": [f"{UV} vulture"],
+{%- if 'veritabani' in profiller %}
+    # Goc kapisi: ileri-only (uygulanmis goc degismez, down yok, numara bosluksuz); sema = goc farki
+    # testte (`alembic check`, tests/integration/test_veritabani.py)
+    "goc": [
+        f"{UV} python scripts/goc_kapisi.py --dizin src/{{ paket }}/db/migrations/versions --uzanti .py"
+    ],
+{%- endif %}
     # Fonksiyon ve dosya uzunlugu, testler haric: scripts/uzunluk.py (stdlib ast)
     "uzunluk": [
         f"{UV} python scripts/uzunluk.py --kok src --kok scripts --fonksiyon {{ esik_fonksiyon }} --dosya {{ esik_dosya }}"
@@ -42,7 +49,7 @@ GOREVLER: Mapping[str, Sequence[str]] = {
 {%- endif %}
     ],
 {%- if 'llm' in profiller %}
-    # LLM eval kapisi: sahte saglayici, ag yok; dogruluk esigin altindaysa kirmizi (scripts/llm_eval.py)
+    # LLM eval kapisi (scripts/llm_eval.py): sahte saglayici, ag yok; esigin altindaysa kirmizi
     "eval": [f"{UV} python scripts/llm_eval.py --esik {{ esik_llm_eval }}"],
 {%- endif %}
     "mutasyon": [
@@ -62,6 +69,9 @@ KONTROL = (
     "lint",
     "tip",
     "sinir",
+{%- if 'veritabani' in profiller %}
+    "goc",
+{%- endif %}
     "bagimlilik",
 {%- if seviye == 'urun' %}
     "olu-kod",

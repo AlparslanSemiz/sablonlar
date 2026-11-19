@@ -18,8 +18,8 @@ Yığına bağlı seçmeli parçalar (`copier` soruları `profiller`, `moduller`
 
 | Yığın | Soru | Seçenekler |
 |---|---|---|
-| `hono-workers` | `profiller` | `zamanli` (scheduled handler, Telegram/Discord webhook ucu, idempotency; CPU sınırı ve hesap başına 5 cron notu), `llm` (tek sağlayıcı portu, sürümlü istem dosyaları, CI'da eval seti ve eşiği, sert bütçe kesici, şemayla doğrulanan çıktı) |
-| `python-cli` | `profiller` | `llm` (aynı profil, Python), `belge` (git'te JSON kayıtlar -> türetilmiş SQLite, PDF/metin ayrıştırma portu, altın testler, baskı adaptörü portu) |
+| `hono-workers` | `profiller` | `zamanli` (scheduled handler, Telegram/Discord webhook ucu, idempotency; CPU sınırı ve hesap başına 5 cron notu), `llm` (tek sağlayıcı portu, sürümlü istem dosyaları, CI'da eval seti ve eşiği, sert bütçe kesici, şemayla doğrulanan çıktı), `veritabani` (Drizzle şeması → tip, wrangler SQL göçleri, göçsüz şema değişikliği ve göç düzenlemesi kırmızı (ileri-only), tohum, `wrangler d1 export` yedeği, Time Travel notu; ADR 0012) |
+| `python-cli` | `profiller` | `llm` (aynı profil, Python), `belge` (git'te JSON kayıtlar -> türetilmiş SQLite, PDF/metin ayrıştırma portu, altın testler, baskı adaptörü portu), `veritabani` (SQLAlchemy 2 + Alembic, `alembic check` kapısı, ileri-only, tohum, SQLite yedeği; ADR 0013) |
 | `ts-kutuphane` | `profiller` | `mcp` (resmî `@modelcontextprotocol/server` v2: zod şemalı araç ve kaynak, stdio `bin` + isteğe bağlı yerel durumsuz Streamable HTTP (Host/Origin denetimli), `tools/list` anlık görüntülü araç sözleşme testi, MCP Inspector komutları, RISKS.md'de istem enjeksiyonu/araç zehirleme/izin notları) |
 | `astro-site` | `moduller` | `blog` (içerik koleksiyonu, RSS), `waitlist` (Turnstile + D1 AB jurisdiction + çift onay + silme; ödeme yok), `alt-alan` (`alt_alan` öneki, ikinci custom_domain) |
 | `vite-react` | `masaustu` | `evet`: `src-tauri` ince kabuk, resmî `tauri-plugin-updater`, 3 işletim sistemli sürüm iş akışı (etiketle; `SHA256SUMS`, `.sig`, `latest.json`) |
@@ -46,7 +46,7 @@ Sorular:
 | `seviye` | `prototip` ya da `urun` (aşağıdaki tablo) |
 | `deploy` | Dağıtım/yayın iş akışları üretilsin mi (hono deploy işi, python `surum.yml`, ts-kutuphane elle tetiklenen npm yayını `yayin.yml`) |
 | `alan_adi` | hono ve astro-site: üretim alan adı (hono: CORS yalnız bu kökene izin verir; astro-site: canonical, sitemap, wrangler route) |
-| `profiller` | hono-workers (`zamanli`, `llm`), python-cli (`llm`, `belge`) ve ts-kutuphane (`mcp`): çoklu seçim, öntanım boş |
+| `profiller` | hono-workers (`zamanli`, `llm`, `veritabani`), python-cli (`llm`, `belge`, `veritabani`) ve ts-kutuphane (`mcp`): çoklu seçim, öntanım boş |
 | `moduller` | astro-site: `blog`, `waitlist`, `alt-alan` (çoklu seçim, öntanım boş); `alt-alan` seçiliyse `alt_alan` (öntanım `app`) |
 | `masaustu` | vite-react: Tauri masaüstü kabuğu (öntanım hayır) |
 | `godot_render` | godot-oyun: `mobile` (öntanım; küçük oyun, düşük GPU isteği) ya da `forward_plus` (gelişmiş 3D ışık) |
@@ -129,7 +129,7 @@ Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents
 Üretilen her kombinasyon bir dosyadır: `betikler/kombinasyonlar/<ad>.yml` (`yigin`, `seviye` ve diğer `copier` cevapları;
 `copier --data-file`). Yeni yığın, profil, modül ya da soru eklemek kök kabulü genişletir: yeni kombinasyon dosyası eklenir,
 kök `python3 betikler/gorev.py kontrol` ve kök CI matrisi (`.github/workflows/ci.yml`, dizini okuyup `fromJSON` ile matris kurar; elle liste yok) onu
-kendiliğinden alır. Mevcut kombinasyonlar: her yığın x iki seviye (ts-kutuphane yalnız prototip: kütüphane ve `mcp`), hono `zamanli`/`llm`, python `llm`/`belge`, astro `blog,waitlist,alt-alan`,
+kendiliğinden alır. Mevcut kombinasyonlar: her yığın x iki seviye (ts-kutuphane yalnız prototip: kütüphane ve `mcp`), hono `zamanli`/`llm`/`veritabani`, python `llm`/`belge`/`veritabani`, astro `blog,waitlist,alt-alan`,
 vite-react `masaustu`, `ts-kutuphane-prototip`, `ts-kutuphane-prototip-mcp`, `godot-oyun-prototip` (Godot gerektiren test, duman ve dışa aktarım makinede `godot`/`godot4` ya da `GODOT` yoksa
 açık `atlandı: godot yok` mesajıyla atlanır; varsa gerçekten koşar, Linux + Windows dışa aktarılır ve `yayinla`nın yer tutucu hedefi reddettiği sınanır).
 
