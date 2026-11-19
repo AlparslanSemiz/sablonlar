@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # hono-workers Worker kapılarını (tip kayması, OpenAPI anlık görüntüsü, dry-run, paket boyutu) bilerek
-# kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   hono-workers.worker.sh liste <urun>        -> hono-workers ürünlerinde ad|komut|regex satırları, aksi halde boş
 #   hono-workers.worker.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: wrangler.jsonc'e değişken eklenir ama worker-configuration.d.ts yenilenmez; zod şeması

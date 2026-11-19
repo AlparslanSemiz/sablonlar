@@ -200,22 +200,22 @@ def kapsama_denetle(tool: Json, e: Esikler, seviye: str) -> list[str]:
 
 
 def uzunluk_denetle(repo: Path, e: Esikler) -> list[str]:
-    """(e) scripts/uzunluk.py var; Makefile'da dosya ve fonksiyon sinirlari verilmis ve <= esik."""
+    """(e) scripts/uzunluk.py var; gorev.py dosya ve fonksiyon siniri verir, sinirlar <= esik."""
     bulgu: list[str] = []
     if not (repo / "scripts" / "uzunluk.py").is_file():
         bulgu.append("scripts/uzunluk.py: uzunluk kapisi yok (silinmis)")
-    makefile = repo / "Makefile"
-    metin = makefile.read_text(encoding="utf-8") if makefile.is_file() else ""
+    gorev = repo / "scripts/gorev.py"
+    metin = gorev.read_text(encoding="utf-8") if gorev.is_file() else ""
     cagrilar = " ".join(s for s in metin.splitlines() if "uzunluk.py" in s)
     if not cagrilar:
-        return [*bulgu, "Makefile: uzunluk.py cagrilmiyor"]
+        return [*bulgu, "scripts/gorev.py: uzunluk.py cagrilmiyor"]
     for anahtar, desen in UZUNLUK_BAYRAKLARI:
         degerler = [int(d) for d in desen.findall(cagrilar)]
         if not degerler:
-            bulgu.append(f"Makefile: uzunluk.py {anahtar} siniri verilmemis")
+            bulgu.append(f"scripts/gorev.py: uzunluk.py {anahtar} siniri verilmemis")
         elif max(degerler) > e[anahtar]:
             bulgu.append(
-                f"Makefile: uzunluk.py {anahtar} siniri {max(degerler)} > esik {e[anahtar]}"
+                f"scripts/gorev.py: uzunluk.py {anahtar} siniri {max(degerler)} > esik {e[anahtar]}"
             )
     return bulgu
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # hono-workers mimari kuralları (.dependency-cruiser.cjs: kural 8, çözülemeyen modül, yetim, required zod,
-# döngü) bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi). Regex her zaman kural adıdır.
+# döngü) bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi). Regex her zaman kural adıdır.
 #   hono-workers.mimari.sh liste <ürün>        -> hono-workers ürünlerinde ad|komut|regex satırları, aksi halde boş
 #   hono-workers.mimari.sh uygula <ad> <ürün>  -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 set -euo pipefail

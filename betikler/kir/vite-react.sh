@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vite-react ürününde kapıları bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# vite-react ürününde kapıları bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   vite-react.sh liste                    -> her satır: ad|kapı komutu|beklenen hata çıktısı (regex)
 #   vite-react.sh uygula <ad> <ürün-dizini> -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 set -euo pipefail

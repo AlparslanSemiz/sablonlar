@@ -74,7 +74,7 @@ type = "private_modules"
 packages_with_private_modules = ["pkg"]
 broken_contract_guidance = "Ozel modulu disaridan import etme."
 """
-MAKEFILE = "uzunluk:\n\t$(RUN) python scripts/uzunluk.py --dosya 300 --fonksiyon 50\n"
+GOREV = "uzunluk:\n\t$(RUN) python scripts/uzunluk.py --dosya 300 --fonksiyon 50\n"
 JSCPD = {
     "mode": "strict",
     "minTokens": 60,
@@ -135,12 +135,12 @@ def ts_urun(kok: Path, yigin: str = "hono-workers", seviye: str = "urun") -> Non
 
 
 def py_urun(kok: Path, seviye: str = "urun") -> None:
-    """Bugunku python-cli bicimi: pyproject, uzunluk betigi, Makefile, jscpd."""
+    """Bugunku python-cli bicimi: pyproject, uzunluk betigi, scripts/gorev.py, jscpd."""
     yaz(kok, ".copier-answers.yml", f"yigin: python-cli\nseviye: {seviye}\nad: urun\n")
     yaz(kok, ".kapi-esikler.toml", ESIKLER)
     yaz_json(kok, ".kapi-taban.json", dict.fromkeys(check_gates.TURLER, 0))
     yaz(kok, "pyproject.toml", PYPROJECT)
-    yaz(kok, "Makefile", MAKEFILE)
+    yaz(kok, "scripts/gorev.py", GOREV)
     yaz(kok, "scripts/uzunluk.py", "X = 1\n")
     yaz_json(kok, ".jscpd.json", {**JSCPD, "format": ["python"], "path": ["src", "scripts"]})
     yaz(kok, "src/pkg/a.py", "A = 1\n")
@@ -522,10 +522,10 @@ class PythonTesti(Temel):
         ]:
             with self.subTest(yeni=yeni):
                 self.py()
-                yaz(self.kok, "Makefile", f"uzunluk:\n\tpython scripts/uzunluk.py {yeni}\n")
+                yaz(self.kok, "scripts/gorev.py", f"uzunluk:\n\tpython scripts/uzunluk.py {yeni}\n")
                 self.kirmizi(parca)
         self.py()
-        yaz(self.kok, "Makefile", "test:\n\tpytest\n")
+        yaz(self.kok, "scripts/gorev.py", "test:\n\tpytest\n")
         self.kirmizi("uzunluk.py cagrilmiyor")
 
 
@@ -686,7 +686,7 @@ class GirisTesti(Temel):
             kod = check_gates.main(["--repo", str(self.kok)])
         self.assertEqual((kod, cikti.getvalue()), (0, "KAPI UYUMU YESIL\n"))
         yaz(self.kok, "baska.toml", ESIKLER.replace("dosya_satir = 300", "dosya_satir = 200"))
-        metin_degistir(self.kok, "Makefile", "--dosya 300", "--dosya 250")
+        metin_degistir(self.kok, "scripts/gorev.py", "--dosya 300", "--dosya 250")
         cikti = io.StringIO()
         with contextlib.redirect_stdout(cikti):
             kod = check_gates.main(
@@ -695,7 +695,7 @@ class GirisTesti(Temel):
         satirlar = cikti.getvalue().splitlines()
         self.assertEqual(kod, 1)
         self.assertEqual(satirlar[-1], "KAPI UYUMU KIRMIZI")
-        self.assertIn("Makefile: uzunluk.py dosya_satir siniri 250 > esik 200", satirlar[:-1])
+        self.assertIn("scripts/gorev.py: uzunluk.py dosya_satir siniri 250 > esik 200", satirlar[:-1])
 
     def test_sayim_bayragi(self) -> None:
         self.py()

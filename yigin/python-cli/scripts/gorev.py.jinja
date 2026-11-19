@@ -1,0 +1,117 @@
+"""Gorev girisi (stdlib). Tek komut: `uv run python -m scripts.gorev kontrol`.
+
+CI ve ajan ayni komutu calistirir. Kapi kirilirsa kod duzeltilir, esik gevsetilmez.
+Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni:
+kontrol kapi lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon
+(+ karmasiklik, kopya, bagimlilik).
+"""
+
+import shlex
+import shutil
+import subprocess
+import sys
+from collections.abc import Mapping, Sequence
+
+UV = "uv run"
+
+# Gorev adi -> sirayla kosan komutlar (her biri tek satir; bir komut kirilirsa gorev durur).
+GOREVLER: Mapping[str, Sequence[str]] = {
+    "kurulum": ["uv sync --locked", "npm ci --ignore-scripts", "lefthook install"],
+    # Kapi uyumu: yapilandirmalar esikler.toml'dan gevsetilmemis, bastirma sayisi tabani asmamis
+    "kapi": [f"{UV} python scripts/check_gates.py"],
+    "lint": [f"{UV} ruff format --check", f"{UV} ruff check"],
+    "lint:duzelt": [f"{UV} ruff format", f"{UV} ruff check --fix"],
+    "tip": [f"{UV} pyright"],
+    # import-linter + taranan dosya sayisi (0 ise kirmizi): scripts/sinir.py
+    "sinir": [f"{UV} python scripts/sinir.py"],
+    # Bagimlilik hijyeni (deptry; pyproject [tool.deptry])
+    "bagimlilik": [f"{UV} deptry ."],
+    "olu-kod": [f"{UV} vulture"],
+    # Fonksiyon ve dosya uzunlugu, testler haric: scripts/uzunluk.py (stdlib ast)
+    "uzunluk": [
+        f"{UV} python scripts/uzunluk.py --kok src --kok scripts --fonksiyon {{ esik_fonksiyon }} --dosya {{ esik_dosya }}"
+    ],
+    # Bilissel karmasiklik (complexipy; sinir ve yollar pyproject.toml [tool.complexipy])
+    "karmasiklik": [f"{UV} complexipy"],
+    # Kopya kod (jscpd, deterministik mod; esikler .jscpd.json, ortak esikler.toml'dan uretilir)
+    "kopya": ["npx --no-install jscpd"],
+    "test": [
+        f"{UV} pytest",
+{%- if seviye == 'urun' %}
+        f'{UV} coverage report --include="src/{{ paket }}/features/*/core.py" --fail-under={{ esik_kapsama }}',
+{%- endif %}
+    ],
+{%- if 'llm' in profiller %}
+    # LLM eval kapisi: sahte saglayici, ag yok; dogruluk esigin altindaysa kirmizi (scripts/llm_eval.py)
+    "eval": [f"{UV} python scripts/llm_eval.py --esik {{ esik_llm_eval }}"],
+{%- endif %}
+    "mutasyon": [
+        f"{UV} --group mutation mutmut run",
+{%- if seviye == 'urun' %}
+        f"{UV} --group mutation python scripts/mutasyon_esik.py --esik {{ esik_mutasyon }}",
+{%- else %}
+        f"{UV} --group mutation mutmut results",
+{%- endif %}
+    ],
+    "denetim": [f"{UV} pip-audit"],
+    "gizli": ["gitleaks git --redact -v"],
+}
+
+KONTROL = (
+    "kapi",
+    "lint",
+    "tip",
+    "sinir",
+    "bagimlilik",
+{%- if seviye == 'urun' %}
+    "olu-kod",
+{%- endif %}
+    "uzunluk",
+    "karmasiklik",
+    "kopya",
+    "test",
+{%- if 'llm' in profiller %}
+    "eval",
+{%- endif %}
+)
+
+
+def calistir_komut(komut: str) -> int:
+    """Tek komutu kosar; ilk sozcuk PATH'te bulunamazsa 127 doner."""
+    argv = shlex.split(komut)
+    arac = shutil.which(argv[0])
+    if arac is None:
+        sys.stderr.write(f"HATA: {argv[0]} bulunamadi\n")
+        return 127
+    sys.stdout.write(f"+ {komut}\n")
+    sys.stdout.flush()
+    return subprocess.run([arac, *argv[1:]], check=False).returncode
+
+
+def calistir_gorev(ad: str) -> int:
+    """Gorevin komutlarini sirayla kosar; ilk kirmizida durur. `kontrol` kapilari sirayla kosar."""
+    if ad == "kontrol":
+        for kapi in KONTROL:
+            sonuc = calistir_gorev(kapi)
+            if sonuc != 0:
+                return sonuc
+        return 0
+    for komut in GOREVLER[ad]:
+        sonuc = calistir_komut(komut)
+        if sonuc != 0:
+            return sonuc
+    return 0
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """`python -m scripts.gorev <ad>`; ad yoksa ya da bilinmiyorsa kullanim yazilir."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    gecerli = ["kontrol", *GOREVLER]
+    if len(args) != 1 or args[0] not in gecerli:
+        sys.stderr.write(f"kullanim: python -m scripts.gorev <{'|'.join(gecerli)}>\n")
+        return 2
+    return calistir_gorev(args[0])
+
+
+if __name__ == "__main__":
+    sys.exit(main())

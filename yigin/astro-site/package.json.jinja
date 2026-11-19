@@ -11,6 +11,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "wrangler dev --local",
+    "kur": "npm ci --ignore-scripts && npx lefthook install",
     "kontrol": "npm run kapi && npm run lint && npm run tip && npm run tipler:kontrol && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run build && npm run test && npm run kuru",
     "kapi": "python3 scripts/check_gates.py",
     "lint": "biome check .",

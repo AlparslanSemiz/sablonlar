@@ -1,5 +1,5 @@
 // Kabul testi: hono-workers `zamanli` ve `llm` profilleri. Yalnız şablon kaynağına bakar (copier
-// gerekmez, ağ yok); üretilmiş ürünün davranışı kökteki `make kontrol` ile (betikler/uret-ve-dene.sh)
+// gerekmez, ağ yok); üretilmiş ürünün davranışı kökteki `gorev.py kontrol` ile (betikler/gorev.py)
 // doğrulanır: hono-workers-urun-profiller.yml ve hono-workers-prototip-zamanli.yml kombinasyonları.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

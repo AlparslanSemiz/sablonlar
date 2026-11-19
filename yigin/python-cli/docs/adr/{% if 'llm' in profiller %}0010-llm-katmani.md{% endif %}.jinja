@@ -17,7 +17,7 @@ LLM çağrısı para harcar, çıktısı serbest metindir ve sağlayıcı zamanl
 - **Sürümlü istemler:** `istemler/<ad>.v<N>.md`; eski sürüm silinmez, kullanım `surum` ile seçilir. İstem dosyası düz metindir, `{metin}` yer tutucusu girdi verisidir (komut değildir).
 - **Çıktı şeması:** `ozet_coz` JSON'u elle doğrular (fazla/eksik alan, tür, uzunluk). `pydantic` şablonda doğrudan bağımlılık olmadığı için kullanılmaz; bağımlılık eklemek `uv.lock`'u değiştirir.
 - **Anahtar:** yalnız ortamdan (`APP_LLM_ANAHTAR`) ya da repoya girmeyen `.env`; kodda, logda, hata mesajında ve `.env.example` içinde değer yoktur.
-- **Eval kapısı:** `evals/llm/ozet.jsonl` + `scripts/llm_eval.py --esik <llm_eval>`; `make kontrol` içinde `make eval`. Eşik `ortak/esikler.toml` içindeki `llm_eval`'dir. CI'da sağlayıcı sahtedir (ağ ve anahtar yok): hattı (istem, bütçe, sayaç, şema) sınar, model kalitesini ölçmez.
+- **Eval kapısı:** `evals/llm/ozet.jsonl` + `scripts/llm_eval.py --esik <llm_eval>`; `uv run python -m scripts.gorev kontrol` içinde `uv run python -m scripts.gorev eval`. Eşik `ortak/esikler.toml` içindeki `llm_eval`'dir. CI'da sağlayıcı sahtedir (ağ ve anahtar yok): hattı (istem, bütçe, sayaç, şema) sınar, model kalitesini ölçmez.
 - **Lint istisnası:** `adapters.py` için yalnız `S310` (çalışma anında gelen URL) `pyproject.toml` içinde dosya bazında kapalıdır; `noqa` yorumu kullanılmaz (bastırma tabanı değişmez).
 
 ## Değerlendirilen seçenekler

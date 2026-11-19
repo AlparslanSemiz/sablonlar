@@ -115,7 +115,7 @@ test("kökte altı yeniden kullanılır iş akışı var ve workflow_call ile ç
 test("denetim: haftalık çağrılan tür girdisi, npm audit --omit=dev ve pip-audit", () => {
   const metin = oku(".github/workflows/denetim.yml");
   assert.match(metin, /npm audit --omit=dev/);
-  assert.match(metin, /make denetim/);
+  assert.match(metin, /scripts\.gorev denetim/);
   assert.match(metin, /tur:\s*\n\s+description:[^\n]*\n\s+type: string/);
 });
 
@@ -190,7 +190,7 @@ test("denetim kendini sınar: ihlalli iş akışı yakalanır", () => {
     assert.match(sonuc, new RegExp(parca));
 });
 
-// Üründe make kontrol Python betiklerini, ruff'ı ve complexipy'yi koşar; önbellekleri çalışma ağacını kirletmemeli.
+// Üründe kontrol görevi Python betiklerini, ruff'ı ve complexipy'yi koşar; önbellekleri çalışma ağacını kirletmemeli.
 const PYTHON_ONBELLEK_SATIRLARI = ["__pycache__/", "*.pyc", ".pytest_cache/", ".ruff_cache/", ".complexipy_cache/"];
 
 test("her yığının .gitignore'u Python önbellek satırlarının hepsini içerir", () => {

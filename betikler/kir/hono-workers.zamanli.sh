@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hono-workers zamanli profilinin kapılarını bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# hono-workers zamanli profilinin kapılarını bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   hono-workers.zamanli.sh liste <urun>        -> profil seçili değilse boş; seçiliyse ad|komut|regex satırları
 #   hono-workers.zamanli.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: idempotency kontrolünün kaldırılması (test kırmızı), core'dan platform import'u (sinir),

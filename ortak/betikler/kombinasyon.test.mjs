@@ -243,7 +243,7 @@ test("eklenti denetimi kendini sınar: regex'siz satır, geçersiz regex ve koş
   assert.match(eklentiDenetle(bosListe, "hono-workers", "llm").join("\n"), /liste boş$/m);
 });
 
-// --- uret-ve-dene.sh sözleşmesi (copier gerekmez: yalnız kir adımı) -----------------------------
+// --- gorev.py dene sözleşmesi (copier gerekmez: yalnız kir adımı) -----------------------------
 function kirAdimi(betikGovdesi, adlar = ["python-cli.demo.sh"]) {
   const d = gecici();
   const kir = join(d, "kir");
@@ -253,19 +253,19 @@ function kirAdimi(betikGovdesi, adlar = ["python-cli.demo.sh"]) {
   }
   const hedef = join(d, "urun");
   mkdirSync(hedef);
-  return kos("bash", [join(KOK, "betikler", "uret-ve-dene.sh"), "python-cli", "urun", hedef, "--adim", "kir"], {
+  return kos("python3", ["-B", join(KOK, "betikler", "gorev.py"), "dene", "python-cli", "urun", hedef, "--adim", "kir"], {
     env: { ...process.env, KIR_DIZINI: kir, COPIER: "false" },
     cwd: d,
   });
 }
 
-test("uret-ve-dene: kir satırında regex boşsa reddeder; eklenti dosyası bulunur", () => {
+test("gorev dene: kir satırında regex boşsa reddeder; eklenti dosyası bulunur", () => {
   const r = kirAdimi({ liste: 'echo "ornek|true|"' });
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /python-cli\.demo\.sh: satır ad\|komut\|regex değil \(regex zorunlu\)/);
 });
 
-test("uret-ve-dene: kapı başka nedenle kırmızıysa (regex eşleşmiyor) ve hiç kırılmadıysa reddeder", () => {
+test("gorev dene: kapı başka nedenle kırmızıysa (regex eşleşmiyor) ve hiç kırılmadıysa reddeder", () => {
   const farkli = kirAdimi({ liste: 'echo "ornek|echo baska-hata; exit 1|ARANAN-MESAJ"' });
   assert.notEqual(farkli.status, 0);
   assert.match(farkli.stderr, /beklenen çıktıyı vermedi: \/ARANAN-MESAJ\//);
@@ -274,18 +274,18 @@ test("uret-ve-dene: kapı başka nedenle kırmızıysa (regex eşleşmiyor) ve h
   assert.match(kirilmayan.stderr, /kırılmadı/);
 });
 
-test("uret-ve-dene: --veri-dosyasi yigin/seviye uyuşmazlığını ve eksik dosyayı reddeder", () => {
+test("gorev dene: --veri-dosyasi yigin/seviye uyuşmazlığını ve eksik dosyayı reddeder", () => {
   const d = gecici();
   const dosya = join(d, "k.yml");
   writeFileSync(dosya, "yigin: hono-workers\nseviye: urun\n");
-  const betik = join(KOK, "betikler", "uret-ve-dene.sh");
+  const betik = join(KOK, "betikler", "gorev.py");
   const env = { ...process.env, COPIER: "false" };
-  const yanlis = kos("bash", [betik, "python-cli", "urun", "--veri-dosyasi", dosya], { env, cwd: d });
+  const yanlis = kos("python3", ["-B", betik, "dene", "python-cli", "urun", "--veri-dosyasi", dosya], { env, cwd: d });
   assert.notEqual(yanlis.status, 0);
   assert.match(yanlis.stderr, /veri dosyasında yigin='hono-workers', komut satırında 'python-cli'/);
-  const seviye = kos("bash", [betik, "hono-workers", "prototip", "--veri-dosyasi", dosya], { env, cwd: d });
+  const seviye = kos("python3", ["-B", betik, "dene", "hono-workers", "prototip", "--veri-dosyasi", dosya], { env, cwd: d });
   assert.match(seviye.stderr, /veri dosyasında seviye='urun', komut satırında 'prototip'/);
-  const yok = kos("bash", [betik, "hono-workers", "urun", "--veri-dosyasi", join(d, "yok.yml")], { env, cwd: d });
+  const yok = kos("python3", ["-B", betik, "dene", "hono-workers", "urun", "--veri-dosyasi", join(d, "yok.yml")], { env, cwd: d });
   assert.match(yok.stderr, /veri dosyası yok/);
 });
 
@@ -381,12 +381,12 @@ test("copier: astro modülü ve alt alan doğrulanır; varsayılanlar boş profi
   assert.doesNotMatch(vite.answers, /^(profiller|moduller|site_sorumlu|ana_dil):/m, "vite-react'ta yabancı soru sorulmamalı");
 });
 
-// --- uret-ve-dene.sh `onceki` adımı: atlama durumları (copier gerekmez) ---------------------------
+// --- gorev.py dene `onceki` adımı: atlama durumları (copier gerekmez) ---------------------------
 // Sahte KOK: betik kopyası, ci_surum öntanımlı copier.yml ve bir yığın dizini olan geçici git deposu.
 function sahteKok({ etiketler, ciSurum = "v0.4.0", yigin = true }) {
   const kok = gecici();
   mkdirSync(join(kok, "betikler"), { recursive: true });
-  cpSync(join(KOK, "betikler", "uret-ve-dene.sh"), join(kok, "betikler", "uret-ve-dene.sh"));
+  cpSync(join(KOK, "betikler", "gorev.py"), join(kok, "betikler", "gorev.py"));
   writeFileSync(join(kok, "copier.yml"), `_min_copier_version: "9.19.1"\n\nci_surum:\n  type: str\n  default: ${ciSurum}\n`);
   if (yigin) {
     mkdirSync(join(kok, "yigin", "python-cli"), { recursive: true });
@@ -400,13 +400,13 @@ function sahteKok({ etiketler, ciSurum = "v0.4.0", yigin = true }) {
   return { kok, etiketler: () => git("tag", "--sort=-v:refname").stdout.trim().split("\n").filter(Boolean) };
 }
 function oncekiKos(kok) {
-  return kos("bash", [join(kok, "betikler", "uret-ve-dene.sh"), "python-cli", "urun", "--adim", "onceki"], {
+  return kos("python3", ["-B", join(kok, "betikler", "gorev.py"), "dene", "python-cli", "urun", "--adim", "onceki"], {
     cwd: kok,
     env: { ...process.env, COPIER: "false", SAKLA: "" },
   });
 }
 
-test("uret-ve-dene onceki: KOK'ta etiket yoksa ya da son etiket ci_surum'a eşitse mesajla atlar, KOK'ta etiket oluşturmaz", () => {
+test("gorev dene onceki: KOK'ta etiket yoksa ya da son etiket ci_surum'a eşitse mesajla atlar, KOK'ta etiket oluşturmaz", () => {
   const yok = sahteKok({ etiketler: [] });
   const r1 = oncekiKos(yok.kok);
   assert.equal(r1.status, 0, r1.stdout + r1.stderr);
@@ -419,7 +419,7 @@ test("uret-ve-dene onceki: KOK'ta etiket yoksa ya da son etiket ci_surum'a eşit
   assert.deepEqual(esit.etiketler(), ["v0.4.0", "v0.3.0"]);
 });
 
-test("uret-ve-dene onceki: ci_surum etiketi KOK'ta zaten varsa ve son etiketle yığın yoksa atlar; atlamada klon ve etiket oluşmaz", () => {
+test("gorev dene onceki: ci_surum etiketi KOK'ta zaten varsa ve son etiketle yığın yoksa atlar; atlamada klon ve etiket oluşmaz", () => {
   const var_ = sahteKok({ etiketler: ["v0.4.0", "v0.5.0"] });
   const r1 = oncekiKos(var_.kok);
   assert.equal(r1.status, 0, r1.stdout + r1.stderr);
@@ -438,9 +438,9 @@ test("uret-ve-dene onceki: ci_surum etiketi KOK'ta zaten varsa ve son etiketle y
   assert.deepEqual(eski.etiketler(), ["v0.3.0"]);
 });
 
-test("uret-ve-dene: öntanımlı adımlarda onceki var, guncelle yok; --adim guncelle tanınır", () => {
-  const s = oku("betikler", "uret-ve-dene.sh");
-  assert.match(s, /ADIMLAR="uret,kur,kontrol,kir,update,eski,onceki"/);
-  assert.match(s, /adim_var guncelle && guncelle/);
-  assert.match(s, /--adim uret,guncelle,kur,kontrol,e2e,kir,update,eski,onceki|uret,guncelle,kur,kontrol/);
+test("gorev dene: öntanımlı adımlarda onceki var, guncelle yok; --adim guncelle tanınır", () => {
+  const s = oku("betikler", "gorev.py");
+  assert.match(s, /VARSAYILAN_ADIMLAR = "uret,kur,kontrol,kir,update,eski,onceki"/);
+  assert.match(s, /\("guncelle", self\.guncelle\)/);
+  assert.match(s, /--adim uret,guncelle,kur,kontrol,e2e,kir,update,eski,onceki/);
 });

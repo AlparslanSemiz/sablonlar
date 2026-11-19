@@ -10,7 +10,7 @@ Temiz mimari kuralları (core G/Ç bilmez, katman yönü, özellik bağımsızl�
 
 ## Karar
 
-`import-linter` (2.17; `pyproject.toml`'da `==` ile, `uv.lock`'ta sabit) ile üç sözleşme: `layers` (cli > features > shared), `forbidden` (core ve use_cases G/Ç kütüphanesi ve adaptör import etmez), `independence` (`<paket>.features.*`). `make sinir` `scripts/sinir.py` ile `lint-imports` çalıştırır: çıkış kodu sıfırdan farklıysa, `Analyzed N files` satırında N = 0 ise ya da satır ayrıştırılamazsa kapı kırılır (sessiz yeşil yok). Gerçek çıktı örneği `tests/unit/fikstur/lint_imports_cikti.txt` içinde birim testin fikstürüdür; sürüm değişince çıktı biçimi kayarsa kapı bilerek kırılır.
+`import-linter` (2.17; `pyproject.toml`'da `==` ile, `uv.lock`'ta sabit) ile üç sözleşme: `layers` (cli > features > shared), `forbidden` (core ve use_cases G/Ç kütüphanesi ve adaptör import etmez), `independence` (`<paket>.features.*`). `uv run python -m scripts.gorev sinir` `scripts/sinir.py` ile `lint-imports` çalıştırır: çıkış kodu sıfırdan farklıysa, `Analyzed N files` satırında N = 0 ise ya da satır ayrıştırılamazsa kapı kırılır (sessiz yeşil yok). Gerçek çıktı örneği `tests/unit/fikstur/lint_imports_cikti.txt` içinde birim testin fikstürüdür; sürüm değişince çıktı biçimi kayarsa kapı bilerek kırılır.
 
 ## Değerlendirilen seçenekler
 

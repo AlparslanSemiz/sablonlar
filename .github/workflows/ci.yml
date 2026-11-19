@@ -1,5 +1,5 @@
 # Kök CI: şablonun kendisi. Her yığın x seviye geçici dizine üretilir ve üretilen üründe
-# make kontrol, kapı kırma ve copier update denenir (betikler/uret-ve-dene.sh).
+# kontrol, kapı kırma ve copier update denenir (betikler/gorev.py).
 name: ci
 
 on:
@@ -35,6 +35,8 @@ jobs:
         run: node --test 'ortak/betikler/*.test.mjs'
       - name: Ortak Python betik testleri (stdlib unittest)
         run: python3 -m unittest discover -s ortak/betikler -p 'test_*.py'
+      - name: Kök görev testleri (betikler/gorev.py, stdlib unittest)
+        run: python3 -m unittest discover -s betikler -p 'test_*.py'
       # arac.sh: sabit sürüm ve sha256 doğrulamalı indirme (önbellek ~/.cache/sablonlar-araclar).
       - name: actionlint
         run: bash ortak/betikler/arac.sh actionlint -color
@@ -58,20 +60,7 @@ jobs:
         with:
           persist-credentials: false
       - id: liste
-        run: |
-          set -euo pipefail
-          for dosya in betikler/kombinasyonlar/*.yml; do
-            ad="$(basename "$dosya" .yml)"
-            yigin="$(sed -n 's/^yigin: *//p' "$dosya" | head -n1)"
-            seviye="$(sed -n 's/^seviye: *//p' "$dosya" | head -n1)"
-            if [ -z "$yigin" ] || [ -z "$seviye" ]; then
-              echo "yigin/seviye eksik: $dosya" >&2
-              exit 1
-            fi
-            jq -cn --arg ad "$ad" --arg yigin "$yigin" --arg seviye "$seviye" '{ad: $ad, yigin: $yigin, seviye: $seviye}'
-          done | jq -sc '{include: .}' > matris.json
-          test "$(jq '.include | length' matris.json)" -ge 1
-          echo "matris=$(cat matris.json)" >> "$GITHUB_OUTPUT"
+        run: echo "matris=$(python3 betikler/gorev.py kombinasyonlar --json)" >> "$GITHUB_OUTPUT"
 
   uret:
     name: uret ${{ matrix.ad }}
@@ -95,7 +84,7 @@ jobs:
           AD: ${{ matrix.ad }}
           YIGIN: ${{ matrix.yigin }}
           SEVIYE: ${{ matrix.seviye }}
-        run: bash betikler/uret-ve-dene.sh "$YIGIN" "$SEVIYE" --veri-dosyasi "betikler/kombinasyonlar/$AD.yml"
+        run: python3 betikler/gorev.py dene "$YIGIN" "$SEVIYE" --veri-dosyasi "betikler/kombinasyonlar/$AD.yml"
 
   e2e:
     name: e2e vite-react + astro-site (axe, CSP, ağ kapalı / JS kapalı)
@@ -109,5 +98,5 @@ jobs:
         with:
           node-version-file: ortak/.nvmrc
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      # Ürün kombinasyonları betikler/kombinasyonlar dizininden: vite-react ve astro-site urun (Makefile e2e hedefi).
-      - run: make e2e
+      # Ürün kombinasyonları betikler/kombinasyonlar dizininden: vite-react ve astro-site urun (gorev.py e2e).
+      - run: python3 betikler/gorev.py e2e

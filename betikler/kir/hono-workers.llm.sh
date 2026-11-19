@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hono-workers llm profilinin kapılarını bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# hono-workers llm profilinin kapılarını bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   hono-workers.llm.sh liste <urun>        -> profil seçili değilse boş; seçiliyse ad|komut|regex satırları
 #   hono-workers.llm.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: bütçe kesicinin kaldırılması (test), eval setinin bozulması (eval eşiği), çıktı şemasının

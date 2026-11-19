@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# astro-site Worker kapılarını (güvenlik başlıkları/CSP ve iletişim ucu) bilerek kırar (uret-ve-dene.sh çağırır).
+# astro-site Worker kapılarını (güvenlik başlıkları/CSP ve iletişim ucu) bilerek kırar (gorev.py dene çağırır).
 #   astro-site.worker.sh liste <urun>        -> astro-site ürünlerinde ad|komut|regex satırları, aksi halde boş
 #   astro-site.worker.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: CSP frame-ancestors silinmesi, CSP'ye unsafe-inline eklenmesi, Set-Cookie'nin atılmaması,

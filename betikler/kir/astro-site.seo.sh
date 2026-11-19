@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# astro-site SEO, i18n ve yasal sayfa kapılarını bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# astro-site SEO, i18n ve yasal sayfa kapılarını bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   astro-site.seo.sh liste <urun>        -> astro-site ürünlerinde ad|komut|regex satırları, aksi halde boş
 #   astro-site.seo.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: en/de'de eksik i18n anahtarı (tip kapısı), uzun title, noindex sayfanın sitemap'e girmesi,

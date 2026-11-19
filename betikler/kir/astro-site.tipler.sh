@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# astro-site Worker tipleri ve dry-run kapılarını bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# astro-site Worker tipleri ve dry-run kapılarını bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   astro-site.tipler.sh liste <urun>        -> astro-site ürünlerinde ad|komut|regex satırları, aksi halde boş
 #   astro-site.tipler.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: wrangler.jsonc'e değişken eklenir ama worker-configuration.d.ts yenilenmez; wrangler main'i

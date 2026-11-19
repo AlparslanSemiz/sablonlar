@@ -2,7 +2,7 @@
 // Yalnız kabul ölçütlerinden ve paket sözleşmesinden (dosya yolları, kir eklentisi protokolü) türetilir: uygulamanın
 // içi okunmaz, dışarıdan görünen davranış ve üretilen ürünün biçimi denetlenir. Makine durumuna bağlı değildir
 // (repo yolu testin konumundan bulunur, yazılanlar mkdtemp altındadır, alt süreçlere zaman aşımı verilir).
-// Üründe gerçek derleme/test (npm ci, astro build, vitest, Playwright) kökteki `make kontrol` ve `make e2e` ile koşar.
+// Üründe gerçek derleme/test (npm ci, astro build, vitest, Playwright) kökteki `python3 betikler/gorev.py kontrol` ve `... e2e` ile koşar.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

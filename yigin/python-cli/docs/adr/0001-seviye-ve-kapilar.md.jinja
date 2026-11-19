@@ -14,22 +14,22 @@ Seviye: `{{ seviye }}`. Dağıtım iş akışları (`deploy`): {% if deploy and 
 
 | Kapı | prototip | urun |
 | --- | --- | --- |
-| ruff biçim ve lint (`make lint`), pyright strict (`make tip`) | açık | açık |
-| ruff PLR0913/PLR0917 ≤ {{ esik_parametre }} parametre, PLR1702 ≤ {{ esik_ic_ice }} iç içe blok (`make lint`; preview kuralları, `explicit-preview-rules`) | açık | açık |
-| bilişsel karmaşıklık ≤ {{ esik_karmasiklik }} (`make karmasiklik`, complexipy 9.0.0) | açık | açık |
-| dosya ≤ {{ esik_dosya }} satır, fonksiyon ≤ {{ esik_fonksiyon }} satır (`make uzunluk`, `scripts/uzunluk.py`; 0 dosya = kırmızı) | açık | açık |
-| kopya kod (`make kopya`, jscpd 5.4.3, deterministik mod; en az {{ esik_kopya_min_satir }} satır ve {{ esik_kopya_min_token }} token, kopya ≤ %{{ esik_kopya_yuzde }}) | açık | açık |
-| sınır denetimi (`make sinir`, 0 dosya = kırmızı) | açık | açık |
-| birim ve entegrasyon testleri (`make test`) | açık | açık |
+| ruff biçim ve lint (`uv run python -m scripts.gorev lint`), pyright strict (`uv run python -m scripts.gorev tip`) | açık | açık |
+| ruff PLR0913/PLR0917 ≤ {{ esik_parametre }} parametre, PLR1702 ≤ {{ esik_ic_ice }} iç içe blok (`uv run python -m scripts.gorev lint`; preview kuralları, `explicit-preview-rules`) | açık | açık |
+| bilişsel karmaşıklık ≤ {{ esik_karmasiklik }} (`uv run python -m scripts.gorev karmasiklik`, complexipy 9.0.0) | açık | açık |
+| dosya ≤ {{ esik_dosya }} satır, fonksiyon ≤ {{ esik_fonksiyon }} satır (`uv run python -m scripts.gorev uzunluk`, `scripts/uzunluk.py`; 0 dosya = kırmızı) | açık | açık |
+| kopya kod (`uv run python -m scripts.gorev kopya`, jscpd 5.4.3, deterministik mod; en az {{ esik_kopya_min_satir }} satır ve {{ esik_kopya_min_token }} token, kopya ≤ %{{ esik_kopya_yuzde }}) | açık | açık |
+| sınır denetimi (`uv run python -m scripts.gorev sinir`, 0 dosya = kırmızı) | açık | açık |
+| birim ve entegrasyon testleri (`uv run python -m scripts.gorev test`) | açık | açık |
 | `gitleaks git` (kanca ve CI) | açık | açık |
-| ölü kod (`make olu-kod`, vulture) | kapalı (elle) | açık |
+| ölü kod (`uv run python -m scripts.gorev olu-kod`, vulture) | kapalı (elle) | açık |
 | core kapsama eşiği ≥ %{{ esik_kapsama }} | kapalı (rapor yazılır) | açık |
-| core mutasyon puanı ≥ %{{ esik_mutasyon }} (`make mutasyon`, haftalık CI) | kapalı (elle) | açık |
+| core mutasyon puanı ≥ %{{ esik_mutasyon }} (`uv run python -m scripts.gorev mutasyon`, haftalık CI) | kapalı (elle) | açık |
 | bağımlılık denetimi (pip-audit, haftalık CI) | kapalı (elle) | açık |
 | sürüm iş akışı (`surum.yml`) | yok | {% if deploy %}açık{% else %}yok{% endif %} |
 
-"Kapalı" betik yok demek değildir: `make olu-kod`, `make mutasyon` ve `make denetim` prototipte de vardır ve elle
-çalıştırılabilir; yalnız `make kontrol` ve `ci.yml` onları zorunlu tutmaz. Yeni kapıların (karmaşıklık, uzunluk,
+"Kapalı" betik yok demek değildir: `uv run python -m scripts.gorev olu-kod`, `uv run python -m scripts.gorev mutasyon` ve `uv run python -m scripts.gorev denetim` prototipte de vardır ve elle
+çalıştırılabilir; yalnız `uv run python -m scripts.gorev kontrol` ve `ci.yml` onları zorunlu tutmaz. Yeni kapıların (karmaşıklık, uzunluk,
 kopya, parametre, iç içe blok) hepsi iki seviyede de açıktır; eşikler `esikler.toml`'dan üretilir, ürün
 yapılandırmasında elle gevşetilmez.
 

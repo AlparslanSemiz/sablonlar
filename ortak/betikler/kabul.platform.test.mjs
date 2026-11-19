@@ -1,5 +1,5 @@
 // vite-react platform katmanı, PWA ve Tauri kabuğu için kabul testleri (şablon dosyaları üzerinde,
-// ağsız ve derlemesiz). Üretilen ürünün tam doğrulaması kökteki `make kontrol` (vite-react-urun ve
+// ağsız ve derlemesiz). Üretilen ürünün tam doğrulaması kökteki `gorev.py kontrol` (vite-react-urun ve
 // vite-react-urun-masaustu kombinasyonları, kapı kırma dahil) ile yapılır.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

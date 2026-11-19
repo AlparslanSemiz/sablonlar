@@ -16,9 +16,9 @@ Temiz mimari kuralları (özellik bağımsızlığı, adaptörlerin yalnız bağ
 - `protected` (`<paket>.features.*.adapters` yalnız `<paket>.cli` tarafından import edilir),
 - `private_modules` (`_` ile başlayan modül yalnız ana paketinden import edilir).
 
-Her sözleşmede (eskiler dahil) boş olmayan Türkçe `broken_contract_guidance` vardır: sözleşme kırılınca düzeltme yönü `make sinir` çıktısında yazar. `scripts/check_gates.py` (`kapi_python.importlinter_denetle`) her sözleşmede guidance'ın varlığını ve üç türün sözleşme listesinde durduğunu zorunlu tutar; silinirse `make kapi` KAPI UYUMU KIRMIZI verir. `ignore_imports` kullanılamaz.
+Her sözleşmede (eskiler dahil) boş olmayan Türkçe `broken_contract_guidance` vardır: sözleşme kırılınca düzeltme yönü `uv run python -m scripts.gorev sinir` çıktısında yazar. `scripts/check_gates.py` (`kapi_python.importlinter_denetle`) her sözleşmede guidance'ın varlığını ve üç türün sözleşme listesinde durduğunu zorunlu tutar; silinirse `uv run python -m scripts.gorev kapi` KAPI UYUMU KIRMIZI verir. `ignore_imports` kullanılamaz.
 
-`deptry` dev grubuna girer ve `make bagimlilik` olarak `make kontrol`'e katılır. `[tool.deptry]` yalnız ilk-taraf modül adlarını (`scripts/` içindeki kardeş betikler) bildirir; tek gerekçeli istisna `DEP003 = ["pydantic"]`: `pydantic` zorunlu olarak `pydantic-settings` ile gelir, ayrı bağımlılık satırı profilleri ve kilidi değiştirirdi. Kapıyı gevşetmek yerine bildirimi düzeltmek kuraldır.
+`deptry` dev grubuna girer ve `uv run python -m scripts.gorev bagimlilik` olarak `uv run python -m scripts.gorev kontrol`'e katılır. `[tool.deptry]` yalnız ilk-taraf modül adlarını (`scripts/` içindeki kardeş betikler) bildirir; tek gerekçeli istisna `DEP003 = ["pydantic"]`: `pydantic` zorunlu olarak `pydantic-settings` ile gelir, ayrı bağımlılık satırı profilleri ve kilidi değiştirirdi. Kapıyı gevşetmek yerine bildirimi düzeltmek kuraldır.
 
 ## Değerlendirilen seçenekler
 
@@ -29,7 +29,7 @@ Her sözleşmede (eskiler dahil) boş olmayan Türkçe `broken_contract_guidance
 
 ## Sonuçlar
 
-- \+ Adaptör, döngü ve kapsül ihlalleri `make sinir`'de düzeltme yönüyle kırmızı olur.
+- \+ Adaptör, döngü ve kapsül ihlalleri `uv run python -m scripts.gorev sinir`'de düzeltme yönüyle kırmızı olur.
 - \+ Guidance silinmesi kapı uyumunda yakalanır; kuralın sessizce zayıflaması zorlaşır.
 - \+ Bildirilmemiş ve geçişli bağımlılık commit öncesi yakalanır.
 - − `protected` yalnız `cli`'ya izin verir; ikinci bir bağlama noktası gerekirse sözleşme bilinçli genişletilir (ADR ile).
@@ -37,4 +37,4 @@ Her sözleşmede (eskiler dahil) boş olmayan Türkçe `broken_contract_guidance
 
 ## Çıkış planı
 
-Sözleşmeler ve `[tool.deptry]` `pyproject.toml` içinde bildirimseldir; araç değişirse `kapi_python.importlinter_denetle` ve `make sinir`/`make bagimlilik` hedefleri tek yerde güncellenir.
+Sözleşmeler ve `[tool.deptry]` `pyproject.toml` içinde bildirimseldir; araç değişirse `kapi_python.importlinter_denetle` ve `uv run python -m scripts.gorev sinir`/`uv run python -m scripts.gorev bagimlilik` hedefleri tek yerde güncellenir.

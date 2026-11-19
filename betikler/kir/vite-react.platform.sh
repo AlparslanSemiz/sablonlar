@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vite-react platform katmanı kapılarını bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# vite-react platform katmanı kapılarını bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   vite-react.platform.sh liste [<ürün>]     -> her satır: ad|kapı komutu|beklenen hata çıktısı (regex)
 #   vite-react.platform.sh uygula <ad> <ürün> -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Platform satırları her vite-react ürününde geçerlidir; Tauri satırları yalnız .copier-answers.yml'de

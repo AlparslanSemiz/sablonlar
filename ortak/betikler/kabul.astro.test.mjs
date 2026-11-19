@@ -1,7 +1,7 @@
 // Kabul testleri: astro-site iskeleti (paket A1). Yalnız dışarıdan görünen davranıştan ve şablon
 // sözleşmesinden türetilir; makine durumuna bağlı değildir (repo yolu testin konumundan bulunur, yazılanlar
-// mkdtemp altındadır, alt süreçlere zaman aşımı verilir). Üretilen ürünün `make kontrol`ü ve kapı kırma
-// senaryoları kökteki `make kontrol` ile (betikler/uret-ve-dene.sh) ayrıca doğrulanır.
+// mkdtemp altındadır, alt süreçlere zaman aşımı verilir). Üretilen ürünün kontrol görevi ve kapı kırma
+// senaryoları kökteki `gorev.py kontrol` ile (betikler/gorev.py) ayrıca doğrulanır.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";

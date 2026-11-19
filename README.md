@@ -57,7 +57,7 @@ Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez
 | lint, tip, sınır, dosya uzunluğu, test | var | var |
 | karmaşıklık (≤ 15), parametre (≤ 4), fonksiyon (≤ 50) ve dosya (≤ 300) uzunluğu, iç içe blok (≤ 3) | var | var |
 | kopya kod (jscpd, deterministik mod) | var | var |
-| kapı uyumu (`scripts/check_gates.py`, `make kontrol`'ün ilk adımı) ve mimari denetim (CI) | var | var |
+| kapı uyumu (`scripts/check_gates.py`, kontrol görevinin ilk adımı) ve mimari denetim (CI) | var | var |
 | ölü kod (knip / vulture) | yok | var |
 | core kapsama eşiği (%80) | yok | var |
 | mutasyon (puan ≥ 60, haftalık CI) | yok | var |
@@ -73,7 +73,7 @@ Eşik sayılarının tek kaynağı `ortak/esikler.toml`'dur; yapılandırmalar b
 
 ## Kapılar (v0.4.0)
 
-Aşağıdakilerin hepsi `make kontrol` ya da ürün CI'sinin parçasıdır; her biri `betikler/kir/` senaryosuyla bilerek kırılıp kırmızı görülür.
+Aşağıdakilerin hepsi `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) ya da ürün CI'sinin parçasıdır; her biri `betikler/kir/` senaryosuyla bilerek kırılıp kırmızı görülür.
 
 | Kapı | Yığın | Ne denetler |
 |---|---|---|
@@ -98,11 +98,11 @@ cd ~/dev/urunum
 uvx copier@9.19.1 update --vcs-ref v0.4.0 --data ci_surum=v0.4.0
 ```
 
-Şablonun değişen dosyaları üründeki yerel değişikliklerle birleştirilir. Çakışma olursa dosyada `<<<<<<<` işaretleri (ya da `.rej` dosyası) kalır; elle çözülür, işaretler temizlenir, sonra `make kontrol` koşulur ve commit atılır. `ci_surum` cevabı kendiliğinden değişmez; `--data ci_surum=<etiket>` ile CI'nin çağırdığı iş akışı etiketi de yükseltilir. Güncelleme bitince copier `_message_after_update` mesajını basar: `make kontrol` çalıştır; tip ya da openapi farkında `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile.
+Şablonun değişen dosyaları üründeki yerel değişikliklerle birleştirilir. Çakışma olursa dosyada `<<<<<<<` işaretleri (ya da `.rej` dosyası) kalır; elle çözülür, işaretler temizlenir, sonra `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) koşulur ve commit atılır. `ci_surum` cevabı kendiliğinden değişmez; `--data ci_surum=<etiket>` ile CI'nin çağırdığı iş akışı etiketi de yükseltilir. Güncelleme bitince copier `_message_after_update` mesajını basar: `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) çalıştır; tip ya da openapi farkında `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile.
 
 `copier.yml`'deki `_migrations` bugün boş bir listedir (yorumlu örnek iskeleti içerir). Sürüm geçişi komut gerektirirse oraya eklenir; komut çalıştıran geçiş copier'da `--trust` ister, çünkü kullanıcının makinesinde şablonun yazdığı komutu çalıştırır. Bu yüzden `--trust` yalnız şablon kaynağına güvenildiğinde ve geçiş listesi okunduktan sonra verilir; şu anda gerekmez.
 
-Kök `make kontrol` bunu her kombinasyonda dener (`uret-ve-dene.sh` `onceki` adımı): kökteki son etiketten (v0.3.0) geçici klonda ürün üretilir, çalışma ağacı yalnız o klonda geçici yerel etiketle (`ci_surum`) işaretlenir, `copier update` koşar; çakışma işareti ve `.rej` kalmamalı, `_commit` o etiket olmalı, `worker-configuration.d.ts`, `docs/openapi.json`, `.size-limit.json` çakışmasız eklenmeli, `check_gates` ve `mimari_denetim` yeşil kalmalıdır. Kökte etiket oluşmaz; etiket yoksa ya da son etiket `ci_surum`a eşitse adım mesajla atlanır.
+Kök `python3 betikler/gorev.py kontrol` bunu her kombinasyonda dener (`gorev.py dene` `onceki` adımı): kökteki son etiketten (v0.3.0) geçici klonda ürün üretilir, çalışma ağacı yalnız o klonda geçici yerel etiketle (`ci_surum`) işaretlenir, `copier update` koşar; çakışma işareti ve `.rej` kalmamalı, `_commit` o etiket olmalı, `worker-configuration.d.ts`, `docs/openapi.json`, `.size-limit.json` çakışmasız eklenmeli, `check_gates` ve `mimari_denetim` yeşil kalmalıdır. Kökte etiket oluşmaz; etiket yoksa ya da son etiket `ci_surum`a eşitse adım mesajla atlanır.
 
 ## Yeniden kullanılır iş akışları
 
@@ -111,7 +111,7 @@ Kök `make kontrol` bunu her kombinasyonda dener (`uret-ve-dene.sh` `onceki` ad�
 | İş akışı | Girdi | İş |
 |---|---|---|
 | `node-kontrol.yml` | `e2e` (bool), `openapi` (yol; öntanımlı boş) | `npm ci --ignore-scripts`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), actionlint + zizmor (`scripts/arac.sh`), `openapi` doluysa PR'da `oasdiff breaking`, `npm run kontrol`, isteğe bağlı e2e; hatada rapor artifact'i |
-| `python-kontrol.yml` | yok | `uv sync --locked`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), actionlint + zizmor (`scripts/arac.sh`), `make kontrol` |
+| `python-kontrol.yml` | yok | `uv sync --locked`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), actionlint + zizmor (`scripts/arac.sh`), `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) |
 | `mutasyon.yml` | `tur` (node, python) | StrykerJS ya da mutmut; puan eşiğin altındaysa kırmızı |
 | `denetim.yml` | `tur` (node, python) | `npm audit --omit=dev` ya da `pip-audit` (haftalık çağrılır) |
 | `sir.yml` | yok | gitleaks CLI (sha256 doğrulamalı), `gitleaks git`, tam geçmiş |
@@ -122,12 +122,12 @@ Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents
 
 Üretilen her kombinasyon bir dosyadır: `betikler/kombinasyonlar/<ad>.yml` (`yigin`, `seviye` ve diğer `copier` cevapları;
 `copier --data-file`). Yeni yığın, profil, modül ya da soru eklemek kök kabulü genişletir: yeni kombinasyon dosyası eklenir,
-kök `make kontrol` ve kök CI matrisi (`.github/workflows/ci.yml`, dizini okuyup `fromJSON` ile matris kurar; elle liste yok) onu
+kök `python3 betikler/gorev.py kontrol` ve kök CI matrisi (`.github/workflows/ci.yml`, dizini okuyup `fromJSON` ile matris kurar; elle liste yok) onu
 kendiliğinden alır. Mevcut kombinasyonlar: her yığın x iki seviye, hono `zamanli`/`llm`, python `llm`/`belge`, astro `blog,waitlist,alt-alan`,
 vite-react `masaustu`.
 
-`betikler/uret-ve-dene.sh <yigin> <seviye> --veri-dosyasi <dosya>` bir kombinasyonu geçici dizinde üretir, kurar, ürün
-`make kontrol`ünü (ilk adım `check_gates`) koşar ve (urun seviyesinde) kapıları **bilerek kırar**; sonda `copier update`
+`python3 betikler/gorev.py dene <yigin> <seviye> --veri-dosyasi <dosya>` bir kombinasyonu geçici dizinde üretir, kurar, ürün
+kontrol görevini (`npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`)) (ilk adım `check_gates`) koşar ve (urun seviyesinde) kapıları **bilerek kırar**; sonda `copier update`
 (yalnız `DUZELTME.md` ve answers gelmeli) ve eski-cevap denemesi (yeni soru anahtarları silinmiş answers ile update yeni profil/modül
 dosyası eklemez, `site.config.json` kullanıcı değerlerini ezmez) koşar.
 
@@ -144,16 +144,16 @@ Kapı kırma protokolü (`betikler/kir/`):
 ## Bu repoda geliştirme
 
 ```sh
-make ortak-test   # node ve Python (unittest) ortak betik testleri
-make kontrol      # ortak-test + betikler/kombinasyonlar/*.yml: üret, kontrol et, kapıları kır, copier update ve eski-cevap dene
-make e2e          # vite-react urun ve astro-site urun: Playwright (axe, CSP; ağ kapalı / JS kapalı)
-make kombinasyonlar   # kombinasyon adlarını yazdırır (CI matrisi bunun karşılığını okur)
-make uret YIGIN=vite-react SEVIYE=urun HEDEF=/tmp/urunum
+python3 betikler/gorev.py ortak-test   # node ve Python (unittest) ortak betik testleri
+python3 betikler/gorev.py kontrol      # ortak-test + betikler/kombinasyonlar/*.yml: üret, kontrol et, kapıları kır, copier update ve eski-cevap dene (--j 3 paralel; --kombinasyon <ad> tek kombinasyon)
+python3 betikler/gorev.py e2e          # vite-react urun ve astro-site urun: Playwright (axe, CSP; ağ kapalı / JS kapalı)
+python3 betikler/gorev.py kombinasyonlar   # kombinasyon adlarını yazdırır (--json: CI matrisi)
+python3 betikler/gorev.py uret vite-react urun /tmp/urunum
 # tek kombinasyon:
-bash betikler/uret-ve-dene.sh astro-site urun --veri-dosyasi betikler/kombinasyonlar/astro-site-urun.yml
+python3 betikler/gorev.py kontrol --kombinasyon astro-site-urun
 ```
 
-Üretimler sırayla koşar (RAM). Kök CI aynısını dizinden okunan matrisle yapar, ayrıca `node --test ortak/betikler`, `python3 -m unittest discover -s ortak/betikler`, actionlint ve zizmor (`ortak/betikler/arac.sh`), `sir.yml` ve e2e işi çalışır. `.github/workflows/duman.yml` günlük (`schedule`) ve elle (`workflow_dispatch`) koşar, PR'ı engellemez: her kombinasyonu en yeni bağımlılıklarla (`uret-ve-dene.sh --adim uret,guncelle,kur,kontrol`; `npm update` / `uv lock --upgrade` + `uv sync`) üretip `make kontrol` koşar; hata iş kırmızısıyla bildirilir. Commit öncesi gitleaks için `lefthook install`.
+Üretimler varsayılan 3 paralel koşar (`--j`). Kök CI aynısını dizinden okunan matrisle yapar, ayrıca `node --test ortak/betikler`, `python3 -m unittest discover -s ortak/betikler`, actionlint ve zizmor (`ortak/betikler/arac.sh`), `sir.yml` ve e2e işi çalışır. `.github/workflows/duman.yml` günlük (`schedule`) ve elle (`workflow_dispatch`) koşar, PR'ı engellemez: her kombinasyonu en yeni bağımlılıklarla (`gorev.py dene --adim uret,guncelle,kur,kontrol`; `npm update` / `uv lock --upgrade` + `uv sync`) üretip `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) koşar; hata iş kırmızısıyla bildirilir. Commit öncesi gitleaks için `lefthook install`.
 Tauri'nin yerel derlemesi (Rust araç zinciri) ağır olduğu için kök kabulde yoktur: `masaustu=evet` için yalnız TypeScript tarafı ve
 yapılandırma doğrulaması (`tauri-dogrula.mjs`) koşar; `tauri build` etiketli sürüm iş akışında koşar (ürünün ADR 0010'u).
 

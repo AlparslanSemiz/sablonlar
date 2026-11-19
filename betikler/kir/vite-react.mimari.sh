@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # vite-react mimari kuralları (.dependency-cruiser.cjs: kural 8, çözülemeyen modül, yetim, döngü) bilerek
-# kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi). Regex her zaman kural adıdır.
+# kırar (gorev.py dene çağırır; yalnız urun seviyesi). Regex her zaman kural adıdır.
 #   vite-react.mimari.sh liste <ürün>        -> vite-react ürünlerinde ad|komut|regex satırları, aksi halde boş
 #   vite-react.mimari.sh uygula <ad> <ürün>  -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 set -euo pipefail

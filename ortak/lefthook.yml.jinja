@@ -1,4 +1,4 @@
-# Commit öncesi: hızlı kapılar (saniyeler). Tam kontrol: `make kontrol`.
+# Commit öncesi: hızlı kapılar (saniyeler). Tam kontrol: `{% if yigin == 'python-cli' %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}`.
 pre-commit:
   parallel: true
   commands:

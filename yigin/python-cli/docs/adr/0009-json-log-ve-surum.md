@@ -11,7 +11,7 @@ CLI çıktısı stdout'tadır; tanılama logu stderr'e gider. Otomasyon ve veri 
 ## Karar
 
 - `shared/log.py`: `APP_LOG_FORMAT=text|json` ve `--log-format` bayrağı (bayrak ortam değişkenini ezer). JSON satırı yalnız `time`, `level`, `logger`, `message` ve varsa `exception` (yalnız tür adı) taşır; `extra` alanları, istisna mesajı ve izleme (traceback) yazılmaz. Varsayılan düz metindir.
-- `surum.yml` (yalnız `deploy=evet` ve `seviye=urun`): `v*` etiketi `make kontrol`, `uv build`, `SHA256SUMS` ve GitHub release üretir. Etiket `pyproject.toml` sürümüyle eşleşmezse durur. `contents: write` yalnız bu işte verilir; üçüncü taraf eylem yoktur (`gh` runner'da hazırdır).
+- `surum.yml` (yalnız `deploy=evet` ve `seviye=urun`): `v*` etiketi `uv run python -m scripts.gorev kontrol`, `uv build`, `SHA256SUMS` ve GitHub release üretir. Etiket `pyproject.toml` sürümüyle eşleşmezse durur. `contents: write` yalnız bu işte verilir; üçüncü taraf eylem yoktur (`gh` runner'da hazırdır).
 
 ## Değerlendirilen seçenekler
 

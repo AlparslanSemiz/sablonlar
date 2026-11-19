@@ -75,14 +75,14 @@ Kullanıcı hikâyeleri (şablon): "Not eklerim", "Notlarımı en yeni başta li
 | `shared` | Ayar yükleme ve hata tabanı | Yok | Yok |
 | `cli` | Argüman ayrıştırma ve bağlama | Yok | `features`, `shared` |
 
-Sınır denetimi aracı: import-linter (sürüm `uv.lock` ile sabit), CI'da ve `make kontrol` içinde `make sinir` (`scripts/sinir.py`: çıkış kodu ve taranan dosya sayısı birlikte denetlenir, 0 dosya = kırmızı). Sözleşmeler `pyproject.toml` içinde: katmanlar (`cli > features > shared`), yasaklı (`features.*.core` ve `use_cases` sqlite3/http/os/pathlib ve adaptör import etmez), bağımsızlık (`{{ paket }}.features.*`).
+Sınır denetimi aracı: import-linter (sürüm `uv.lock` ile sabit), CI'da ve `uv run python -m scripts.gorev kontrol` içinde `uv run python -m scripts.gorev sinir` (`scripts/sinir.py`: çıkış kodu ve taranan dosya sayısı birlikte denetlenir, 0 dosya = kırmızı). Sözleşmeler `pyproject.toml` içinde: katmanlar (`cli > features > shared`), yasaklı (`features.*.core` ve `use_cases` sqlite3/http/os/pathlib ve adaptör import etmez), bağımsızlık (`{{ paket }}.features.*`).
 
 ## Adım 4: Kalan alanlar
 
 | Alan | Durum | Karar / gerekçe |
 |---|---|---|
 | Güvenlik ve tehdit modeli | Karar | Ağ yok; SQL yalnız parametreli sorgu (ruff S kuralları); sır `.env`'de, `gitleaks git` commit öncesi (lefthook) ve CI'da |
-| Yapay zekâ / LLM | {% if 'llm' in profiller %}Karar | `features/llm` (ADR 0010): sağlayıcı portu, sürümlü istemler, günlük sert bütçe (istek ve token), şemayla doğrulanan çıktı; anahtar yalnız `APP_LLM_ANAHTAR` ortam değişkeni; CI'da `make eval` sahte sağlayıcıyla, ağsız (eşik `ortak/esikler.toml` `llm_eval`){% else %}Uygulanamaz | Şablonda LLM yok{% endif %} |
+| Yapay zekâ / LLM | {% if 'llm' in profiller %}Karar | `features/llm` (ADR 0010): sağlayıcı portu, sürümlü istemler, günlük sert bütçe (istek ve token), şemayla doğrulanan çıktı; anahtar yalnız `APP_LLM_ANAHTAR` ortam değişkeni; CI'da `uv run python -m scripts.gorev eval` sahte sağlayıcıyla, ağsız (eşik `ortak/esikler.toml` `llm_eval`){% else %}Uygulanamaz | Şablonda LLM yok{% endif %} |
 | Kalite hedefleri, SLO | Karar | Test paketi < 60 sn; kapılar `AGENTS.md` içinde |
 | Erişilebilirlik ve çok dillilik | Ertelendi (2026-11-18) | Mesajlar Türkçe, sabit; çok dillilik gerekirse ayrı ADR |
 | Test stratejisi | Karar | Çekirdek: saf birim testi + sahte store; adaptör ve CLI: gerçek geçici SQLite;{% if seviye == 'urun' %} kapsama ≥ %{{ esik_kapsama }}; mutasyon ≥ %{{ esik_mutasyon }} (haftalık){% else %} kapsama eşiği ve mutasyon kapalı (prototip){% endif %} |
@@ -101,7 +101,7 @@ Sınır denetimi aracı: import-linter (sürüm `uv.lock` ile sabit), CI'da ve `
 - [x] Göç aracı: numaralı SQL + açılışta uygulayıcı (ADR 0005)
 - [x] Tutarlı hata biçimi: `AppError` tabanı, `cli.main` tek yerde yakalar (RFC 9457 yalnız HTTP için)
 - [x] JSON log: isteğe bağlı, testli (`shared/log.py`, ADR 0009)
-- [x] Kod kalitesi kapıları: tek `make kontrol`, kanca, CI, eşikler ilk günden açık (ADR 0001, 0006, 0007)
+- [x] Kod kalitesi kapıları: tek `uv run python -m scripts.gorev kontrol`, kanca, CI, eşikler ilk günden açık (ADR 0001, 0006, 0007)
 {% if deploy and seviye == 'urun' -%}
 - [x] Sürüm: etiketle `surum.yml` (paket + `SHA256SUMS` + release; ADR 0009)
 {%- else -%}
@@ -115,8 +115,8 @@ Sınır denetimi aracı: import-linter (sürüm `uv.lock` ile sabit), CI'da ve `
 | Kalite | Uyarı | Yanıt | Ölçü |
 |---|---|---|---|
 | Değiştirilebilirlik | Core'a `sqlite3` import edilir | `lint-imports` kırılır | CI kırmızı |
-| Okunabilirlik | Bilişsel karmaşıklığı {{ esik_karmasiklik }}'i, fonksiyon uzunluğu {{ esik_fonksiyon }} satırı ya da dosya {{ esik_dosya }} satırı aşar | `make karmasiklik` (complexipy) ve `make uzunluk` kırılır | CI kırmızı |
-| Okunabilirlik | Kopya blok eklenir | `make kopya` (jscpd) kırılır | CI kırmızı |
+| Okunabilirlik | Bilişsel karmaşıklığı {{ esik_karmasiklik }}'i, fonksiyon uzunluğu {{ esik_fonksiyon }} satırı ya da dosya {{ esik_dosya }} satırı aşar | `uv run python -m scripts.gorev karmasiklik` (complexipy) ve `uv run python -m scripts.gorev uzunluk` kırılır | CI kırmızı |
+| Okunabilirlik | Kopya blok eklenir | `uv run python -m scripts.gorev kopya` (jscpd) kırılır | CI kırmızı |
 | Test edilebilirlik | Yeni kural eklenir | Sahte store ile DB'siz test | {% if seviye == 'urun' %}Core kapsaması ≥ %{{ esik_kapsama }}, mutasyon ≥ %{{ esik_mutasyon }}{% else %}Prototip: kapsama eşiği ve mutasyon kapalı{% endif %} |
 
 ## Ölçeğe göre seviye

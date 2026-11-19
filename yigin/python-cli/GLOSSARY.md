@@ -12,6 +12,6 @@ Kod, test ve belgede aynı ad kullanılır.
 | Bağlama noktası | Bağımlılıkların birleştirildiği tek yer: `cli.py` |
 | Not (Note) | Metin, kimlik ve UTC oluşturma zamanı olan kayıt |
 | Göç (migration) | Numaralı SQL dosyası; açılışta sırayla ve bir kez uygulanır |
-| Kapı | `make kontrol` içindeki bir denetim; gevşetilmez |
+| Kapı | `uv run python -m scripts.gorev kontrol` içindeki bir denetim; gevşetilmez |
 | Seviye | `prototip` ya da `urun`; hangi kapıların açık olduğunu belirler (`docs/adr/0001-seviye-ve-kapilar.md`) |
 | Sessiz yeşil | Hiçbir şeyi denetlemeden geçen kapı (ör. 0 dosya taranan sınır denetimi); kapı bunu kırmızı sayar |
