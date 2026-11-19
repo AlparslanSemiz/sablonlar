@@ -1,0 +1,13 @@
+# {{ ad }}
+
+Godot 4.7 masaüstü oyunu (Linux + Windows). Şablon: `AlparslanSemiz/sablonlar` yığın `godot-oyun`; kurallar ve komutlar `AGENTS.md`.
+
+```sh
+uv run python -m scripts.gorev kurulum
+uv run python -m scripts.gorev kontrol
+uv run python -m scripts.gorev export
+uv run python -m scripts.gorev yayinla
+```
+
+`yayinla` itch.io butler komutlarını yalnız yazdırır; yayın geri alınamaz, `--onayla` ile elle koşulur.
+Sürüm tek kaynak: `project.godot` → `application/config/version`.

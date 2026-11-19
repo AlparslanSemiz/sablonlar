@@ -1,0 +1,15 @@
+# gdlint (gdtoolkit 4.5.0) ayarlari; eksik anahtarlar gdtoolkit ontanimidir.
+# Esikler ortak/esikler.toml'dan uretilir (tek kaynak); gevsetilirse `gorev kapi` kirmizi.
+# Fonksiyon uzunlugu, ic ice blok ve karmasiklik gdlint'te yok: scripts/gd_olcum.py.
+excluded_directories: !!set
+  .git: null
+  .godot: null
+  .venv: null
+  addons: null
+  build: null
+  .arac: null
+max-file-lines: {{ esik_dosya }}
+function-arguments-number: {{ esik_parametre }}
+max-line-length: 100
+max-returns: 6
+max-public-methods: 20

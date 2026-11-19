@@ -1,0 +1,34 @@
+extends Node2D
+## Ana sahne: ince kabuk. Oyun kurallari {{ ozellik_sinif }} icinde (sahneden bagimsiz, GUT ile test edilir).
+
+var _{{ ozellik_py }}: {{ ozellik_sinif }} = {{ ozellik_sinif }}.new()
+
+@onready var _etiket: Label = $Etiket
+
+
+func _ready() -> void:
+	_{{ ozellik_py }}.degisti.connect(_on_degisti)
+	_yaz()
+
+
+func _unhandled_input(olay: InputEvent) -> void:
+	if olay.is_action_pressed("ui_accept"):
+		_{{ ozellik_py }}.ekle(1)
+
+
+## Surum tek kaynaktan: project.godot application/config/version.
+static func surum() -> String:
+	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
+
+
+func etiket_metni() -> String:
+	var ad: String = str(ProjectSettings.get_setting("application/config/name"))
+	return "%s v%s | %d" % [ad, surum(), _{{ ozellik_py }}.deger()]
+
+
+func _on_degisti(_yeni: int) -> void:
+	_yaz()
+
+
+func _yaz() -> void:
+	_etiket.text = etiket_metni()

@@ -3,6 +3,16 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## Yayınlanmamış
+
+- Yeni yığın `godot-oyun` (küçük kişisel masaüstü oyunları): Godot 4.7, statik tipli GDScript (`untyped_declaration` ve `unsafe_*` hata),
+  GUT 9.7.1 başsız (`--headless --audio-driver Dummy`, önce `--import`), gdformat/gdlint (gdtoolkit 4.5.0), `scripts/gd_olcum.py`
+  (fonksiyon uzunluğu, iç içe blok, gdradon döngüsel karmaşıklık; eşikler `esikler.toml`dan), `scripts/kapi.py`, duman (ana sahne 60 kare),
+  başsız Linux + Windows dışa aktarım (`export_presets.cfg`), itch.io butler `yayinla` (yalnız yazdırır; `--onayla` ile elle),
+  sürüm tek kaynak `project.godot` `config/version`, iz adım günlüğü her görevde ve dışa aktarım çıktılarında. Sorular `godot_render`, `itch_hedef`.
+  Kombinasyon `godot-oyun-prototip`; Godot yoksa Godot adımları açık mesajla atlanır. İlham: `docs/ilham/godot-oyun.md`.
+- `ortak/iz`: `python -m iz koken` düzeltildi (paket `koken` fonksiyonu modülü gölgeliyordu); CLI testi eklendi.
+
 ## v0.5.0 (2026-11-19)
 
 K36 göçü: Make ve shell görev girişleri kalkar; görev girişleri Python ya da TypeScript, testli.

@@ -93,3 +93,15 @@ def test_cli_kontrol(tmp_path):
 def test_uuid7():
     u = iz.uuid7()
     assert u[14] == "7" and len(u) == 36
+
+
+def test_cli_koken(tmp_path):
+    # Paket koken fonksiyonu koken modülünü gölgeler; CLI fonksiyonu doğrudan almalı.
+    kok, c = tmp_path / ".iz", tmp_path / "c.txt"
+    with iz.adim("uret", kok=kok, kosu="K3") as a:
+        c.write_text("cikti")
+        a.cikti(c)
+    r = subprocess.run([sys.executable, "-m", "iz", "--kok", str(kok), "koken", str(c), "--bicim", "md"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    assert "uret" in r.stdout

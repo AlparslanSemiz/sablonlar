@@ -73,6 +73,7 @@ class KombinasyonTest(unittest.TestCase):
     def test_urun_komutu(self):
         self.assertEqual(gorev.urun_komutu("vite-react", "kontrol"), ["npm", "run", "kontrol"])
         self.assertEqual(gorev.urun_komutu("python-cli", "kontrol")[:3], ["uv", "run", "python"])
+        self.assertEqual(gorev.urun_komutu("godot-oyun", "kontrol")[:3], ["uv", "run", "python"])
 
     def test_copier_ve_ci_surumu_okunur(self):
         self.assertRegex(gorev.copier_surumu(KOK), r"^\d+\.\d+\.\d+$")
@@ -171,6 +172,47 @@ class DenemeTest(unittest.TestCase):
             self.assertEqual("uv sync --locked -q" in k, yigin == "python-cli")
             self.assertIn("npm ci --ignore-scripts --silent", k)
             self.assertEqual(k[-1], kontrol)
+
+    def test_godot_kur_npm_yok_gut_var(self):
+        d, sahte = self.deneme(yigin="godot-oyun", seviye="prototip")
+        d.urun.mkdir(parents=True)
+        d.kur()
+        k = sahte.komutlar()
+        self.assertIn("uv sync --locked -q", k)
+        self.assertIn("uv run python -m scripts.gorev gut-kur", k)
+        self.assertFalse(any(c.startswith("npm") for c in k))
+
+    def test_godot_yoksa_acik_atlandi_mesaji_ve_ortam(self):
+        yazilan = []
+        sahte = Sahte()
+        env = {**self.ENV, "PATH": "/var/empty"}
+        d = gorev.Deneme("godot-oyun", "prototip", kos=sahte, env=env, yaz=yazilan.append)
+        self.addCleanup(d.temizle)
+        d.urun.mkdir(parents=True)
+        d.kontrol()
+        self.assertTrue(any(s.startswith("atlandı: godot yok") for s in yazilan))
+        argv, kw = sahte.cagrilar[-1]
+        self.assertEqual(" ".join(argv), "uv run python -m scripts.gorev kontrol")
+        self.assertEqual(kw["env"], {"GODOT_YOKSA_ATLA": "1"})
+
+    def test_godot_varsa_export_ve_yayin_reddi_kosar(self):
+        def yanit(argv):
+            if argv[-1] == "yayinla":
+                return 1, "HATA: itch hedefi yer tutucu: x"
+            return 0, ""
+
+        d, sahte = self.deneme(yigin="godot-oyun", seviye="prototip", yanit=yanit)
+        d.env["GODOT"] = "/yok/godot"
+        for kanal in ("linux", "windows"):
+            (d.urun / "build" / kanal).mkdir(parents=True)
+            (d.urun / "build" / kanal / "oyun").write_text("x")
+        d.kontrol()
+        k = sahte.komutlar()
+        self.assertEqual(k[-3:], [
+            "uv run python -m scripts.gorev kontrol", "uv run python -m scripts.gorev export",
+            "uv run python -m scripts.gorev yayinla",
+        ])  # fmt: skip
+        self.assertNotIn("--onayla", " ".join(k))
 
     def test_e2e_yalniz_vite_ve_astro(self):
         d, _ = self.deneme(yigin="python-cli")

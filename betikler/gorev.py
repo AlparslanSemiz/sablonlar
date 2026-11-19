@@ -28,11 +28,12 @@ from pathlib import Path
 from typing import Callable
 
 KOK = Path(__file__).resolve().parent.parent
-YIGINLAR = ("hono-workers", "python-cli", "vite-react", "astro-site")
+YIGINLAR = ("hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun")
+PY_YIGINLARI = ("python-cli", "godot-oyun")  # görev girişi uv run python -m scripts.gorev
 SEVIYELER = ("prototip", "urun")
 VARSAYILAN_ADIMLAR = "uret,kur,kontrol,kir,update,eski,onceki"
 E2E_KOMBINASYONLARI = ("vite-react-urun", "astro-site-urun")
-YENI_ANAHTARLAR = ("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil")
+YENI_ANAHTARLAR = ("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil", "godot_render", "itch_hedef")
 YENI_DOSYALAR = ("worker-configuration.d.ts", "docs/openapi.json", ".size-limit.json")
 GIT_AYAR = [
     "-c", "user.name=sablon test", "-c", "user.email=sablon@example.invalid",
@@ -103,8 +104,8 @@ def ci_surum_oku(kok: Path = KOK) -> str:
 
 
 def urun_komutu(yigin: str, gorev: str) -> list[str]:
-    """Üründe bir görevi koşturan komut: python-cli için uv run, diğerleri için npm run."""
-    if yigin == "python-cli":
+    """Üründe bir görevi koşturan komut: python-cli ve godot-oyun için uv run, diğerleri için npm run."""
+    if yigin in PY_YIGINLARI:
         return ["uv", "run", "python", "-m", "scripts.gorev", gorev]
     return ["npm", "run", gorev]
 
@@ -114,7 +115,7 @@ def urun_komut_metni(yigin: str, gorev: str) -> str:
 
 
 def isaret_var_mi(dizin: Path, uzantilar: tuple[str, ...] = (".rej",)) -> bool:
-    atla = {".git", "node_modules", ".venv"}
+    atla = {".git", "node_modules", ".venv", ".godot", "addons", "build"}
     for yol in dizin.rglob("*"):
         if atla & set(yol.relative_to(dizin).parts) or not yol.is_file():
             continue
@@ -234,6 +235,11 @@ class Deneme:
         if self.yigin == "python-cli":
             # Python ürününde yalnız jscpd için Node araçları var (yaşam döngüsü betiği yok).
             self._kos_zorunlu(["uv", "sync", "--locked", "-q"], cwd=self.urun)
+        if self.yigin == "godot-oyun":
+            # Node yok; GUT sabit sha256 ile addons/gut altına (git dışı).
+            self._kos_zorunlu(["uv", "sync", "--locked", "-q"], cwd=self.urun)
+            self._kos_zorunlu(urun_komutu(self.yigin, "gut-kur"), cwd=self.urun)
+            return
         self._kos_zorunlu(["npm", "ci", "--ignore-scripts", "--silent"], cwd=self.urun)
 
     def e2e(self) -> None:
@@ -246,15 +252,40 @@ class Deneme:
     def kontrol(self) -> None:
         komut = urun_komutu(self.yigin, "kontrol")
         self.adim_baslik(" ".join(komut))
+        if self.yigin == "godot-oyun":
+            self.godot_kontrol(komut)
+            return
         self._kos_zorunlu(komut, cwd=self.urun)
+
+    def godot_var_mi(self) -> bool:
+        return any(shutil.which(a, path=self.env.get("PATH")) for a in ("godot4", "godot")) or bool(self.env.get("GODOT"))
+
+    def godot_kontrol(self, komut: list[str]) -> None:
+        """Godot yoksa Godot gerektiren adımlar açık mesajla atlanır; varsa test, duman ve dışa aktarım gerçekten koşar."""
+        if not self.godot_var_mi():
+            self.yaz("atlandı: godot yok (test, duman, export; PATH'te godot/godot4 ya da GODOT yok)")
+            self._kos_zorunlu(komut, cwd=self.urun, env={"GODOT_YOKSA_ATLA": "1"})
+            return
+        self._kos_zorunlu(komut, cwd=self.urun, env={"GODOT_YOKSA_ATLA": "0"})
+        self.adim_baslik("godot dışa aktarım (Linux + Windows, başsız) ve yayın komutu (koşmaz)")
+        self._kos_zorunlu(urun_komutu(self.yigin, "export"), cwd=self.urun)
+        for dosya in ("build/linux", "build/windows"):
+            if not any((self.urun / dosya).iterdir()):
+                raise Hata(f"dışa aktarım çıktısı yok: {dosya}")
+        # Kombinasyonda itch_hedef öntanımlı yer tutucudur: yayinla reddetmeli, butler hiç koşmamalı.
+        sonuc = self._kos(urun_komutu(self.yigin, "yayinla"), cwd=self.urun, yakala=True)
+        self.yaz(sonuc.stdout or "")
+        if sonuc.returncode == 0 or "yer tutucu" not in (sonuc.stdout or ""):
+            raise Hata("yayinla yer tutucu itch hedefini reddetmedi")
 
     def guncelle(self) -> None:
         self.adim_baslik("en yeni bağımlılıklar (npm update / uv lock --upgrade + uv sync)")
         temiz = {k: v for k, v in self.env.items() if k not in ("UV_LOCKED", "UV_FROZEN")}
-        if self.yigin == "python-cli":
+        if self.yigin in PY_YIGINLARI:
             self._kos_zorunlu(["uv", "lock", "--upgrade"], cwd=self.urun, env=temiz)
             self._kos_zorunlu(["uv", "sync", "-q"], cwd=self.urun, env=temiz)
-        self._kos_zorunlu(["npm", "update", "--ignore-scripts", "--silent"], cwd=self.urun)
+        if self.yigin != "godot-oyun":
+            self._kos_zorunlu(["npm", "update", "--ignore-scripts", "--silent"], cwd=self.urun)
         self.git_zorunlu(self.urun, "add", "-A")
         self.git_zorunlu(self.urun, "commit", "-q", "--allow-empty", "-m", "guncelle: en yeni bagimliliklar")
 
@@ -448,9 +479,13 @@ class Deneme:
             kaynak = self.kok / "yigin" / self.yigin / f
             if (kaynak.exists() or Path(f"{kaynak}.jinja").exists()) and not (onc / f).exists():
                 raise Hata(f"onceki update yeni dosyayı getirmedi: {f}")
-        for betik in ("check_gates.py", "mimari_denetim.py"):
-            if self._kos(["python3", f"scripts/{betik}"], cwd=onc).returncode != 0:
-                raise Hata("onceki update sonrası check_gates ya da mimari_denetim kırmızı")
+        kapilar = (
+            [["python3", "-m", "scripts.gorev", "kapi"]] if self.yigin == "godot-oyun"
+            else [["python3", f"scripts/{betik}"] for betik in ("check_gates.py", "mimari_denetim.py")]
+        )  # fmt: skip
+        for kapi in kapilar:
+            if self._kos(kapi, cwd=onc).returncode != 0:
+                raise Hata(f"onceki update sonrası kapı kırmızı: {shlex.join(kapi)}")
         self.yaz(f"onceki: {son} -> {ci} update temiz (çakışma yok, _commit {ci}, yeni dosyalar geldi, kapılar yeşil)")
 
     # --- akış ---

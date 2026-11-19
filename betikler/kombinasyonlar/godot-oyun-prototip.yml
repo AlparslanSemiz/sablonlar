@@ -1,0 +1,4 @@
+# Kombinasyon: godot-oyun prototip (görüntüleyici mobile, itch_hedef yer tutucu: yayinla reddeder). Alanlar copier cevaplarıdır.
+# Godot yoksa test/duman/export "atlandı: godot yok" ile atlanır; varsa gerçekten koşar (dışa aktarım dahil).
+yigin: godot-oyun
+seviye: prototip
