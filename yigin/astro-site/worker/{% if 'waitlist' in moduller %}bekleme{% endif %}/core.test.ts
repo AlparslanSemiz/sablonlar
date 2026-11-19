@@ -58,7 +58,7 @@ const girdi = {
 describe("ayristirBekleme", () => {
   it("e-postayı küçük harfe çevirip kırpar; dil ve belirteci alır", () => {
     const a = ayristirBekleme(
-      { eposta: "  Ayse@Example.com ", dil: "en", "cf-turnstile-response": "j" },
+      { eposta: "  AYSE@example.com ", dil: "en", "cf-turnstile-response": "j" },
       "tr",
     );
     expect(a).toEqual({ tur: "tamam", eposta: "ayse@example.com", jeton: "j", dil: "en" });

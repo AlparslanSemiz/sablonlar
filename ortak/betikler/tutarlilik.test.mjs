@@ -11,7 +11,11 @@ const SHA = /^[0-9a-f]{40}$/;
 const KOK_IS_AKISLARI = ["node-kontrol", "python-kontrol", "mutasyon", "denetim", "sir", "site-denetim"];
 // runs-on ubuntu-24.04 kuralının TEK istisnası: üç işletim sistemli masaüstü sürüm iş akışı
 // (matris runs-on). Başka dosya için istisna yoktur; timeout, SHA ve persist-credentials yine aranır.
-const RUNS_ON_ISTISNASI = ["masaustu-surum.yml", "masaustu-surum.yml.jinja"];
+const RUNS_ON_ISTISNASI = [
+  "masaustu-surum.yml",
+  "masaustu-surum.yml.jinja",
+  "{% if masaustu %}masaustu-surum.yml{% endif %}.jinja",
+];
 
 function oku(yol) {
   return readFileSync(join(KOK, yol), "utf8");

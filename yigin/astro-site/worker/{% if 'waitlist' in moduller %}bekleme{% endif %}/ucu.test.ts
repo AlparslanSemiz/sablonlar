@@ -55,7 +55,7 @@ function post(alanlar: Record<string, string>, json = false): Request {
   });
 }
 
-const alanlar = { eposta: "Ayse@Example.com", dil: "de", "cf-turnstile-response": "jeton" };
+const alanlar = { eposta: "AYSE@example.com", dil: "de", "cf-turnstile-response": "jeton" };
 const get = (yol: string): Request => new Request(`${ADRES}${yol}`);
 const belirteclerdenBul = (metin: string, ad: "onayla" | "cik"): string =>
   new RegExp(`/api/bekleme/${ad}\\?t=([a-f0-9]+)`).exec(metin)?.[1] ?? "";
