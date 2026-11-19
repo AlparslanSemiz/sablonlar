@@ -19,7 +19,7 @@ env:
 
 jobs:
   ortak:
-    name: ortak betikler + actionlint
+    name: ortak betikler + actionlint + zizmor
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -35,20 +35,15 @@ jobs:
         run: node --test 'ortak/betikler/*.test.mjs'
       - name: Ortak Python betik testleri (stdlib unittest)
         run: python3 -m unittest discover -s ortak/betikler -p 'test_*.py'
-      - name: actionlint (sabit sürüm, sha256 doğrulamalı)
-        env:
-          ACTIONLINT_SURUM: "1.7.12"
-          ACTIONLINT_SHA256: "8aca8db96f1b94770f1b0d72b6dddcb1ebb8123cb3712530b08cc387b349a3d8"
-        run: |
-          set -euo pipefail
-          arsiv="$RUNNER_TEMP/actionlint.tgz"
-          curl -sSfL -o "$arsiv" "https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_SURUM}/actionlint_${ACTIONLINT_SURUM}_linux_amd64.tar.gz"
-          echo "${ACTIONLINT_SHA256}  ${arsiv}" | sha256sum -c -
-          tar -xzf "$arsiv" -C "$RUNNER_TEMP" actionlint
-          "$RUNNER_TEMP/actionlint" -color
+      # arac.sh: sabit sürüm ve sha256 doğrulamalı indirme (önbellek ~/.cache/sablonlar-araclar).
+      - name: actionlint
+        run: bash ortak/betikler/arac.sh actionlint -color
+      - name: zizmor (yalnız --offline; token gerekmez)
+        run: bash ortak/betikler/arac.sh zizmor --offline --no-progress .github/workflows
 
   sir:
-    uses: ./.github/workflows/sir.yml
+    # zizmor self-repository önerisi ("$/...") actionlint 1.7.12 tarafından reddedilir; "./" kalır.
+    uses: ./.github/workflows/sir.yml # zizmor: ignore[self-repository]
 
   # Kombinasyon listesi betikler/kombinasyonlar/*.yml dizininden okunur (elle liste yok): yeni kombinasyon
   # dosyası eklemek matrise de girer. Her satır yigin ve seviye taşır (copier cevaplarının ilk iki alanı).
@@ -90,6 +85,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: ortak/.nvmrc

@@ -153,7 +153,9 @@ function kirBetikleri() {
   const hepsi = readdirSync(dizin).filter((a) => a.endsWith(".sh"));
   return {
     ana: hepsi.filter((a) => a.split(".").length === 2),
-    eklenti: hepsi.filter((a) => a.split(".").length === 3),
+    // ortak.<ek>.sh: her yığına uygulanan eklenti (yığın adı yok).
+    ortak: hepsi.filter((a) => a.split(".").length === 3 && a.startsWith("ortak.")),
+    eklenti: hepsi.filter((a) => a.split(".").length === 3 && !a.startsWith("ortak.")),
   };
 }
 
@@ -204,6 +206,20 @@ test("kir eklentileri: yığın adı geçerli; liste <urun> answers'a göre boş
     assert.ok(YIGINLAR.includes(yigin), `${dosya}: yığın adı geçersiz`);
     assert.match(ek, /^[a-z][a-z0-9-]*$/, `${dosya}: ek adı slug değil`);
     assert.deepEqual(eklentiDenetle(join(KOK, "betikler", "kir", dosya), yigin, ek), []);
+  }
+});
+
+test("kir ortak eklentileri: ortak.<ek>.sh her yığın için geçerli ad|komut|regex satırları basar", () => {
+  const { ortak } = kirBetikleri();
+  assert.ok(ortak.includes("ortak.kalinti.sh"), "ortak.kalinti.sh yok");
+  for (const dosya of ortak) {
+    assert.match(dosya.split(".")[1], /^[a-z][a-z0-9-]*$/, `${dosya}: ek adı slug değil`);
+    for (const yigin of YIGINLAR) {
+      const r = kos("bash", [join(KOK, "betikler", "kir", dosya), "liste", urunIskeleti(`yigin: ${yigin}\nseviye: urun\n`)]);
+      assert.equal(r.status, 0, r.stderr);
+      assert.notEqual(r.stdout.trim(), "", `${dosya}: ${yigin} için liste boş`);
+      assert.deepEqual(kirSatirlariniDenetle(r.stdout, `${dosya} (${yigin})`), []);
+    }
   }
 });
 
@@ -356,11 +372,75 @@ test("copier: astro modülü ve alt alan doğrulanır; varsayılanlar boş profi
   assert.match(astro.answers, /^site_sorumlu: ‹.+›$/m);
   assert.match(astro.answers, /^site_adres: ‹.+›$/m);
   assert.match(astro.answers, /^ana_dil: en$/m);
-  assert.match(astro.answers, /^ci_surum: v0\.3\.0$/m);
+  assert.match(astro.answers, /^ci_surum: v0\.4\.0$/m);
   assert.doesNotMatch(astro.answers, /^alt_alan:/m, "alt-alan modülsüz üründe alt_alan sorulmamalı");
   const hono = uret("yigin: hono-workers\n");
   assert.match(hono.answers, /^profiller: \[\]$/m);
   const vite = uret("yigin: vite-react\n");
   assert.match(vite.answers, /^masaustu: false$/m);
   assert.doesNotMatch(vite.answers, /^(profiller|moduller|site_sorumlu|ana_dil):/m, "vite-react'ta yabancı soru sorulmamalı");
+});
+
+// --- uret-ve-dene.sh `onceki` adımı: atlama durumları (copier gerekmez) ---------------------------
+// Sahte KOK: betik kopyası, ci_surum öntanımlı copier.yml ve bir yığın dizini olan geçici git deposu.
+function sahteKok({ etiketler, ciSurum = "v0.4.0", yigin = true }) {
+  const kok = gecici();
+  mkdirSync(join(kok, "betikler"), { recursive: true });
+  cpSync(join(KOK, "betikler", "uret-ve-dene.sh"), join(kok, "betikler", "uret-ve-dene.sh"));
+  writeFileSync(join(kok, "copier.yml"), `_min_copier_version: "9.19.1"\n\nci_surum:\n  type: str\n  default: ${ciSurum}\n`);
+  if (yigin) {
+    mkdirSync(join(kok, "yigin", "python-cli"), { recursive: true });
+    writeFileSync(join(kok, "yigin", "python-cli", "README.md.jinja"), "x\n");
+  }
+  const git = (...a) => kos("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...a], { cwd: kok });
+  git("init", "-q", "-b", "main");
+  git("add", "-A");
+  git("commit", "-q", "-m", "x");
+  for (const e of etiketler) git("tag", e);
+  return { kok, etiketler: () => git("tag", "--sort=-v:refname").stdout.trim().split("\n").filter(Boolean) };
+}
+function oncekiKos(kok) {
+  return kos("bash", [join(kok, "betikler", "uret-ve-dene.sh"), "python-cli", "urun", "--adim", "onceki"], {
+    cwd: kok,
+    env: { ...process.env, COPIER: "false", SAKLA: "" },
+  });
+}
+
+test("uret-ve-dene onceki: KOK'ta etiket yoksa ya da son etiket ci_surum'a eşitse mesajla atlar, KOK'ta etiket oluşturmaz", () => {
+  const yok = sahteKok({ etiketler: [] });
+  const r1 = oncekiKos(yok.kok);
+  assert.equal(r1.status, 0, r1.stdout + r1.stderr);
+  assert.match(r1.stdout, /onceki atlandı: KOK'ta etiket yok/);
+  assert.deepEqual(yok.etiketler(), []);
+  const esit = sahteKok({ etiketler: ["v0.3.0", "v0.4.0"] });
+  const r2 = oncekiKos(esit.kok);
+  assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+  assert.match(r2.stdout, /onceki atlandı: son etiket \(v0\.4\.0\) ci_surum'a eşit/);
+  assert.deepEqual(esit.etiketler(), ["v0.4.0", "v0.3.0"]);
+});
+
+test("uret-ve-dene onceki: ci_surum etiketi KOK'ta zaten varsa ve son etiketle yığın yoksa atlar; atlamada klon ve etiket oluşmaz", () => {
+  const var_ = sahteKok({ etiketler: ["v0.4.0", "v0.5.0"] });
+  const r1 = oncekiKos(var_.kok);
+  assert.equal(r1.status, 0, r1.stdout + r1.stderr);
+  assert.match(r1.stdout, /onceki atlandı: ci_surum etiketi \(v0\.4\.0\) KOK'ta zaten var/);
+  // Son etiketteki ağaçta yığın dizini yok (yığın sonradan eklenmiş): atlanır.
+  const eski = sahteKok({ etiketler: [], yigin: false });
+  const git = (...a) => kos("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=/dev/null", ...a], { cwd: eski.kok });
+  git("tag", "v0.3.0");
+  mkdirSync(join(eski.kok, "yigin", "python-cli"), { recursive: true });
+  writeFileSync(join(eski.kok, "yigin", "python-cli", "README.md.jinja"), "x\n");
+  git("add", "-A");
+  git("commit", "-q", "-m", "yigin eklendi");
+  const r2 = oncekiKos(eski.kok);
+  assert.equal(r2.status, 0, r2.stdout + r2.stderr);
+  assert.match(r2.stdout, /onceki atlandı: v0\.3\.0 etiketinde python-cli yığını yok/);
+  assert.deepEqual(eski.etiketler(), ["v0.3.0"]);
+});
+
+test("uret-ve-dene: öntanımlı adımlarda onceki var, guncelle yok; --adim guncelle tanınır", () => {
+  const s = oku("betikler", "uret-ve-dene.sh");
+  assert.match(s, /ADIMLAR="uret,kur,kontrol,kir,update,eski,onceki"/);
+  assert.match(s, /adim_var guncelle && guncelle/);
+  assert.match(s, /--adim uret,guncelle,kur,kontrol,e2e,kir,update,eski,onceki|uret,guncelle,kur,kontrol/);
 });

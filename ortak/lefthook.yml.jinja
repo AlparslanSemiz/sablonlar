@@ -11,5 +11,8 @@ pre-commit:
       glob: "*.{ts,tsx,js,mjs,cjs,json,jsonc,css}"
       run: npx biome check --staged --no-errors-on-unmatched --files-ignore-unknown=true
 {%- endif %}
+    kalinti:
+      # Cakisma kalintisi: satir basi cakisma isaretleri, *.rej ve *.orig (scripts/kapi_ek.py)
+      run: python3 scripts/kapi_ek.py kalinti {staged_files}
     gitleaks:
       run: gitleaks git --pre-commit --staged --redact --no-banner

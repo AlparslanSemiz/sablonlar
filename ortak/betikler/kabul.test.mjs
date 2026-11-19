@@ -61,7 +61,7 @@ test("1: copier.yml kökte; sürüm sabit, alt dizin ve bütün sorular var", ()
   sorular.push("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil");
   for (const soru of sorular) assert.match(y, new RegExp(`^${soru}:`, "m"), `soru yok: ${soru}`);
   for (const secenek of [...YIGINLAR, "astro-site", "prototip", "urun"]) assert.match(y, new RegExp(`\\b${secenek}\\b`));
-  assert.match(y, /v0\.3\.0/, "ci_surum öntanımı v0.3.0 değil");
+  assert.match(y, /^ci_surum:\n[\s\S]*?default: v0\.4\.0$/m, "ci_surum öntanımı v0.4.0 değil");
   assert.match(y, /regex_search/, "ad için slug doğrulayıcı yok");
 });
 

@@ -13,6 +13,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "complexipy==9.0.0",
+    "deptry>=0.25.0",
     "import-linter==2.17",
     "pip-audit>=2.10.1",
     "pyright>=1.1.414",
@@ -112,6 +113,7 @@ include_external_packages = true
 name = "Katmanlar: cli > features > shared"
 type = "layers"
 layers = ["{{ paket }}.cli", "{{ paket }}.features", "{{ paket }}.shared"]
+broken_contract_guidance = "Alt katman ust katmani import edemez. Ortak kodu shared'e tasi ya da bagimliligi cli'daki baglama noktasindan parametre olarak ver; ignore_imports ekleme."
 
 [[tool.importlinter.contracts]]
 name = "Cekirdek ve kullanim durumlari G/S ve adaptor import etmez"
@@ -122,11 +124,42 @@ forbidden_modules = [
     "os", "subprocess", "shutil", "pathlib", "tempfile", "glob", "io",
     "{{ paket }}.features.*.adapters",
 ]
+broken_contract_guidance = "core ve use_cases saf kalir: G/S ya da adaptor gerekiyorsa ports.py'de bir arayuz (Protocol) tanimla, adaptoru adapters.py'de yaz ve cli.py'de enjekte et."
 
 [[tool.importlinter.contracts]]
 name = "Ozellikler birbirinden bagimsiz"
 type = "independence"
 modules = ["{{ paket }}.features.*"]
+broken_contract_guidance = "Bir ozellik baska ozelligi import edemez. Ortak kavrami shared'e tasi ya da iki ozelligi cli'daki baglama noktasinda birlestir."
+
+[[tool.importlinter.contracts]]
+name = "Kardes paketler dongusuz (shared ve features.*)"
+type = "acyclic_siblings"
+ancestors = ["{{ paket }}.shared", "{{ paket }}.features.*"]
+broken_contract_guidance = "Kardes moduller birbirini dongu olusturacak sekilde import edemez. Dongudeki ortak parcayi daha alt bir modulde (ornegin core ya da ports) topla ve iki tarafin ona bagimli olmasini sagla."
+
+[[tool.importlinter.contracts]]
+name = "Adaptorler yalniz cli baglama noktasindan import edilir"
+type = "protected"
+protected_modules = ["{{ paket }}.features.*.adapters"]
+allowed_importers = ["{{ paket }}.cli"]
+broken_contract_guidance = "features.*.adapters yalniz cli.py tarafindan import edilir. Baska bir modul adaptore ihtiyac duyuyorsa ports.py'deki arayuze bagimli olsun ve adaptor cli.py'de enjekte edilsin."
+
+[[tool.importlinter.contracts]]
+name = "Ozel moduller yalniz kendi paketinden import edilir"
+type = "private_modules"
+packages_with_private_modules = ["{{ paket }}"]
+broken_contract_guidance = "_ile baslayan modul yalniz ust paketi ve onun alt modulleri tarafindan import edilir. Disaridan gerekiyorsa modulun adini _ olmadan kamusallastir ya da paketin __init__.py'si uzerinden ac."
+
+[tool.deptry]
+# Kaynak src/ (uv_build); testler ve scripts da taranir. Bastirma yok: yalniz asagidaki gerekceli istisna.
+# scripts/ icindeki betikler birbirini kardes modul olarak import eder (kapi_*).
+known_first_party = ["{{ paket }}", "scripts", "tests", "kapi_ek", "kapi_python", "kapi_ts"]
+
+[tool.deptry.per_rule_ignores]
+# pydantic, pydantic-settings'in zorunlu bagimliligi; cli dogrudan ValidationError'i yakalar.
+# Ayri bir satir eklemek profilleri ve kilidi degistirir (kabul testi), bu yuzden gecis bagimlilik sayilir.
+DEP003 = ["pydantic"]
 
 [tool.mutmut]
 source_paths = [

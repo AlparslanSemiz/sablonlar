@@ -29,7 +29,7 @@ Gerekli: `uv` (copier `uvx` ile gelir; sürüm `copier.yml` içindeki `_min_copi
 ```sh
 uvx copier@9.19.1 copy gh:AlparslanSemiz/sablonlar ~/dev/urunum
 # ya da yerel kopyadan, belirli etiketle:
-uvx copier@9.19.1 copy --vcs-ref v0.3.0 ~/dev/sablonlar ~/dev/urunum
+uvx copier@9.19.1 copy --vcs-ref v0.4.0 ~/dev/sablonlar ~/dev/urunum
 ```
 
 Sorular:
@@ -46,7 +46,7 @@ Sorular:
 | `moduller` | astro-site: `blog`, `waitlist`, `alt-alan` (çoklu seçim, öntanım boş); `alt-alan` seçiliyse `alt_alan` (öntanım `app`) |
 | `masaustu` | vite-react: Tauri masaüstü kabuğu (öntanım hayır) |
 | `ana_dil`, `site_sorumlu`, `site_adres` | astro-site: ana dil (hreflang x-default), Impressum/Datenschutz sorumlusu ve adresi. Öntanım `‹...›` yer tutucusudur; şablonda gerçek kişisel bilgi yoktur ve `mimari_denetim` yer tutucuyu (ve wrangler'daki gerçek `account_id`/`database_id` ile gerçek e-posta desenini) kırmızı sayar |
-| `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.3.0`; `@main` kullanılmaz) |
+| `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.4.0`; `@main` kullanılmaz) |
 
 Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez ya da elle düzenlenmez.
 
@@ -67,7 +67,27 @@ Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez
 | haftalık bağımlılık denetimi | yok | var |
 | gitleaks (CI ve commit öncesi) | var | var |
 
+Sürüm geçmişi `CHANGELOG.md`'dedir. v0.4.0 ile gelen kapılar bir sonraki bölümdedir.
+
 Eşik sayılarının tek kaynağı `ortak/esikler.toml`'dur; yapılandırmalar bundan üretilir. Üründe `.kapi-esikler.toml` (eşiklerin kopyası) ve `.kapi-taban.json` (bastırma yorumu sayısı: `noqa`, `type: ignore`, `biome-ignore`, `@ts-ignore`) bulunur; `check_gates.py` yapılandırma gevşetilmişse ya da bastırma sayısı tabanı aşmışsa kırar. Pull request'te taban, hedef daldaki `.kapi-taban.json` ile de karşılaştırılır (artış yok). Seçim üretilen `docs/adr/0001-seviye-ve-kapilar.md` dosyasına yazılır. Prototipten ürüne geçmek: `copier update` ile `seviye` cevabını değiştirmek.
+
+## Kapılar (v0.4.0)
+
+Aşağıdakilerin hepsi `make kontrol` ya da ürün CI'sinin parçasıdır; her biri `betikler/kir/` senaryosuyla bilerek kırılıp kırmızı görülür.
+
+| Kapı | Yığın | Ne denetler |
+|---|---|---|
+| import-linter `acyclic_siblings`, `protected`, `private_modules` + zorunlu `broken_contract_guidance` | python-cli | `shared` ve `features.*` kardeşleri döngüsüz; adaptörler yalnız `cli` bağlama noktasından (kural 8); `_` modüller kapsüllü; sözleşmede guidance yoksa `check_gates` kırar |
+| dependency-cruiser (`depcruise`): adaptör/depo yalnız bağlama noktasından (kural 8), `couldNotResolve`, `no-orphans`, `required` `routes-zod-ister` (kural 5, hono-workers), `circular` + `scope: folder`, her kuralda `comment` | TypeScript yığınları | Çözülemeyen ve yetim modül sessiz yeşil olmaz; `no-orphans` düzeyi yığının ADR'sinde gerekçelidir |
+| deptry | python-cli | Bildirilmemiş, kullanılmayan ve geçişli bağımlılık |
+| Çakışma kalıntısı (`scripts/kapi_ek.py`; `check_gates` ve lefthook pre-commit) | hepsi | Satır başında `<<<<<<<`, `>>>>>>>` ve tam 7 karakterlik `=======`; `*.rej`, `*.orig` |
+| Worker tip kayması (`worker-configuration.d.ts`, `npm run tipler`) ve `wrangler deploy --dry-run` | hono-workers, astro-site | Commit'li tip dosyası yeniden üretilip karşılaştırılır; dry-run ağsız; telemetri kapalı |
+| OpenAPI anlık görüntüsü (`docs/openapi.json`, `npm run openapi:yaz`) ve oasdiff breaking | hono-workers | Test farkta kırar; PR'da taban daldaki dosyayla `oasdiff breaking --fail-on ERR` (tabanda dosya yoksa mesajla atlanır) |
+| Paket boyutu bütçesi: size-limit (`dist`, `dist-tek`) ve worker paketi; eşikler `esikler.toml` `paket_kb`, `worker_kb` | vite-react, hono-workers | Gevşetilmiş limit KAPI UYUMU KIRMIZI verir |
+| actionlint ve zizmor (`--offline`) | kök ve tüm ürünler | İş akışı sözdizimi ve güvenlik bulguları (pull_request_target, SHA'sız eylem, önbellek zehirlenmesi vb.) |
+| macOS ad-hoc imza (`signingIdentity: "-"`) | vite-react `masaustu` | `tauri-dogrula` denetler; ayrıntı ürünün README'sinde |
+
+`ortak/betikler/arac.sh` (ürüne `scripts/arac.sh` olarak gelir) actionlint 1.7.12, zizmor 1.32.0 ve oasdiff 1.39.0 araçlarını linux-x64 için sürüm ve sha256 sabit indirir (önbellek `${XDG_CACHE_HOME:-~/.cache}/sablonlar-araclar`); sha256 uyuşmazsa çıkış 1. Sürüm yükseltmek: yeni arşivi indir, `sha256sum` ile hesapla, sürüm ve özeti birlikte değiştir. Renovate bilinçli olarak yoktur (ayrı karar).
 
 ## Şablon düzeltmelerini almak (`copier update`)
 
@@ -75,10 +95,14 @@ Eşik sayılarının tek kaynağı `ortak/esikler.toml`'dur; yapılandırmalar b
 
 ```sh
 cd ~/dev/urunum
-uvx copier@9.19.1 update --vcs-ref v0.3.0
+uvx copier@9.19.1 update --vcs-ref v0.4.0 --data ci_surum=v0.4.0
 ```
 
-Şablonun değişen dosyaları üründeki yerel değişikliklerle birleştirilir. Çakışma olursa dosyada `<<<<<<<` işaretleri (ya da `.rej` dosyası) kalır; elle çözülür, işaretler temizlenir, sonra `make kontrol` koşulur ve commit atılır. CI'nin çağırdığı iş akışı etiketi (`ci_surum`) de aynı güncellemeyle yükselir.
+Şablonun değişen dosyaları üründeki yerel değişikliklerle birleştirilir. Çakışma olursa dosyada `<<<<<<<` işaretleri (ya da `.rej` dosyası) kalır; elle çözülür, işaretler temizlenir, sonra `make kontrol` koşulur ve commit atılır. `ci_surum` cevabı kendiliğinden değişmez; `--data ci_surum=<etiket>` ile CI'nin çağırdığı iş akışı etiketi de yükseltilir. Güncelleme bitince copier `_message_after_update` mesajını basar: `make kontrol` çalıştır; tip ya da openapi farkında `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile.
+
+`copier.yml`'deki `_migrations` bugün boş bir listedir (yorumlu örnek iskeleti içerir). Sürüm geçişi komut gerektirirse oraya eklenir; komut çalıştıran geçiş copier'da `--trust` ister, çünkü kullanıcının makinesinde şablonun yazdığı komutu çalıştırır. Bu yüzden `--trust` yalnız şablon kaynağına güvenildiğinde ve geçiş listesi okunduktan sonra verilir; şu anda gerekmez.
+
+Kök `make kontrol` bunu her kombinasyonda dener (`uret-ve-dene.sh` `onceki` adımı): kökteki son etiketten (v0.3.0) geçici klonda ürün üretilir, çalışma ağacı yalnız o klonda geçici yerel etiketle (`ci_surum`) işaretlenir, `copier update` koşar; çakışma işareti ve `.rej` kalmamalı, `_commit` o etiket olmalı, `worker-configuration.d.ts`, `docs/openapi.json`, `.size-limit.json` çakışmasız eklenmeli, `check_gates` ve `mimari_denetim` yeşil kalmalıdır. Kökte etiket oluşmaz; etiket yoksa ya da son etiket `ci_surum`a eşitse adım mesajla atlanır.
 
 ## Yeniden kullanılır iş akışları
 
@@ -86,13 +110,13 @@ uvx copier@9.19.1 update --vcs-ref v0.3.0
 
 | İş akışı | Girdi | İş |
 |---|---|---|
-| `node-kontrol.yml` | `e2e` (bool) | `npm ci --ignore-scripts`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), `npm run kontrol`, isteğe bağlı e2e; hatada rapor artifact'i |
-| `python-kontrol.yml` | yok | `uv sync --locked`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), `make kontrol` |
+| `node-kontrol.yml` | `e2e` (bool), `openapi` (yol; öntanımlı boş) | `npm ci --ignore-scripts`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), actionlint + zizmor (`scripts/arac.sh`), `openapi` doluysa PR'da `oasdiff breaking`, `npm run kontrol`, isteğe bağlı e2e; hatada rapor artifact'i |
+| `python-kontrol.yml` | yok | `uv sync --locked`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), actionlint + zizmor (`scripts/arac.sh`), `make kontrol` |
 | `mutasyon.yml` | `tur` (node, python) | StrykerJS ya da mutmut; puan eşiğin altındaysa kırmızı |
 | `denetim.yml` | `tur` (node, python) | `npm audit --omit=dev` ya da `pip-audit` (haftalık çağrılır) |
 | `sir.yml` | yok | gitleaks CLI (sha256 doğrulamalı), `gitleaks git`, tam geçmiş |
 
-Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents: read` kullanır; eylemler SHA'ya sabittir.
+Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents: read` kullanır; eylemler SHA'ya sabittir. Ürün `ci.yml` dosyaları bu iş akışlarını etiketle (`@v0.4.0`) çağırır; etiket kendi şablon deposumuzundan olduğu için SHA yerine etiketle sabitlenir ve zizmor `unpinned-uses` bulgusu satır içinde gerekçesiyle bastırılır. hono-workers `ci.yml` `openapi: docs/openapi.json` verir.
 
 ## Kombinasyonlar ve kapı kırma
 
@@ -129,7 +153,7 @@ make uret YIGIN=vite-react SEVIYE=urun HEDEF=/tmp/urunum
 bash betikler/uret-ve-dene.sh astro-site urun --veri-dosyasi betikler/kombinasyonlar/astro-site-urun.yml
 ```
 
-Üretimler sırayla koşar (RAM). Kök CI aynısını dizinden okunan matrisle yapar, ayrıca `node --test ortak/betikler`, `python3 -m unittest discover -s ortak/betikler`, actionlint, `sir.yml` ve e2e işi çalışır. Commit öncesi gitleaks için `lefthook install`.
+Üretimler sırayla koşar (RAM). Kök CI aynısını dizinden okunan matrisle yapar, ayrıca `node --test ortak/betikler`, `python3 -m unittest discover -s ortak/betikler`, actionlint ve zizmor (`ortak/betikler/arac.sh`), `sir.yml` ve e2e işi çalışır. `.github/workflows/duman.yml` günlük (`schedule`) ve elle (`workflow_dispatch`) koşar, PR'ı engellemez: her kombinasyonu en yeni bağımlılıklarla (`uret-ve-dene.sh --adim uret,guncelle,kur,kontrol`; `npm update` / `uv lock --upgrade` + `uv sync`) üretip `make kontrol` koşar; hata iş kırmızısıyla bildirilir. Commit öncesi gitleaks için `lefthook install`.
 Tauri'nin yerel derlemesi (Rust araç zinciri) ağır olduğu için kök kabulde yoktur: `masaustu=evet` için yalnız TypeScript tarafı ve
 yapılandırma doğrulaması (`tauri-dogrula.mjs`) koşar; `tauri build` etiketli sürüm iş akışında koşar (ürünün ADR 0010'u).
 
@@ -151,7 +175,7 @@ Hiçbir değer şablonda ya da üründe yazılı değildir; yalnız adlar. Gerç
 
 ## Alp'in elle yapacağı adımlar
 
-1. Yeni etiketi atmak: `git tag v0.3.0 && git push origin v0.3.0` (bu sürüm astro-site, profiller, modüller ve masaüstü kabuğunu getirir). Etiket yokken yeni ürünlerin CI'si `ci_surum` olan `@v0.3.0` iş akışını çözemez; etiket atılana dek ürün CI'si kırmızı kalır (ilk sürüm etiketi `v0.1.0`, sonrası `v0.2.0` aynı biçimde atılmıştı). Sonraki sürümlerde `ci_surum` cevabı `copier update` ile yükseltilir.
+1. Yeni etiketi atmak: `git tag v0.4.0 && git push origin v0.4.0` (bu sürüm GitHub araştırmasından çıkan kapıları getirir; `CHANGELOG.md`). Etiket atılana kadar `v0.4.0`'a bağlı ürün CI'ı çözülemez: yeni ürünlerin CI'si `ci_surum` olan `@v0.4.0` iş akışını çekemez ve ürün CI'si kırmızı kalır (önceki sürümler aynı biçimde atılmıştı: `v0.1.0`, `v0.2.0`, `v0.3.0`). Sonraki sürümlerde `ci_surum` cevabı `copier update --data ci_surum=<etiket>` ile yükseltilir.
 2. Bu repo özelse: GitHub > Settings > Actions > General > Access bölümünde "Accessible from repositories owned by the user" seçilir; yoksa başka repoların bu iş akışlarını çağırması reddedilir.
 3. Yeni bir astro-site ürününde: Cloudflare'de alan adını ekle, Email Routing'de alıcı adresi doğrula ve `CONTACT_TO`, `TURNSTILE_SECRET_KEY` secret'larını `wrangler secret put` ile ver; Impressum/Datenschutz bilgilerini (`site.config.json`) doldur; `waitlist` seçildiyse göçü uygula (`wrangler d1 migrations apply <ad>-bekleme --remote`) ve gönderen alan adını Email Sending'de doğrula.
 4. `masaustu=evet` bir üründe: imza anahtarını üret, `TAURI_SIGNING_PRIVATE_KEY` ve `..._PASSWORD` secret'larını ve `TAURI_UPDATER_PUBKEY` değişkenini ver. **İmzasız sürüm uyarısı:** sürümler işletim sistemi kod imzası taşımaz (SmartScreen/Gatekeeper uyarır); bu, updater imzasından ayrıdır. Ayrıntı: ürünün README'si ve ADR 0010.

@@ -1,0 +1,71 @@
+# Günlük duman: her kombinasyon (betikler/kombinasyonlar/*.yml) EN YENİ bağımlılıklarla (npm update /
+# uv lock --upgrade + uv sync) üretilir ve `make kontrol` koşar. Amaç: kilit dosyalarının eskimesi
+# yüzünden değil, yukarı akış sürümleri yüzünden kırılan şablonu erken yakalamak. Yalnız zamanlı ve
+# elle tetiklenir; PR'ı engellemez. Hata iş kırmızısıyla bildirilir (GitHub, workflow sahibine e-posta atar);
+# hata yutulmaz. Zamanlı iş akışları yalnız varsayılan daldan koşar.
+name: duman
+
+on:
+  schedule:
+    - cron: "23 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: duman
+  cancel-in-progress: false
+
+jobs:
+  kombinasyonlar:
+    name: kombinasyon listesi
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      matris: ${{ steps.liste.outputs.matris }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: liste
+        run: |
+          set -euo pipefail
+          for dosya in betikler/kombinasyonlar/*.yml; do
+            ad="$(basename "$dosya" .yml)"
+            yigin="$(sed -n 's/^yigin: *//p' "$dosya" | head -n1)"
+            seviye="$(sed -n 's/^seviye: *//p' "$dosya" | head -n1)"
+            if [ -z "$yigin" ] || [ -z "$seviye" ]; then
+              echo "yigin/seviye eksik: $dosya" >&2
+              exit 1
+            fi
+            jq -cn --arg ad "$ad" --arg yigin "$yigin" --arg seviye "$seviye" '{ad: $ad, yigin: $yigin, seviye: $seviye}'
+          done | jq -sc '{include: .}' > matris.json
+          test "$(jq '.include | length' matris.json)" -ge 1
+          echo "matris=$(cat matris.json)" >> "$GITHUB_OUTPUT"
+
+  duman:
+    name: duman ${{ matrix.ad }}
+    needs: kombinasyonlar
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.kombinasyonlar.outputs.matris) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ortak/.nvmrc
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      # uret, guncelle (npm update / uv lock --upgrade + uv sync), kur ve make kontrol; kapı kırma ve
+      # copier update adımları ci.yml'dedir, burada yok.
+      - name: Üret, en yeni bağımlılıklarla güncelle, make kontrol
+        env:
+          AD: ${{ matrix.ad }}
+          YIGIN: ${{ matrix.yigin }}
+          SEVIYE: ${{ matrix.seviye }}
+        run: bash betikler/uret-ve-dene.sh "$YIGIN" "$SEVIYE" --veri-dosyasi "betikler/kombinasyonlar/$AD.yml" --adim uret,guncelle,kur,kontrol

@@ -17,23 +17,23 @@ jobs:
 {%- if seviye == 'urun' %}
     if: github.event_name != 'schedule'
 {%- endif %}
-    uses: AlparslanSemiz/sablonlar/.github/workflows/node-kontrol.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/node-kontrol.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
     with:
       e2e: {{ 'true' if seviye == 'urun' else 'false' }}
   sir:
 {%- if seviye == 'urun' %}
     if: github.event_name != 'schedule'
 {%- endif %}
-    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
 {%- if seviye == 'urun' %}
   mutasyon:
     if: github.event_name == 'schedule'
-    uses: AlparslanSemiz/sablonlar/.github/workflows/mutasyon.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/mutasyon.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
     with:
       tur: node
   denetim:
     if: github.event_name == 'schedule'
-    uses: AlparslanSemiz/sablonlar/.github/workflows/denetim.yml@{{ ci_surum }}
+    uses: AlparslanSemiz/sablonlar/.github/workflows/denetim.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)
     with:
       tur: node
 {%- endif %}

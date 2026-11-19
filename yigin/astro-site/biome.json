@@ -15,6 +15,10 @@
   "html": { "experimentalFullSupportEnabled": true },
   "overrides": [
     {
+      "includes": ["worker-configuration.d.ts"],
+      "formatter": { "enabled": false }
+    },
+    {
       "includes": ["tests/**"],
       "linter": {
         "rules": {

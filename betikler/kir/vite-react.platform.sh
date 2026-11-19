@@ -23,6 +23,7 @@ L
 tauri-pubkey-bozuk|node scripts/tauri-dogrula.mjs|updater\.pubkey geçersiz
 tauri-endpoint-http|node scripts/tauri-dogrula.mjs|updater\.endpoints yalnız https
 tauri-izin-genis|node scripts/tauri-dogrula.mjs|izin izinli listede değil
+tauri-imza-kimligi|node scripts/tauri-dogrula.mjs|bundle\.macOS\.signingIdentity "-" olmalı
 tauri-anahtar-duz-metin|node scripts/tauri-dogrula.mjs|yalnız secrets bağlamından
 L
   fi
@@ -60,6 +61,8 @@ PY
       grep -q 'http://github.com' "$conf" ;;
     tauri-izin-genis) sed -i 's#"core:default"#"core:default", "fs:default"#' "$yetki"
       grep -q 'fs:default' "$yetki" ;;
+    tauri-imza-kimligi) sed -i 's#"signingIdentity": "-"#"signingIdentity": "Developer ID Application: Kurgusal"#' "$conf"
+      grep -q 'Developer ID Application: Kurgusal' "$conf" ;;
     tauri-anahtar-duz-metin) sed -i 's#\${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}#dW50cnVzdGVk#' "$akis"
       grep -q 'dW50cnVzdGVk' "$akis" ;;
     *) echo "bilinmeyen kapı: $ad" >&2; exit 2 ;;

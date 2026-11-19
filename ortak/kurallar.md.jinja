@@ -12,6 +12,19 @@
 10. İş mantığı DB, HTTP ve arayüz olmadan test edilir; kenarlar gerçek bağımlılıkla (DB mock'lanmaz).
 11. Sınır kuralları CI'da derlemeyi kırar; kural gevşetilmez.
 
+## Araçla denetim
+
+Kurallar yazılı kalmaz: CI ve `make kontrol` aracı koşar, ihlal derlemeyi kırar ve iletide düzeltme yönü yazar
+(depcruise `comment`, import-linter `broken_contract_guidance`). Kural 5 ve 8 de araçla denetlenir.
+
+| Kural | Python (import-linter) | TypeScript (dependency-cruiser) |
+|---|---|---|
+| 1, 2, 4 çekirdek ve bağımlılık yönü | `layers`, `forbidden` sözleşmeleri | çekirdek saflığı kuralları (`forbidden`) |
+| 5 kenarda şema | pyright strict (tip kaçışı yok); ayrı bir yapı kuralı yok | hono-workers: `required` kuralı `routes-zod-ister`, her `features/*/routes.ts` zod'a bağlı olmalı |
+| 8 tek bağlama noktası | `protected` sözleşmesi: adaptörler yalnız `cli` bağlama noktasından | adaptör ve depo dosyalarını yalnız bağlama noktası import eder (hono-workers, astro-site, vite-react) |
+| 9 özellikler birbirini import etmez | `independence`, `acyclic_siblings`, `private_modules` | özellikler arası import yasağı; `circular` (modül ve `scope: folder`) |
+| Sessiz yeşil yok | boş sözleşme kırılır | `couldNotResolve` ve `no-orphans` (test ve yapılandırma dışlanır) |
+
 ## Eşikler{% if seviye == 'urun' %} (ilk günden açık){% else %} (prototip seviyesi: işaretliler kapalı){% endif %}
 
 | Ölçü | Eşik |

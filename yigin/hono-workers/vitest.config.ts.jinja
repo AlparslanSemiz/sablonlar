@@ -10,7 +10,7 @@
 {{ ' ' * girinti }}]
 {%- endif -%}
 {%- endmacro -%}
-{%- set kenar_testleri = ["src/**/routes.test.ts", "src/**/*.workers.test.ts"]
+{%- set kenar_testleri = ["src/**/routes.test.ts", "src/**/*.workers.test.ts", "src/openapi.test.ts"]
   + (["src/features/zamanli/zamanli.test.ts"] if 'zamanli' in profiller else [])
   + (["src/features/llm/llm.test.ts"] if 'llm' in profiller else []) -%}
 {%- set birim_haric = kenar_testleri + (["src/features/llm/eval.test.ts"] if 'llm' in profiller else []) -%}

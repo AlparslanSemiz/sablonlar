@@ -39,7 +39,7 @@ function varsayilanAyar() {
     identifier: "dev.ornek.urun",
     build: { frontendDist: "../dist" },
     app: { security: { csp: "default-src 'none'; script-src 'self'; connect-src 'self' ipc:" } },
-    bundle: { active: true, createUpdaterArtifacts: true },
+    bundle: { active: true, createUpdaterArtifacts: true, macOS: { signingIdentity: "-" } },
     plugins: {
       updater: {
         pubkey: "‹GENEL_ANAHTAR›",
@@ -152,6 +152,19 @@ test("şema alanları: eksik alan, kimlik biçimi, frontendDist, bundle ve updat
   const updatersiz = varsayilanAyar();
   delete updatersiz.plugins;
   assert.match(bulgu(kok({ ayar: updatersiz })), /plugins\.updater yok/);
+});
+
+test('macOS ad-hoc imza: signingIdentity "-" olmalı; eksik, boş ve gerçek kimlik adı reddedilir', () => {
+  for (const kotu of [undefined, "", "Developer ID Application: Ornek", null]) {
+    const ayar = varsayilanAyar();
+    if (kotu === undefined) delete ayar.bundle.macOS;
+    else ayar.bundle.macOS = { signingIdentity: kotu };
+    assert.match(bulgu(kok({ ayar })), /bundle\.macOS\.signingIdentity "-" olmalı/, String(kotu));
+  }
+  const bos = varsayilanAyar();
+  bos.bundle.macOS = {};
+  assert.match(bulgu(kok({ ayar: bos })), /signingIdentity/);
+  assert.deepEqual(dogrula(kok()), []);
 });
 
 test("CSP: unsafe-eval, joker ve script-src unsafe-inline reddedilir; style-src unsafe-inline serbest", () => {
