@@ -8,6 +8,7 @@ import pytest
 import iz
 from iz import defter
 
+PAKET_KOKU = Path(iz.__file__).resolve().parents[1]  # `python -m iz` buradan çalışır
 TD = Path(__file__).resolve().parents[2] / "testdata"
 GIRDILER = json.loads((TD / "defter_girdi.json").read_text(encoding="utf-8"))
 
@@ -84,7 +85,7 @@ def test_cli_kontrol(tmp_path):
     def calis(gerekli):
         return subprocess.run(
             [sys.executable, "-m", "iz", "--kok", str(kok), "kontrol", "--kosu", "K2", "--gerekli", gerekli],
-            capture_output=True, text=True).returncode
+            capture_output=True, text=True, cwd=PAKET_KOKU).returncode
 
     assert calis("a") == 0
     assert calis("a,b") == 1
@@ -102,6 +103,63 @@ def test_cli_koken(tmp_path):
         c.write_text("cikti")
         a.cikti(c)
     r = subprocess.run([sys.executable, "-m", "iz", "--kok", str(kok), "koken", str(c), "--bicim", "md"],
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, cwd=PAKET_KOKU)
     assert r.returncode == 0, r.stderr
     assert "uret" in r.stdout
+
+
+def _ekle_isci(args):
+    yol, n = args
+    for i in range(5):
+        defter.ekle(yol, "t", "o", "k", "g", "kim", f"p{n}-{i}")
+
+
+def test_es_zamanli_ekle_zinciri_bozmaz(tmp_path):
+    import multiprocessing
+
+    p = str(tmp_path / "d.jsonl")
+    with multiprocessing.get_context("spawn").Pool(8) as havuz:
+        havuz.map(_ekle_isci, [(p, n) for n in range(8)], chunksize=1)
+    assert len(Path(p).read_text(encoding="utf-8").splitlines()) == 40
+    assert defter.dogrula(p) == []
+
+
+def test_kapilari_kos_gecer(tmp_path):
+    kok = tmp_path / ".iz"
+    assert iz.kapilari_kos(["a", "b"], lambda k: 0, kosu="KG", kok=kok) == 0
+    assert iz.eksik_adimlar(kok, "KG", ["a", "b"]) == []
+
+
+def test_kapilari_kos_hata_durdurur_ve_hata_yazar(tmp_path):
+    kok = tmp_path / ".iz"
+    gorulen = []
+
+    def kos(k):
+        gorulen.append(k)
+        return 3 if k == "b" else 0
+
+    assert iz.kapilari_kos(["a", "b", "c"], kos, kosu="KH", kok=kok) == 3
+    assert gorulen == ["a", "b"]
+    kay = [json.loads(s) for s in (kok / "kosular/KH.jsonl").read_text().splitlines()]
+    b = next(k for k in kay if k["ad"] == "b")
+    assert b["sonuc"] == "hata" and b["hata"] == "KapiHatasi" and b["nitelikler"]["kapi"] == "b"
+
+
+def test_kapilari_kos_eksik_adim_yakalanir(tmp_path, capfd):
+    kok = tmp_path / ".iz"
+
+    def kos(k):
+        if k == "b":  # günlük kapı sürerken siliniyor: "a" kaydı kaybolur
+            (kok / "kosular/KE.jsonl").unlink()
+        return 0
+
+    assert iz.kapilari_kos(["a", "b"], kos, kosu="KE", kok=kok) == 1
+    assert "eksik adım: a" in capfd.readouterr().err
+
+
+def test_kapilari_kos_iz_kosu_ortami(tmp_path, monkeypatch):
+    monkeypatch.delenv("IZ_KOSU", raising=False)
+    import os
+    gorulen = []
+    iz.kapilari_kos(["a"], lambda k: gorulen.append(os.environ["IZ_KOSU"]) or 0, kosu="KO", kok=tmp_path / ".iz")
+    assert gorulen == ["KO"] and "IZ_KOSU" not in os.environ

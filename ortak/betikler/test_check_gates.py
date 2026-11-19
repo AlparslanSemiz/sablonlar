@@ -756,3 +756,13 @@ class YardimciTesti(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SablonKopyasiTest(unittest.TestCase):
+    """Kok iz/ (sablondan birebir kopya, K37) dislamasi kaynak dislamak sayilmaz; baska yol sayilir."""
+
+    def test_iz_kaynak_degil(self) -> None:
+        import kapi_ts
+
+        self.assertEqual(kapi_ts.disla_kaynak(["iz", "!!iz", "./iz/**"]), [])
+        self.assertEqual(kapi_ts.disla_kaynak(["src/iz", "iz/alt.py", "scripts"]), ["src/iz", "iz/alt.py", "scripts"])

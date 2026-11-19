@@ -142,10 +142,10 @@ test("A2: SEO testi derlenmiş dist'te ölçütleri doğrular; eşikler esikler.
   assert.match(oku(urun, "package.json"), /"kontrol":[^\n]*build[^\n]*test/);
 });
 
-test("A2: ADR 0003 SEO ve i18n kararını yazar; kir/astro-site.seo.sh eklentisi seçime göre senaryo basar", () => {
+test("A2: ADR 0003 SEO ve i18n kararını yazar; kir/astro-site.seo.py eklentisi seçime göre senaryo basar", () => {
   const urun = astro("prototip");
   assert.match(oku(urun, "docs/adr/0003-seo-ve-i18n.md"), /hreflang[\s\S]*lastmod|lastmod[\s\S]*hreflang/i);
-  const liste = ekliste("astro-site.seo.sh", "yigin: astro-site\nseviye: urun\nmoduller: []\n");
+  const liste = ekliste("astro-site.seo.py", "yigin: astro-site\nseviye: urun\nmoduller: []\n");
   assert.notEqual(liste.trim(), "", "seo eklentisi boş");
   for (const [desen, ne] of [[/i18n|ceviri|anahtar/i, "eksik i18n anahtarı"], [/title|baslik/i, "title>60"], [/sitemap|noindex/i, "noindex/sitemap"], [/satir-ici|inline|script/i, "satır içi script"]])
     assert.match(liste.split("\n").map((s) => s.split("|")[0]).join("\n"), desen, `seo kir senaryosu yok: ${ne}`);
@@ -157,7 +157,7 @@ function ekliste(betik, answers) {
   writeFileSync(join(d, ".copier-answers.yml"), answers);
   const yol = join(KOK, "betikler", "kir", betik);
   assert.ok(existsSync(yol), `kir eklentisi yok: ${betik}`);
-  const r = kos("bash", [yol, "liste", d]);
+  const r = kos("python3", [yol, "liste", d]);
   assert.equal(r.status, 0, r.stderr);
   for (const s of r.stdout.split("\n").filter(Boolean)) assert.equal(s.split("|").length >= 3, true, `ad|komut|regex değil: ${s}`);
   return r.stdout;
@@ -217,12 +217,12 @@ test("A3: wrangler bağlamaları ve .dev.vars.example yalnız ad; gerçek kimlik
   for (const s of dv.split("\n").filter((x) => x.trim() && !x.startsWith("#"))) assert.match(s, /^[A-Z][A-Z0-9_]*=(development|test|1x0000000000000000000000000000000AA)?$/, `değer içeren satır: ${s.replace(/=.*/, "=…")}`);
 });
 
-test("A3: ADR 0004 isolate'lar arası hız sınırının best-effort olduğunu yazar; kir/astro-site.worker.sh senaryoları", () => {
+test("A3: ADR 0004 isolate'lar arası hız sınırının best-effort olduğunu yazar; kir/astro-site.worker.py senaryoları", () => {
   const urun = astro("prototip");
   const adr = oku(urun, "docs/adr/0004-worker-guvenlik-ve-form.md");
   assert.match(adr, /isolate/i);
   assert.match(adr, /best-effort/i);
-  const adlar = ekliste("astro-site.worker.sh", "yigin: astro-site\nseviye: urun\nmoduller: []\n").split("\n").map((s) => s.split("|")[0]).join("\n");
+  const adlar = ekliste("astro-site.worker.py", "yigin: astro-site\nseviye: urun\nmoduller: []\n").split("\n").map((s) => s.split("|")[0]).join("\n");
   assert.match(adlar, /csp|frame-ancestors/i, "CSP frame-ancestors kırma senaryosu yok");
   assert.match(adlar, /honeypot/i, "honeypot kırma senaryosu yok");
 });
@@ -287,8 +287,8 @@ test("A4: e2e testleri JS kapalı gezinti, axe ve iletişim formu (honeypot gör
 test("A4: kombinasyon astro-site-urun üç modülü taşır; moduller kir eklentisi seçime göre boş ya da dolu", () => {
   const k = readFileSync(join(KOK, "betikler", "kombinasyonlar", "astro-site-urun.yml"), "utf8");
   assert.match(k, /^moduller:\s*\n(\s+- (blog|waitlist|alt-alan)\n?){3}/m);
-  assert.equal(ekliste("astro-site.moduller.sh", "yigin: astro-site\nseviye: urun\nmoduller: []\n").trim(), "");
-  const dolu = ekliste("astro-site.moduller.sh", `yigin: astro-site\nseviye: urun\nmoduller:\n  - blog\n  - waitlist\n  - alt-alan\nalt_alan: app\n`);
+  assert.equal(ekliste("astro-site.moduller.py", "yigin: astro-site\nseviye: urun\nmoduller: []\n").trim(), "");
+  const dolu = ekliste("astro-site.moduller.py", `yigin: astro-site\nseviye: urun\nmoduller:\n  - blog\n  - waitlist\n  - alt-alan\nalt_alan: app\n`);
   assert.ok(dolu.split("\n").filter(Boolean).length >= 3, "modül kir senaryoları az");
   assert.match(dolu, /rss|blog/i);
   assert.match(dolu, /bekleme|waitlist|turnstile|onay/i);

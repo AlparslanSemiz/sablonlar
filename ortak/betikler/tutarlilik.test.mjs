@@ -91,17 +91,20 @@ export function ihlaller(metin, ad) {
   return sonuc;
 }
 
-test("gitleaks.env ile sir.yml aynı sürüm ve sha256'yı taşır", () => {
+test("gitleaks.env ile arac.py ARACLAR tablosu aynı sürüm ve sha256'yı taşır; sir.yml arac.py ile koşar", () => {
   const env = oku("ortak/gitleaks.env");
   const surum = /^GITLEAKS_SURUM=(\S+)$/m.exec(env)?.[1];
   const sha = /^GITLEAKS_SHA256=([0-9a-f]{64})$/m.exec(env)?.[1];
   assert.ok(surum && sha, "gitleaks.env içinde sürüm ve sha256 bulunamadı");
+  const arac = oku("ortak/betikler/arac.py");
+  const kayit = /"gitleaks":\s*Arac\(\s*"([^"]+)",\s*"([0-9a-f]{64})"/.exec(arac);
+  assert.ok(kayit, "arac.py ARACLAR içinde gitleaks kaydı bulunamadı");
+  assert.equal(kayit[1], surum);
+  assert.equal(kayit[2], sha);
   const sir = oku(".github/workflows/sir.yml");
-  assert.equal(/GITLEAKS_SURUM:\s*"?([^"\s]+)"?/.exec(sir)?.[1], surum);
-  assert.equal(/GITLEAKS_SHA256:\s*"?([0-9a-f]{64})"?/.exec(sir)?.[1], sha);
-  assert.match(sir, /gitleaks"? git --redact/);
+  assert.match(sir, /python3 "\$ARAC" gitleaks git --redact/);
   assert.match(sir, /fetch-depth:\s*0/);
-  assert.match(sir, /sha256sum -c/);
+  assert.doesNotMatch(sir, /curl|sha256sum/, "indirme ve doğrulama arac.py'de");
 });
 
 test("kökte altı yeniden kullanılır iş akışı var ve workflow_call ile çağrılır", () => {

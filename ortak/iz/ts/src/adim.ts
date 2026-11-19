@@ -4,7 +4,7 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { type Json, maskele } from "./maske.js";
+import { type Json, maskele } from "./maske.ts";
 
 const ust = new AsyncLocalStorage<string>();
 

@@ -46,23 +46,19 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false # yayın işi: derleme önbelleği zehirlenmesi (zizmor cache-poisoning)
       - name: Etiket package.json sürümüyle aynı mı
-        run: |
-          surum="$(node -p "require('./package.json').version")"
-          test "v${surum}" = "${GITHUB_REF_NAME}" || { echo "::error::etiket (${GITHUB_REF_NAME}) package.json sürümüyle (v${surum}) aynı değil"; exit 1; }
+        run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}" || { echo "::error::etiket (${GITHUB_REF_NAME}) package.json sürümüyle aynı değil"; exit 1; }
       - name: Cargo.lock denetimi
-        run: |
-          test -f src-tauri/Cargo.lock || { echo "::error::src-tauri/Cargo.lock yok: bir kez 'cargo generate-lockfile --manifest-path src-tauri/Cargo.toml' çalıştırıp commit'le (tedarik zinciri: kilitsiz sürüm yok)"; exit 1; }
+        run: test -f src-tauri/Cargo.lock || { echo "::error::src-tauri/Cargo.lock yok: bir kez 'cargo generate-lockfile --manifest-path src-tauri/Cargo.toml' çalıştırıp commit'le (tedarik zinciri: kilitsiz sürüm yok)"; exit 1; }
       - name: Linux bağımlılıkları
         if: ${{ startsWith(matrix.platform, 'ubuntu') }}
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+        run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
       - name: Rust
+        run: rustup toolchain install stable --profile minimal
+      - name: Rust hedefi
+        if: ${{ matrix.rust_hedef != '' }}
         env:
           RUST_HEDEF: ${{ matrix.rust_hedef }}
-        run: |
-          rustup toolchain install stable --profile minimal
-          if [ -n "${RUST_HEDEF}" ]; then rustup target add "${RUST_HEDEF}"; fi
+        run: rustup target add "${RUST_HEDEF}"
       - name: Kurulum (yaşam döngüsü betiği yok)
         run: npm ci --ignore-scripts
       - name: Yapılandırma doğrulaması (yayın modu)
@@ -96,14 +92,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SURUM_ETIKETI: ${{ github.ref_name }}
           DEPO: ${{ github.repository }}
-        run: |
-          set -euo pipefail
-          mkdir ozet
-          cd ozet
-          gh release download "${SURUM_ETIKETI}" --repo "${DEPO}" --pattern '*'
-          rm -f SHA256SUMS
-          sha256sum -- * > ../SHA256SUMS
-          mv ../SHA256SUMS SHA256SUMS
-          gh release upload "${SURUM_ETIKETI}" SHA256SUMS --repo "${DEPO}" --clobber
-          cat SHA256SUMS
+        run: mkdir ozet && cd ozet && gh release download "${SURUM_ETIKETI}" --repo "${DEPO}" --pattern '*' && rm -f SHA256SUMS && sha256sum -- * > ../SHA256SUMS && mv ../SHA256SUMS SHA256SUMS && gh release upload "${SURUM_ETIKETI}" SHA256SUMS --repo "${DEPO}" --clobber && cat SHA256SUMS
 {%- endraw %}

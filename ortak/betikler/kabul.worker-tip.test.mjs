@@ -1,7 +1,7 @@
 // Kabul testi: Worker tipleri (wrangler types), OpenAPI anlık görüntüsü ve paket boyutu / dry-run
 // kapıları (hono-workers ve astro-site). Yalnız şablon kaynağına bakar (copier ve ağ gerekmez);
-// üretilmiş ürünün davranışı kökteki `gorev.py kontrol` ile (kir/hono-workers.worker.sh,
-// kir/astro-site.tipler.sh dahil) doğrulanır.
+// üretilmiş ürünün davranışı kökteki `gorev.py kontrol` ile (kir/hono-workers.worker.py,
+// kir/astro-site.tipler.py dahil) doğrulanır.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -65,13 +65,15 @@ for (const [ad, yol, modul, satirlar] of [
   test(`${ad}: tipler betiği sürüm sabit wrangler'la, telemetri kapalı; kayma kontrolü kontrol zincirinde`, () => {
     const tipler = betik(yol, "tipler");
     assert.equal(tipler, `WRANGLER_SEND_METRICS=false ${KOMUT}`);
-    const kontrol = betik(yol, "tipler:kontrol");
-    assert.match(kontrol, /npm run --silent tipler/);
-    assert.match(kontrol, /cmp -s/, "yeniden üretilen dosya öncekiyle karşılaştırılır (git gerektirmez)");
-    assert.match(kontrol, /npm run tipler/, "hata mesajı npm run tipler önerir");
-    assert.match(kontrol, /cp "\$t" worker-configuration\.d\.ts/, "kırmızıda eski dosya geri konur");
-    assert.match(kontrol, />&2; exit 1/);
-    assert.match(betik(yol, "kontrol"), /npm run tip && npm run tipler:kontrol && npm run uzunluk/);
+    assert.equal(betik(yol, "tipler:kontrol"), "node scripts/tipler-kontrol.ts", "satır içi shell yok (K36)");
+    assert.match(oku(yol, "scripts", "tipler-kontrol.ts.jinja"), /include 'ortak\/betikler\/tipler-kontrol\.ts'/);
+    const kontrol = oku(KOK, "ortak", "betikler", "tipler-kontrol.ts");
+    assert.match(kontrol, /"run", "--silent", "tipler"/);
+    assert.match(kontrol, /once\.equals\(sonra\)/, "yeniden üretilen dosya öncekiyle karşılaştırılır (git gerektirmez)");
+    assert.match(kontrol, /npm run tipler ile yeniden üret/, "hata mesajı npm run tipler önerir");
+    assert.match(kontrol, /writeFileSync\(DOSYA, once\)/, "kırmızıda eski dosya geri konur");
+    assert.match(kontrol, /process\.exit\(1\)/);
+    assert.match(betik(yol, "kontrol"), / tip tipler:kontrol uzunluk /);
     assert.match(oku(yol, "package.json.jinja"), /"wrangler": "\^4\.\d+\.\d+"/);
     assert.match(oku(yol, ".gitignore"), /^\.wrangler\/$/m, "dry-run çıktısı (.wrangler/kuru) ignore'da");
   });
@@ -90,7 +92,7 @@ for (const [ad, yol, modul, satirlar] of [
 test("astro-site: üretilmiş tip dosyası tsc'ye katılmaz; dry-run derlemeden ve testten sonra", () => {
   assert.ok(JSON.parse(oku(ASTRO, "tsconfig.json")).exclude.includes("worker-configuration.d.ts"));
   assert.equal(betik(ASTRO, "kuru"), "WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --outdir .wrangler/kuru");
-  assert.match(betik(ASTRO, "kontrol"), /npm run build && npm run test && npm run kuru"?$/);
+  assert.match(betik(ASTRO, "kontrol"), / build test kuru"?$/);
   assert.match(oku(ASTRO, "docs/adr/0007-worker-tipleri.md"), /--dry-run: exiting now\./, "ağsız dry-run kanıtı ADR'de");
 });
 
@@ -134,7 +136,7 @@ test("hono-workers: openapi testi workerd'de koşar, farkta openapi:yaz önerir;
 // --- Paket boyutu ve dry-run (hono) ---------------------------------------------------------
 test("hono-workers: boyut betiği worker_kb'den gelir, kontrolün sonunda; ortak betiği include eder", () => {
   assert.equal(betik(HONO, "boyut"), "node scripts/worker-boyutu.mjs --sinir {{ esik_worker_kb }}");
-  assert.match(betik(HONO, "kontrol"), /npm run test && npm run boyut"?$/);
+  assert.match(betik(HONO, "kontrol"), / test boyut"?$/);
   assert.equal(oku(HONO, "scripts", "worker-boyutu.mjs.jinja").trim(), "{% include 'ortak/betikler/worker-boyutu.mjs' -%}");
   assert.match(oku(KOK, "copier.yml"), /esik_worker_kb:[\s\S]*e\.esik\('worker_kb'\)/);
   const ortak = oku(KOK, "ortak", "betikler", "worker-boyutu.mjs");
@@ -145,12 +147,12 @@ test("hono-workers: boyut betiği worker_kb'den gelir, kontrolün sonunda; ortak
 });
 
 // --- kir betikleri --------------------------------------------------------------------------
-const KIR_HONO = join(KOK, "betikler", "kir", "hono-workers.worker.sh");
-const KIR_ASTRO = join(KOK, "betikler", "kir", "astro-site.tipler.sh");
+const KIR_HONO = join(KOK, "betikler", "kir", "hono-workers.worker.py");
+const KIR_ASTRO = join(KOK, "betikler", "kir", "astro-site.tipler.py");
 function liste(betikYolu, yigin) {
   const d = gecici();
   writeFileSync(join(d, ".copier-answers.yml"), `_commit: v0.0.1\nyigin: ${yigin}\nseviye: urun\n`);
-  const r = spawnSync("bash", [betikYolu, "liste", d], { encoding: "utf8", timeout: 30_000 });
+  const r = spawnSync("python3", [betikYolu, "liste", d], { encoding: "utf8", timeout: 30_000 });
   assert.equal(r.status, 0, r.stderr);
   return r.stdout.split("\n").filter(Boolean);
 }
@@ -164,7 +166,7 @@ function uygula(betikYolu, ad, dosyalar) {
   git("init", "-q");
   git("add", "-A");
   git("commit", "-q", "-m", "x");
-  const r = spawnSync("bash", [betikYolu, "uygula", ad, d], { encoding: "utf8", timeout: 60_000 });
+  const r = spawnSync("python3", [betikYolu, "uygula", ad, d], { encoding: "utf8", timeout: 60_000 });
   return { r, d };
 }
 

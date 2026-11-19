@@ -36,7 +36,8 @@
   },
   "scripts": {
     "kur": "npm ci --ignore-scripts && npx lefthook install",
-    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test && npm run paket",
+    "kontrol": "node scripts/kontrol.ts kapi iz lint tip uzunluk kopya sinir{% if seviye == 'urun' %} olu-kod{% endif %} test paket",
+    "iz": "node iz/cli.ts defter-dogrula iz/defter.jsonl",
     "kapi": "python3 scripts/check_gates.py",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",

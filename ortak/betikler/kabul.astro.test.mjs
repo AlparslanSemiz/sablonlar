@@ -44,9 +44,9 @@ test("astro: package.json tüm bağımlılık ve betikleri baştan taşır (kili
   assert.match(hepsi.typescript, /^\^6\./, "TypeScript 6");
   for (const ad of ["kontrol", "kapi", "lint", "lint:duzelt", "tip", "sinir", "olu-kod", "uzunluk", "kopya", "test", "mutasyon", "build", "e2e", "dev"])
     assert.ok(ad in p.scripts, `betik yok: ${ad}`);
-  assert.match(p.scripts.kontrol, /^npm run kapi /, "kapı uyumu ilk adım olmalı");
-  assert.match(p.scripts.kontrol, /npm run sinir/);
-  assert.match(p.scripts.kontrol, /npm run build && npm run test/, "SEO testi derlemeden sonra koşar");
+  assert.match(p.scripts.kontrol, /^node scripts\/kontrol\.ts kapi iz /, "kapı uyumu ilk adım, iz hemen ardından olmalı");
+  assert.match(p.scripts.kontrol, / sinir\b/);
+  assert.match(p.scripts.kontrol, / build test/, "SEO testi derlemeden sonra koşar");
   assert.match(p.scripts.sinir, /src worker/, "sınır kapısı hem src hem worker'ı tarar");
   assert.ok(!/eslint/i.test(JSON.stringify(p)), "ESLint var");
 });
@@ -113,7 +113,7 @@ test("astro: sınır kuralları adlandırılmış; kir betiğindeki regex'ler ge
   const kurallar = [...cruiser.matchAll(/name:\s*"([a-z-]+)"/g)].map((m) => m[1]);
   for (const ad of ["worker-core-saf", "worker-sayfa-import-etmez", "sayfa-worker-import-etmez", "dongu-yok"])
     assert.ok(kurallar.includes(ad), `kural yok: ${ad}`);
-  const liste = kos("bash", [join(KOK, "betikler", "kir", "astro-site.sh"), "liste"]);
+  const liste = kos("python3", [join(KOK, "betikler", "kir", "astro-site.py"), "liste"]);
   assert.equal(liste.status, 0, liste.stderr);
   const satirlar = liste.stdout.split("\n").filter(Boolean).map((s) => s.split("|"));
   assert.ok(satirlar.some(([ad]) => ad.startsWith("yasak-import")), "yasak import kapısı yok");
@@ -123,10 +123,10 @@ test("astro: sınır kuralları adlandırılmış; kir betiğindeki regex'ler ge
 });
 
 test("astro: kir betiği yasal yer tutucu, wrangler kimliği, e-posta, eşik ve kapsama kapılarını içerir", () => {
-  const liste = kos("bash", [join(KOK, "betikler", "kir", "astro-site.sh"), "liste"]).stdout;
+  const liste = kos("python3", [join(KOK, "betikler", "kir", "astro-site.py"), "liste"]).stdout;
   for (const ad of ["yasal-yer-tutucu", "wrangler-gercek-kimlik", "gercek-eposta", "esik-500", "sifir-modul", "yeni-bastirma", "kapsama-dusuk", "mimari-yer-tutucu"])
     assert.match(liste, new RegExp(`^${ad}\\|`, "m"), `kir senaryosu yok: ${ad}`);
-  const betik = readFileSync(join(KOK, "betikler", "kir", "astro-site.sh"), "utf8");
+  const betik = readFileSync(join(KOK, "betikler", "kir", "astro-site.py"), "utf8");
   assert.ok(!/[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+\.(com|net|org|de|edu|tr)\b/.test(betik), "kir betiğinde bütün e-posta deseni var");
 });
 
@@ -206,7 +206,7 @@ test("astro üretimi: üretilen AGENTS.md ile CLAUDE.md aynı; eşik sayıları 
   assert.equal(readFileSync(join(urun, "AGENTS.md"), "utf8"), readFileSync(join(urun, "CLAUDE.md"), "utf8"));
   const pj = JSON.parse(readFileSync(join(urun, "package.json"), "utf8"));
   assert.match(pj.scripts.uzunluk, /--sinir 300 && .*--sinir 300/);
-  assert.match(pj.scripts.kontrol, /npm run olu-kod/, "urun'de knip kontrol zincirinde");
+  assert.match(pj.scripts.kontrol, / olu-kod\b/, "urun'de knip kontrol zincirinde");
   const proto = JSON.parse(readFileSync(join(uret("prototip", KURGUSAL), "package.json"), "utf8"));
   assert.ok(!/olu-kod/.test(proto.scripts.kontrol), "prototipte knip kontrol zincirinde değil");
   assert.ok(!/--coverage/.test(proto.scripts.test) && /--coverage/.test(pj.scripts.test));

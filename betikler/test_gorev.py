@@ -226,10 +226,10 @@ class DenemeTest(unittest.TestCase):
     def test_kirilmayan_kapi_hata(self):
         with tempfile.TemporaryDirectory() as t:
             kir = Path(t)
-            (kir / "vite-react.sh").write_text("", encoding="utf-8")
+            (kir / "vite-react.py").write_text("", encoding="utf-8")
 
             def yanit(argv):
-                if argv[:3] == ["bash", str(kir / "vite-react.sh"), "liste"]:
+                if argv[:3] == [sys.executable, str(kir / "vite-react.py"), "liste"]:
                     return 0, "bozuk|npm run lint|HATA_X\n"
                 return 0, ""  # kapı komutu 0 döner -> kırılmadı
 
@@ -241,11 +241,11 @@ class DenemeTest(unittest.TestCase):
     def test_kir_basarili_akis_geri_alir(self):
         with tempfile.TemporaryDirectory() as t:
             kir = Path(t)
-            (kir / "vite-react.sh").write_text("", encoding="utf-8")
+            (kir / "vite-react.py").write_text("", encoding="utf-8")
             durum = {"cagri": 0}
 
             def yanit(argv):
-                if argv[:3] == ["bash", str(kir / "vite-react.sh"), "liste"]:
+                if argv[:3] == [sys.executable, str(kir / "vite-react.py"), "liste"]:
                     return 0, "bozuk|npm run lint|KIRMIZI \\d+\n"
                 if argv[:2] == ["bash", "-c"]:
                     durum["cagri"] += 1
@@ -266,7 +266,7 @@ class DenemeTest(unittest.TestCase):
     def test_kir_regex_eslesmezse_hata(self):
         with tempfile.TemporaryDirectory() as t:
             kir = Path(t)
-            (kir / "vite-react.sh").write_text("", encoding="utf-8")
+            (kir / "vite-react.py").write_text("", encoding="utf-8")
 
             def yanit(argv):
                 if "liste" in argv:
@@ -276,7 +276,7 @@ class DenemeTest(unittest.TestCase):
             d, _ = self.deneme(yanit=yanit)
             d.kir_dizini = kir
             with self.assertRaisesRegex(gorev.Hata, "beklenen çıktıyı vermedi"):
-                d.kir_betigi(kir / "vite-react.sh")
+                d.kir_betigi(kir / "vite-react.py")
 
     def test_kir_prototipte_atlanir(self):
         d, sahte = self.deneme(seviye="prototip")
@@ -288,7 +288,7 @@ class DenemeTest(unittest.TestCase):
             kir = Path(t)
             d, _ = self.deneme(yanit=lambda a: (0, "ad|komut|\n") if "liste" in a else (0, ""))
             with self.assertRaisesRegex(gorev.Hata, "regex zorunlu"):
-                d.kir_betigi(kir / "vite-react.sh")
+                d.kir_betigi(kir / "vite-react.py")
 
     def test_isaret_taramasi(self):
         with tempfile.TemporaryDirectory() as t:
@@ -329,19 +329,21 @@ class CliTest(unittest.TestCase):
 
 
 class KirYorumlayiciTest(unittest.TestCase):
-    """K36: yeni kapı kırma betikleri Python'dur; eski .sh eklentileri bash ile koşar."""
+    """K36: kapı kırma betikleri yalnız Python'dur; .sh betiği reddedilir ve aranmaz."""
 
     ENV = DenemeTest.ENV
     deneme = DenemeTest.deneme
 
-    def test_uzantiya_gore_yorumlayici(self):
+    def test_yalniz_python_yorumlayici(self):
         self.assertEqual(gorev.kir_yorumlayici(Path("hono-ssr.py")), [sys.executable])
-        self.assertEqual(gorev.kir_yorumlayici(Path("hono-workers.sh")), ["bash"])
+        with self.assertRaises(gorev.Hata):
+            gorev.kir_yorumlayici(Path("hono-workers.sh"))
+        self.assertEqual(gorev.KIR_UZANTILARI, (".py",))
 
-    def test_py_ana_ve_eklenti_betikleri_bulunur(self):
+    def test_py_ana_ve_eklenti_betikleri_bulunur_sh_aranmaz(self):
         with tempfile.TemporaryDirectory() as t:
             kir = Path(t)
-            for ad in ("hono-ssr.py", "hono-ssr.mimari.py", "ortak.kalinti.sh", "hono-workers.sh", "notlar.txt"):
+            for ad in ("hono-ssr.py", "hono-ssr.mimari.py", "ortak.kalinti.py", "hono-ssr.eski.sh", "notlar.txt"):
                 (kir / ad).write_text("", encoding="utf-8")
             calisan = []
 
@@ -352,14 +354,39 @@ class KirYorumlayiciTest(unittest.TestCase):
             d, _ = self.deneme(yigin="hono-ssr", yanit=yanit)
             d.kir_dizini = kir
             d.kapi_kir()
-            self.assertEqual(calisan, ["hono-ssr.py", "hono-ssr.mimari.py", "ortak.kalinti.sh"])
+            self.assertEqual(calisan, ["hono-ssr.py", "hono-ssr.mimari.py", "ortak.kalinti.py"])
+
+
+class KirSenaryoListesiTest(unittest.TestCase):
+    """Senaryo listesi korunur: her kombinasyonun cevaplarıyla her kir betiğinin `liste` çıktısı altın dosyayla aynı.
+
+    Altın dosya (betikler/kir_liste_altin.json) .sh -> .py taşımasından önce eski betiklerden üretildi; senaryo
+    eklemek ya da çıkarmak bilinçli bir değişikliktir ve altın dosyada da görünür.
+    """
+
+    def test_liste_altin_ile_ayni(self):
+        altin = json.loads((KOK / "betikler" / "kir_liste_altin.json").read_text(encoding="utf-8"))["kombinasyonlar"]
+        kir = KOK / "betikler" / "kir"
+        self.assertEqual(sorted(altin), sorted(d.stem for d in gorev.kombinasyon_dosyalari()))
+        for ad, veri in altin.items():
+            yigin = gorev.anahtar_oku(veri["cevaplar"], "yigin")
+            with tempfile.TemporaryDirectory() as t:
+                (Path(t) / ".copier-answers.yml").write_text(veri["cevaplar"], encoding="utf-8")
+                bulunan = {}
+                for betik in sorted(kir.glob("*.py")):
+                    if not (betik.stem == yigin or betik.stem.startswith((f"{yigin}.", "ortak."))):
+                        continue
+                    r = subprocess.run([sys.executable, str(betik), "liste", t], capture_output=True, text=True)
+                    self.assertEqual(r.returncode, 0, f"{ad} {betik.name}: {r.stderr}")
+                    if r.stdout:
+                        bulunan[betik.stem] = r.stdout.splitlines()
+            self.assertEqual(bulunan, veri["liste"], ad)
 
 
 class DepoTemizligiTest(unittest.TestCase):
-    """K36: depoda Makefile ve shell betiği kalmaz (yalnız aşağıdaki, ayrı işte taşınacak istisnalar)."""
+    """K36: depoda ve üretilen ürünlerde Makefile ve shell betiği yok; istisna listesi boş."""
 
-    # Taşınmayı bekleyen kapı kırma eklentileri ve araç indirici (ayrı iş; liste küçülür, büyümez).
-    ISTISNA_ONEKLERI = ("betikler/kir/", "ortak/betikler/arac.sh", "yigin/astro-site/scripts/arac.sh", "yigin/hono-workers/scripts/arac.sh", "yigin/python-cli/scripts/arac.sh", "yigin/vite-react/scripts/arac.sh", "yigin/ts-kutuphane/scripts/arac.sh", "yigin/hono-ssr/scripts/arac.sh")
+    ISTISNA_ONEKLERI: tuple[str, ...] = ()
 
     def izlenen(self):
         cikti = subprocess.run(
@@ -368,16 +395,29 @@ class DepoTemizligiTest(unittest.TestCase):
         )  # fmt: skip
         return [p for p in cikti.stdout.splitlines() if (KOK / p).exists()]
 
+    def test_istisna_listesi_bos(self):
+        self.assertEqual(self.ISTISNA_ONEKLERI, ())
+
     def test_makefile_yok(self):
         bulunan = [p for p in self.izlenen() if Path(p).name.startswith("Makefile") or p.endswith(".mk")]
         self.assertEqual(bulunan, [])
 
-    def test_kok_ve_betiklerde_sh_yok(self):
+    def test_hic_sh_yok(self):
         bulunan = [
             p
             for p in self.izlenen()
-            if Path(p).name.split(".jinja")[0].endswith(".sh") and not p.startswith(self.ISTISNA_ONEKLERI)
+            if Path(p).name.removesuffix(".jinja").endswith((".sh", ".bash", ".zsh"))
         ]
+        self.assertEqual(bulunan, [])
+
+    def test_is_akislarinda_cok_satirli_run_yok(self):
+        """CI'da yalnız tek satır çağrı: `run: |` / `run: >` blokları Python görevine taşınır."""
+        bulunan = []
+        for p in self.izlenen():
+            if "/.github/workflows/" in f"/{p}" and p.endswith((".yml", ".yml.jinja", ".yaml")):
+                for n, satir in enumerate((KOK / p).read_text(encoding="utf-8").splitlines(), 1):
+                    if satir.strip().startswith(("run: |", "run: >")):
+                        bulunan.append(f"{p}:{n}")
         self.assertEqual(bulunan, [])
 
 

@@ -1,4 +1,4 @@
-// Kombinasyon dizini (betikler/kombinasyonlar/*.yml) ve kapı kırma eklentileri (betikler/kir/<yigin>.<ek>.sh)
+// Kombinasyon dizini (betikler/kombinasyonlar/*.yml) ve kapı kırma eklentileri (betikler/kir/<yigin>.<ek>.py)
 // için yapısal denetim; yığın/profil/modül soruları için copier reddi ve varsayılanlar.
 // Makine durumuna bağlı değildir: yazılanlar mkdtemp altındadır, alt süreçlere zaman aşımı verilir.
 import assert from "node:assert/strict";
@@ -21,8 +21,8 @@ const gecici = () => {
   return d;
 };
 const kos = (komut, args, secenek = {}) => spawnSync(komut, args, { encoding: "utf8", timeout: 120_000, ...secenek });
-// Kir betiği .sh (bash) ya da .py (python3; K36 sonrası yeni betikler) olabilir.
-const kirKos = (betik, args) => kos(betik.endsWith(".py") ? "python3" : "bash", [betik, ...args]);
+// Kir betikleri yalnız Python (K36: shell yok).
+const kirKos = (betik, args) => kos("python3", [betik, ...args]);
 
 const COPIER = oku("copier.yml");
 const SEVIYELER = ["prototip", "urun"];
@@ -156,10 +156,10 @@ export function kirSatirlariniDenetle(cikti, etiket) {
 
 function kirBetikleri() {
   const dizin = join(KOK, "betikler", "kir");
-  const hepsi = readdirSync(dizin).filter((a) => a.endsWith(".sh") || a.endsWith(".py"));
+  const hepsi = readdirSync(dizin).filter((a) => a.endsWith(".py"));
   return {
     ana: hepsi.filter((a) => a.split(".").length === 2),
-    // ortak.<ek>.sh: her yığına uygulanan eklenti (yığın adı yok).
+    // ortak.<ek>.py: her yığına uygulanan eklenti (yığın adı yok).
     ortak: hepsi.filter((a) => a.split(".").length === 3 && a.startsWith("ortak.")),
     eklenti: hepsi.filter((a) => a.split(".").length === 3 && !a.startsWith("ortak.")),
   };
@@ -181,15 +181,15 @@ export function eklentiDenetle(betik, yigin, ek) {
     return r.stdout;
   };
   const taban = `_commit: v0.0.1\nyigin: ${yigin}\nseviye: urun\nad: urun\n`;
-  calistir(taban, `${yigin}.${ek}.sh (profil/modül yok)`);
+  calistir(taban, `${yigin}.${ek}.py (profil/modül yok)`);
   const secili = calistir(
     `${taban}profiller:\n- ${ek}\nmoduller:\n- ${ek}\nmasaustu: true\n`,
-    `${yigin}.${ek}.sh (${ek} seçili)`,
+    `${yigin}.${ek}.py (${ek} seçili)`,
   );
   const profilMi = (PROFILLER[yigin] ?? []).includes(ek) || (MODULLER[yigin] ?? []).includes(ek);
-  if (profilMi && secili.trim() === "") sorunlar.push(`${yigin}.${ek}.sh: ${ek} seçiliyken liste boş`);
+  if (profilMi && secili.trim() === "") sorunlar.push(`${yigin}.${ek}.py: ${ek} seçiliyken liste boş`);
   const bos = kirKos(betik, ["liste", urunIskeleti(`${taban}profiller: []\nmoduller: []\nmasaustu: false\n`)]);
-  if (profilMi && bos.stdout.trim() !== "") sorunlar.push(`${yigin}.${ek}.sh: ${ek} seçili değilken liste boş olmalı`);
+  if (profilMi && bos.stdout.trim() !== "") sorunlar.push(`${yigin}.${ek}.py: ${ek} seçili değilken liste boş olmalı`);
   return sorunlar;
 }
 
@@ -197,7 +197,7 @@ test("kir betikleri: her ana betik ad|komut|regex basar, regex zorunlu ve geçer
   const { ana } = kirBetikleri();
   assert.ok(ana.length >= 3, "ana kir betikleri bulunamadı");
   for (const dosya of ana) {
-    const yigin = dosya.replace(/\.(sh|py)$/, "");
+    const yigin = dosya.replace(/\.py$/, "");
     assert.ok(YIGINLAR.includes(yigin), `${dosya}: yığın adı geçersiz`);
     const r = kirKos(join(KOK, "betikler", "kir", dosya), ["liste", urunIskeleti(`yigin: ${yigin}\nseviye: urun\n`)]);
     assert.equal(r.status, 0, r.stderr);
@@ -215,9 +215,9 @@ test("kir eklentileri: yığın adı geçerli; liste <urun> answers'a göre boş
   }
 });
 
-test("kir ortak eklentileri: ortak.<ek>.sh her yığın için geçerli ad|komut|regex satırları basar", () => {
+test("kir ortak eklentileri: ortak.<ek>.py her yığın için geçerli ad|komut|regex satırları basar", () => {
   const { ortak } = kirBetikleri();
-  assert.ok(ortak.includes("ortak.kalinti.sh"), "ortak.kalinti.sh yok");
+  assert.ok(ortak.includes("ortak.kalinti.py"), "ortak.kalinti.py yok");
   for (const dosya of ortak) {
     assert.match(dosya.split(".")[1], /^[a-z][a-z0-9-]*$/, `${dosya}: ek adı slug değil`);
     for (const yigin of YIGINLAR) {
@@ -233,29 +233,29 @@ test("eklenti denetimi kendini sınar: regex'siz satır, geçersiz regex ve koş
   const d = gecici();
   const yaz = (ad, govde) => {
     const y = join(d, ad);
-    writeFileSync(y, `#!/usr/bin/env bash\n${govde}\n`);
+    writeFileSync(y, `import sys\nimport re\n${govde}\n`);
     chmodSync(y, 0o755);
     return y;
   };
-  const iyi = yaz("iyi.sh", 'if grep -q "^- llm" "$2/.copier-answers.yml"; then echo "kir-bir|npm run kapi|KIRMIZI"; fi');
+  const iyi = yaz("iyi.py", 'if re.search(r"^- llm", open(sys.argv[2] + "/.copier-answers.yml").read(), re.M):\n    print("kir-bir|npm run kapi|KIRMIZI")');
   assert.deepEqual(eklentiDenetle(iyi, "hono-workers", "llm"), []);
-  const regexsiz = yaz("regexsiz.sh", 'echo "kir-bir|npm run kapi|"');
+  const regexsiz = yaz("regexsiz.py", 'print("kir-bir|npm run kapi|")');
   assert.match(eklentiDenetle(regexsiz, "hono-workers", "llm").join("\n"), /regex zorunlu/);
-  const bozuk = yaz("bozuk.sh", 'echo "kir-bir|npm run kapi|(acik"');
+  const bozuk = yaz("bozuk.py", 'print("kir-bir|npm run kapi|(acik")');
   assert.match(eklentiDenetle(bozuk, "hono-workers", "llm").join("\n"), /geçerli ERE değil/);
-  const kosulsuz = yaz("kosulsuz.sh", 'echo "kir-bir|npm run kapi|KIRMIZI"');
+  const kosulsuz = yaz("kosulsuz.py", 'print("kir-bir|npm run kapi|KIRMIZI")');
   assert.match(eklentiDenetle(kosulsuz, "hono-workers", "llm").join("\n"), /liste boş olmalı/);
-  const bosListe = yaz("bos.sh", ":");
+  const bosListe = yaz("bos.py", "pass");
   assert.match(eklentiDenetle(bosListe, "hono-workers", "llm").join("\n"), /liste boş$/m);
 });
 
 // --- gorev.py dene sözleşmesi (copier gerekmez: yalnız kir adımı) -----------------------------
-function kirAdimi(betikGovdesi, adlar = ["python-cli.demo.sh"]) {
+function kirAdimi(betikGovdesi, adlar = ["python-cli.demo.py"]) {
   const d = gecici();
   const kir = join(d, "kir");
   mkdirSync(kir);
   for (const ad of adlar) {
-    writeFileSync(join(kir, ad), `#!/usr/bin/env bash\ncase "$1" in\n  liste) ${betikGovdesi.liste} ;;\n  uygula) ${betikGovdesi.uygula ?? ":"} ;;\nesac\n`);
+    writeFileSync(join(kir, ad), `import sys\nif sys.argv[1] == "liste":\n    ${betikGovdesi.liste}\nelif sys.argv[1] == "uygula":\n    ${betikGovdesi.uygula ?? "pass"}\n`);
   }
   const hedef = join(d, "urun");
   mkdirSync(hedef);
@@ -266,16 +266,16 @@ function kirAdimi(betikGovdesi, adlar = ["python-cli.demo.sh"]) {
 }
 
 test("gorev dene: kir satırında regex boşsa reddeder; eklenti dosyası bulunur", () => {
-  const r = kirAdimi({ liste: 'echo "ornek|true|"' });
+  const r = kirAdimi({ liste: 'print("ornek|true|")' });
   assert.notEqual(r.status, 0);
-  assert.match(r.stderr, /python-cli\.demo\.sh: satır ad\|komut\|regex değil \(regex zorunlu\)/);
+  assert.match(r.stderr, /python-cli\.demo\.py: satır ad\|komut\|regex değil \(regex zorunlu\)/);
 });
 
 test("gorev dene: kapı başka nedenle kırmızıysa (regex eşleşmiyor) ve hiç kırılmadıysa reddeder", () => {
-  const farkli = kirAdimi({ liste: 'echo "ornek|echo baska-hata; exit 1|ARANAN-MESAJ"' });
+  const farkli = kirAdimi({ liste: 'print("ornek|echo baska-hata; exit 1|ARANAN-MESAJ")' });
   assert.notEqual(farkli.status, 0);
   assert.match(farkli.stderr, /beklenen çıktıyı vermedi: \/ARANAN-MESAJ\//);
-  const kirilmayan = kirAdimi({ liste: 'echo "ornek|true|x"' });
+  const kirilmayan = kirAdimi({ liste: 'print("ornek|true|x")' });
   assert.notEqual(kirilmayan.status, 0);
   assert.match(kirilmayan.stderr, /kırılmadı/);
 });
@@ -383,7 +383,7 @@ test("copier: astro modülü ve alt alan doğrulanır; varsayılanlar boş profi
   assert.match(astro.answers, /^site_sorumlu: ‹.+›$/m);
   assert.match(astro.answers, /^site_adres: ‹.+›$/m);
   assert.match(astro.answers, /^ana_dil: en$/m);
-  assert.match(astro.answers, /^ci_surum: v0\.4\.0$/m);
+  assert.match(astro.answers, /^ci_surum: v0\.6\.0$/m);
   assert.doesNotMatch(astro.answers, /^alt_alan:/m, "alt-alan modülsüz üründe alt_alan sorulmamalı");
   const hono = uret("yigin: hono-workers\n");
   assert.match(hono.answers, /^profiller: \[\]$/m);

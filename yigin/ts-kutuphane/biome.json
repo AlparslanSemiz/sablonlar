@@ -2,7 +2,15 @@
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "extends": ["./biome.taban.json"],
   "files": {
-    "includes": ["**", "!!dist", "!!coverage", "!!reports", "!package-lock.json", "!**/*.md"]
+    "includes": [
+      "**",
+      "!!dist",
+      "!!coverage",
+      "!!reports",
+      "!!iz",
+      "!package-lock.json",
+      "!**/*.md"
+    ]
   },
   "linter": {
     "rules": {

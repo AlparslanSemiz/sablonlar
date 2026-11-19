@@ -62,7 +62,7 @@ test("1: copier.yml kökte; sürüm sabit, alt dizin ve bütün sorular var", ()
   sorular.push("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil");
   for (const soru of sorular) assert.match(y, new RegExp(`^${soru}:`, "m"), `soru yok: ${soru}`);
   for (const secenek of [...YIGINLAR, "astro-site", "prototip", "urun"]) assert.match(y, new RegExp(`\\b${secenek}\\b`));
-  assert.match(y, /^ci_surum:\n[\s\S]*?default: v0\.4\.0$/m, "ci_surum öntanımı v0.4.0 değil");
+  assert.match(y, /^ci_surum:\n[\s\S]*?default: v0\.6\.0$/m, "ci_surum öntanımı v0.6.0 değil");
   assert.match(y, /regex_search/, "ad için slug doğrulayıcı yok");
 });
 
@@ -101,11 +101,10 @@ test("2: gorev.py dene geçersiz yığın/seviyeyi üretime girmeden reddeder", 
 // --- Ölçüt 5: kapı kırma betikleri -----------------------------------------------------
 test("5: her yığının kapı kırma listesi sınır, karmaşıklık ve sıfır-modül kapılarını içerir", () => {
   for (const yg of YIGINLAR) {
-    // Ana kir betiği .sh (eski) ya da .py (K36: yeni betikler Python) olabilir.
-    const py = yol("betikler", "kir", `${yg}.py`);
-    const betik = existsSync(py) ? py : yol("betikler", "kir", `${yg}.sh`);
+    // Kir betikleri yalnız Python (K36).
+    const betik = yol("betikler", "kir", `${yg}.py`);
     assert.ok(existsSync(betik), `${yg}: kir betiği yok`);
-    const r = kos(betik.endsWith(".py") ? "python3" : "bash", [betik, "liste"], { cwd: gecici() });
+    const r = kos("python3", [betik, "liste"], { cwd: gecici() });
     assert.equal(r.status, 0, r.stderr);
     const satirlar = r.stdout.split("\n").filter(Boolean);
     assert.ok(satirlar.length >= 3, `${yg}: en az 3 kapı bekleniyordu`);

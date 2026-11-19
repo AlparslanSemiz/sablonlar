@@ -32,6 +32,7 @@ YIGINLAR = ("hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyu
 PY_YIGINLARI = ("python-cli", "godot-oyun")  # görev girişi uv run python -m scripts.gorev
 SEVIYELER = ("prototip", "urun")
 VARSAYILAN_ADIMLAR = "uret,kur,kontrol,kir,update,eski,onceki"
+PYTEST_SURUM = "9.1.1"  # ortak/iz Python testleri (uvx)
 E2E_KOMBINASYONLARI = ("vite-react-urun", "astro-site-urun", "hono-ssr-urun")
 E2E_YIGINLARI = ("vite-react", "astro-site", "hono-ssr")
 YENI_ANAHTARLAR = ("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil", "godot_render", "itch_hedef")
@@ -43,12 +44,14 @@ GIT_AYAR = [
 ISARET_RE = re.compile(r"^(<<<<<<<|>>>>>>>)( |$)|^={7}$", re.M)
 
 
-KIR_UZANTILARI = (".sh", ".py")
+KIR_UZANTILARI = (".py",)  # K36: kapı kırma betikleri yalnız Python
 
 
 def kir_yorumlayici(betik: Path) -> list[str]:
-    """Kapı kırma betiğinin yorumlayıcısı: .py için python3, .sh için bash (eski eklentiler)."""
-    return [sys.executable] if betik.suffix == ".py" else ["bash"]
+    """Kapı kırma betiğinin yorumlayıcısı (yalnız .py; shell betiği yok)."""
+    if betik.suffix != ".py":
+        raise Hata(f"kapı kırma betiği Python olmalı: {betik.name}")
+    return [sys.executable]
 
 
 class Hata(Exception):
@@ -531,6 +534,11 @@ def ortak_test(kos: Kos, kok: Path = KOK) -> int:
         ["python3", "-m", "unittest", "discover", "-s", "ortak/betikler", "-p", "test_*.py"],
         ["python3", "ortak/betikler/kapi_ek.py", "kalinti"],
         ["python3", "-m", "unittest", "discover", "-s", "betikler", "-p", "test_*.py"],
+        # ortak/iz (K37): Python ve TS eş uygulama testleri (eşzamanlı defter yazımı dahil)
+        ["uvx", "--from", f"pytest=={PYTEST_SURUM}", "pytest", "-q", "ortak/iz/python"],
+        ["npm", "ci", "--prefix", "ortak/iz/ts", "--ignore-scripts", "--silent"],
+        ["npm", "--prefix", "ortak/iz/ts", "test"],
+        ["npm", "--prefix", "ortak/iz/ts", "run", "tip"],
     ]
     for komut in komutlar:
         sonuc = kos(komut, cwd=kok)

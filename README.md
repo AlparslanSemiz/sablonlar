@@ -33,7 +33,7 @@ Gerekli: `uv` (copier `uvx` ile gelir; sürüm `copier.yml` içindeki `_min_copi
 ```sh
 uvx copier@9.19.1 copy gh:AlparslanSemiz/sablonlar ~/dev/urunum
 # ya da yerel kopyadan, belirli etiketle:
-uvx copier@9.19.1 copy --vcs-ref v0.4.0 ~/dev/sablonlar ~/dev/urunum
+uvx copier@9.19.1 copy --vcs-ref v0.6.0 ~/dev/sablonlar ~/dev/urunum
 ```
 
 Sorular:
@@ -52,7 +52,7 @@ Sorular:
 | `godot_render` | godot-oyun: `mobile` (öntanım; küçük oyun, düşük GPU isteği) ya da `forward_plus` (gelişmiş 3D ışık) |
 | `itch_hedef` | godot-oyun: butler hedefi `kullanici/oyun`; öntanım `‹itch-kullanici›/<ad>` yer tutucusu, doldurulana kadar `yayinla` reddeder |
 | `ana_dil`, `site_sorumlu`, `site_adres` | astro-site: ana dil (hreflang x-default), Impressum/Datenschutz sorumlusu ve adresi. Öntanım `‹...›` yer tutucusudur; şablonda gerçek kişisel bilgi yoktur ve `mimari_denetim` yer tutucuyu (ve wrangler'daki gerçek `account_id`/`database_id` ile gerçek e-posta desenini) kırmızı sayar |
-| `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.4.0`; `@main` kullanılmaz) |
+| `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.6.0`; `@main` kullanılmaz; v0.6.0 iş akışları üründe `scripts/arac.py` ve `scripts/ci_adim.py` ister) |
 
 Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez ya da elle düzenlenmez.
 
@@ -93,7 +93,20 @@ Aşağıdakilerin hepsi `npm run kontrol` (python-cli: `uv run python -m scripts
 | actionlint ve zizmor (`--offline`) | kök ve tüm ürünler | İş akışı sözdizimi ve güvenlik bulguları (pull_request_target, SHA'sız eylem, önbellek zehirlenmesi vb.) |
 | macOS ad-hoc imza (`signingIdentity: "-"`) | vite-react `masaustu` | `tauri-dogrula` denetler; ayrıntı ürünün README'sinde |
 
-`ortak/betikler/arac.sh` (ürüne `scripts/arac.sh` olarak gelir) actionlint 1.7.12, zizmor 1.32.0 ve oasdiff 1.39.0 araçlarını linux-x64 için sürüm ve sha256 sabit indirir (önbellek `${XDG_CACHE_HOME:-~/.cache}/sablonlar-araclar`); sha256 uyuşmazsa çıkış 1. Sürüm yükseltmek: yeni arşivi indir, `sha256sum` ile hesapla, sürüm ve özeti birlikte değiştir. Renovate bilinçli olarak yoktur (ayrı karar).
+`ortak/betikler/arac.py` (stdlib Python; ürüne `scripts/arac.py` olarak gelir) actionlint 1.7.12, zizmor 1.32.0, oasdiff 1.39.0 ve gitleaks 8.30.1 araçlarını linux-x64 için sürüm ve sha256 sabit indirir (önbellek `${XDG_CACHE_HOME:-~/.cache}/sablonlar-araclar`); sha256 uyuşmazsa çıkış 1, aracın çıkış kodu aynen döner (`python3 scripts/arac.py zizmor --offline ...`). gitleaks sürümü `ortak/gitleaks.env` ile aynı kalır (testli). Sürüm yükseltmek: yeni arşivi indir, `sha256sum` ile hesapla, sürüm ve özeti birlikte değiştir. Renovate bilinçli olarak yoktur (ayrı karar).
+
+## Shell yok, iz bağlı (K36, K37)
+
+Depoda ve üretilen ürünlerde `.sh` ya da `Makefile` yoktur; `betikler/test_gorev.py` bunu istisna listesi **boş** olarak denetler ve iş akışlarında çok satırlı `run:` bloğunu reddeder. Görev ve betikler Python ya da TypeScript'tir; CI'da tek satır çağrı kalır.
+
+Her ürün `ortak/iz`'in kopyasını `iz/` altında taşır (jinja include; tek kaynak, elle tutulmaz): Python yığınları (`python-cli`, `godot-oyun`) `iz/*.py`, TS yığınları `iz/*.ts` (Node 24 tip ayıklamayla derlemesiz koşar). Kontrol görevi her kapıyı adım günlüğüne yazar (`.iz/kosular/<koşu>.jsonl`, git dışı) ve sonda zorunlu kapıları arar; kayıtsız ya da kırmızı kapı kontrolü kırmızı yapar:
+
+| Yığın | Görev girişi | Sondaki denetim |
+|---|---|---|
+| TS (hono-workers, vite-react, astro-site, ts-kutuphane, hono-ssr) | `npm run kontrol` = `node scripts/kontrol.ts <kapılar>` (her kapı `npm run <kapı>`) | `kapilariKos` -> `eksikAdimlar` (TS `iz kontrol` eşi; `node iz/cli.ts kontrol --gerekli ...`) |
+| python-cli, godot-oyun | `uv run python -m scripts.gorev kontrol` | `python -m iz kontrol --kosu <koşu> --gerekli <kapılar>` |
+
+Karar defteri `iz/defter.jsonl` ürünlerde boş başlar ve `copier.yml` `_skip_if_exists` ile güncellemede ezilmez; `iz` kapısı hash zincirini doğrular. Defter yazımı kilitlidir (Python `fcntl.flock`, TS `O_EXCL` kilit dosyası `iz/defter.jsonl.kilit`); iki dilde eşzamanlı yazma testi vardır. Ayrıntı: `ortak/iz/README.md`.
 
 ## Şablon düzeltmelerini almak (`copier update`)
 
@@ -101,7 +114,7 @@ Aşağıdakilerin hepsi `npm run kontrol` (python-cli: `uv run python -m scripts
 
 ```sh
 cd ~/dev/urunum
-uvx copier@9.19.1 update --vcs-ref v0.4.0 --data ci_surum=v0.4.0
+uvx copier@9.19.1 update --vcs-ref v0.6.0 --data ci_surum=v0.6.0
 ```
 
 Şablonun değişen dosyaları üründeki yerel değişikliklerle birleştirilir. Çakışma olursa dosyada `<<<<<<<` işaretleri (ya da `.rej` dosyası) kalır; elle çözülür, işaretler temizlenir, sonra `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) koşulur ve commit atılır. `ci_surum` cevabı kendiliğinden değişmez; `--data ci_surum=<etiket>` ile CI'nin çağırdığı iş akışı etiketi de yükseltilir. Güncelleme bitince copier `_message_after_update` mesajını basar: `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) çalıştır; tip ya da openapi farkında `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile.
@@ -116,13 +129,13 @@ Kök `python3 betikler/gorev.py kontrol` bunu her kombinasyonda dener (`gorev.py
 
 | İş akışı | Girdi | İş |
 |---|---|---|
-| `node-kontrol.yml` | `e2e` (bool), `openapi` (yol; öntanımlı boş) | `npm ci --ignore-scripts`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), actionlint + zizmor (`scripts/arac.sh`), `openapi` doluysa PR'da `oasdiff breaking`, `npm run kontrol`, isteğe bağlı e2e; hatada rapor artifact'i |
-| `python-kontrol.yml` | yok | `uv sync --locked`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), actionlint + zizmor (`scripts/arac.sh`), `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) |
+| `node-kontrol.yml` | `e2e` (bool), `openapi` (yol; öntanımlı boş) | `npm ci --ignore-scripts`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), actionlint + zizmor (`scripts/arac.py`), `openapi` doluysa PR'da `oasdiff breaking` (`scripts/ci_adim.py oasdiff`), `npm run kontrol`, isteğe bağlı e2e; hatada rapor artifact'i |
+| `python-kontrol.yml` | yok | `uv sync --locked`, `check_gates` + `mimari_denetim` (ayrı adım; PR'da `--onceki-taban`), actionlint + zizmor (`scripts/arac.py`), `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) |
 | `mutasyon.yml` | `tur` (node, python) | StrykerJS ya da mutmut; puan eşiğin altındaysa kırmızı |
 | `denetim.yml` | `tur` (node, python) | `npm audit --omit=dev` ya da `pip-audit` (haftalık çağrılır) |
-| `sir.yml` | yok | gitleaks CLI (sha256 doğrulamalı), `gitleaks git`, tam geçmiş |
+| `sir.yml` | `arac` (öntanımlı `scripts/arac.py`) | gitleaks CLI (`arac.py gitleaks`, sha256 doğrulamalı), `gitleaks git`, tam geçmiş |
 
-Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents: read` kullanır; eylemler SHA'ya sabittir. Ürün `ci.yml` dosyaları bu iş akışlarını etiketle (`@v0.4.0`) çağırır; etiket kendi şablon deposumuzundan olduğu için SHA yerine etiketle sabitlenir ve zizmor `unpinned-uses` bulgusu satır içinde gerekçesiyle bastırılır. hono-workers `ci.yml` `openapi: docs/openapi.json` verir.
+Her `run:` tek satırdır (K36); çok adımlı iş (`check_gates` taban karşılaştırması, oasdiff tabanı) ürünün `scripts/ci_adim.py` görevindedir (`kapi`, `oasdiff`). Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents: read` kullanır; eylemler SHA'ya sabittir. Ürün `ci.yml` dosyaları bu iş akışlarını etiketle (`@v0.4.0`) çağırır; etiket kendi şablon deposumuzundan olduğu için SHA yerine etiketle sabitlenir ve zizmor `unpinned-uses` bulgusu satır içinde gerekçesiyle bastırılır. hono-workers `ci.yml` `openapi: docs/openapi.json` verir.
 
 ## Kombinasyonlar ve kapı kırma
 
@@ -140,7 +153,7 @@ dosyası eklemez, `site.config.json` kullanıcı değerlerini ezmez) koşar.
 
 Kapı kırma protokolü (`betikler/kir/`):
 
-- `betikler/kir/<yigin>.sh` ya da `.py` ana betik; `betikler/kir/<yigin>.<ek>.sh` ya da `.py` eklenti (profil, modül ya da özellik başına). Yeni betikler Python'dur (K36; `hono-ssr`); `gorev.py` yorumlayıcıyı uzantıdan seçer (`.py` python3, `.sh` bash).
+- `betikler/kir/<yigin>.py` ana betik; `betikler/kir/<yigin>.<ek>.py` eklenti (profil, modül ya da özellik başına); `ortak.<ek>.py` her yığına. Hepsi stdlib Python'dur (K36); `gorev.py` yalnız `.py` kabul eder. Senaryo listesi `betikler/kir_liste_altin.json` altın dosyasıyla korunur (her kombinasyonun cevaplarıyla `liste` çıktısı; `test_gorev.py`).
 - `<betik> liste [<urun>]` her satırda `ad|komut|regex` basar; üç alan da zorunludur. Kapı **yalnız** regex'le eşleşen çıktıyla
   kırmızıysa geçerlidir (başka nedenle kırmızı sayılmaz); `<betik> uygula <ad> <urun>` bozmayı üründe uygular, geri almayı
   çağıran yapar (git); geri alınınca kapı yeşile dönmelidir.
@@ -151,7 +164,7 @@ Kapı kırma protokolü (`betikler/kir/`):
 ## Bu repoda geliştirme
 
 ```sh
-python3 betikler/gorev.py ortak-test   # node ve Python (unittest) ortak betik testleri
+python3 betikler/gorev.py ortak-test   # node ve Python (unittest) ortak betik testleri, ortak/iz (pytest + vitest + tsc)
 python3 betikler/gorev.py kontrol      # ortak-test + betikler/kombinasyonlar/*.yml: üret, kontrol et, kapıları kır, copier update ve eski-cevap dene (--j 3 paralel; --kombinasyon <ad> tek kombinasyon)
 python3 betikler/gorev.py e2e          # vite-react, astro-site ve hono-ssr urun: Playwright (axe, CSP; ağ kapalı / JS kapalı)
 python3 betikler/gorev.py kombinasyonlar   # kombinasyon adlarını yazdırır (--json: CI matrisi)
@@ -160,7 +173,7 @@ python3 betikler/gorev.py uret vite-react urun /tmp/urunum
 python3 betikler/gorev.py kontrol --kombinasyon astro-site-urun
 ```
 
-Üretimler varsayılan 3 paralel koşar (`--j`). Kök CI aynısını dizinden okunan matrisle yapar, ayrıca `node --test ortak/betikler`, `python3 -m unittest discover -s ortak/betikler`, actionlint ve zizmor (`ortak/betikler/arac.sh`), `sir.yml` ve e2e işi çalışır. `.github/workflows/duman.yml` günlük (`schedule`) ve elle (`workflow_dispatch`) koşar, PR'ı engellemez: her kombinasyonu en yeni bağımlılıklarla (`gorev.py dene --adim uret,guncelle,kur,kontrol`; `npm update` / `uv lock --upgrade` + `uv sync`) üretip `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) koşar; hata iş kırmızısıyla bildirilir. Commit öncesi gitleaks için `lefthook install`.
+Üretimler varsayılan 3 paralel koşar (`--j`). Kök CI aynısını dizinden okunan matrisle yapar, ayrıca `node --test ortak/betikler`, `python3 -m unittest discover -s ortak/betikler`, `ortak/iz` Python ve TS testleri, actionlint ve zizmor (`ortak/betikler/arac.py`), `sir.yml` ve e2e işi çalışır. `.github/workflows/duman.yml` günlük (`schedule`) ve elle (`workflow_dispatch`) koşar, PR'ı engellemez: her kombinasyonu en yeni bağımlılıklarla (`gorev.py dene --adim uret,guncelle,kur,kontrol`; `npm update` / `uv lock --upgrade` + `uv sync`) üretip `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) koşar; hata iş kırmızısıyla bildirilir. Commit öncesi gitleaks için `lefthook install`.
 Tauri'nin yerel derlemesi (Rust araç zinciri) ağır olduğu için kök kabulde yoktur: `masaustu=evet` için yalnız TypeScript tarafı ve
 yapılandırma doğrulaması (`tauri-dogrula.mjs`) koşar; `tauri build` etiketli sürüm iş akışında koşar (ürünün ADR 0010'u).
 
@@ -182,7 +195,7 @@ Hiçbir değer şablonda ya da üründe yazılı değildir; yalnız adlar. Gerç
 
 ## Alp'in elle yapacağı adımlar
 
-1. Yeni etiketi atmak: `git tag v0.4.0 && git push origin v0.4.0` (bu sürüm GitHub araştırmasından çıkan kapıları getirir; `CHANGELOG.md`). Etiket atılana kadar `v0.4.0`'a bağlı ürün CI'ı çözülemez: yeni ürünlerin CI'si `ci_surum` olan `@v0.4.0` iş akışını çekemez ve ürün CI'si kırmızı kalır (önceki sürümler aynı biçimde atılmıştı: `v0.1.0`, `v0.2.0`, `v0.3.0`). Sonraki sürümlerde `ci_surum` cevabı `copier update --data ci_surum=<etiket>` ile yükseltilir.
+1. Yeni etiketi atmak: `git tag v0.6.0 && git push origin v0.6.0` (shell sıfır ve iz bağlama; `ci_surum` öntanımı v0.6.0 olduğundan etiket atılana kadar yeni ürünlerin CI'si iş akışını çözemez). Önceki: `git tag v0.4.0 && git push origin v0.4.0` (bu sürüm GitHub araştırmasından çıkan kapıları getirir; `CHANGELOG.md`). Etiket atılana kadar `v0.4.0`'a bağlı ürün CI'ı çözülemez: yeni ürünlerin CI'si `ci_surum` olan `@v0.4.0` iş akışını çekemez ve ürün CI'si kırmızı kalır (önceki sürümler aynı biçimde atılmıştı: `v0.1.0`, `v0.2.0`, `v0.3.0`). Sonraki sürümlerde `ci_surum` cevabı `copier update --data ci_surum=<etiket>` ile yükseltilir.
 2. Bu repo özelse: GitHub > Settings > Actions > General > Access bölümünde "Accessible from repositories owned by the user" seçilir; yoksa başka repoların bu iş akışlarını çağırması reddedilir.
 3. Yeni bir astro-site ürününde: Cloudflare'de alan adını ekle, Email Routing'de alıcı adresi doğrula ve `CONTACT_TO`, `TURNSTILE_SECRET_KEY` secret'larını `wrangler secret put` ile ver; Impressum/Datenschutz bilgilerini (`site.config.json`) doldur; `waitlist` seçildiyse göçü uygula (`wrangler d1 migrations apply <ad>-bekleme --remote`) ve gönderen alan adını Email Sending'de doğrula.
 4. Yeni bir hono-ssr ürününde: her ortam için `npx wrangler d1 create <ad>-db[-staging|-production] --jurisdiction eu`, kimlikleri `wrangler.jsonc` `database_id` alanlarına yaz, Rate Limiting `namespace_id` sayılarını hesapta benzersiz seç; ücretsiz planda giriş/kayıt CPU sınırını aşabilir (ürünün ADR 0003, `RISKS.md`).

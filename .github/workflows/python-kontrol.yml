@@ -1,5 +1,5 @@
 # Yeniden kullanılır: python-cli ürünü için tüm kapılar (`uv run python -m scripts.gorev kontrol`).
-# Çağıran repo kendi .nvmrc, package-lock.json (yalnız jscpd için Node) ve scripts/arac.sh dosyasını taşır.
+# Çağıran repo kendi .nvmrc, package-lock.json (yalnız jscpd için Node) ve scripts/arac.py ve scripts/ci_adim.py dosyalarını taşır.
 name: python-kontrol
 
 on:
@@ -31,18 +31,10 @@ jobs:
       - name: Kapı uyumu ve mimari denetim
         env:
           TABAN_DALI: ${{ github.base_ref }}
-        run: |
-          set -euo pipefail
-          onceki=()
-          if [ -n "$TABAN_DALI" ] && git show "origin/${TABAN_DALI}:.kapi-taban.json" > "$RUNNER_TEMP/onceki-taban.json" 2>/dev/null; then
-            onceki=(--onceki-taban "$RUNNER_TEMP/onceki-taban.json")
-          fi
-          python3 scripts/check_gates.py "${onceki[@]}"
-          python3 scripts/mimari_denetim.py
-      - name: actionlint ve zizmor (sabit sürüm, sha256 doğrulamalı; zizmor yalnız --offline)
-        run: |
-          set -euo pipefail
-          bash scripts/arac.sh actionlint -color
-          bash scripts/arac.sh zizmor --offline --no-progress .github/workflows
+        run: python3 scripts/ci_adim.py kapi
+      - name: actionlint (sabit sürüm, sha256 doğrulamalı)
+        run: python3 scripts/arac.py actionlint -color
+      - name: zizmor (sabit sürüm, sha256 doğrulamalı; yalnız --offline)
+        run: python3 scripts/arac.py zizmor --offline --no-progress .github/workflows
       - name: Tüm kapılar
         run: uv run python -m scripts.gorev kontrol

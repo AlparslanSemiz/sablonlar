@@ -3,13 +3,14 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 
 from .defter import dogrula
 from .koken import koken, markdown
 from .kontrol import eksik_adimlar
 
 
-def main(argv=None) -> int:
+def main(argv: Sequence[str] | None = None) -> int:
     ap = argparse.ArgumentParser(prog="iz")
     ap.add_argument("--kok", default=".iz")
     sp = ap.add_subparsers(dest="komut", required=True)

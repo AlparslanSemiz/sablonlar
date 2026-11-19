@@ -1,7 +1,7 @@
 {
   "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
   "extends": ["./biome.taban.json"],
-  "files": { "includes": ["**", "!package-lock.json", "!**/*.md"] },
+  "files": { "includes": ["**", "!!iz", "!package-lock.json", "!**/*.md"] },
   "css": { "parser": { "tailwindDirectives": true } },
   "linter": {
     "rules": {

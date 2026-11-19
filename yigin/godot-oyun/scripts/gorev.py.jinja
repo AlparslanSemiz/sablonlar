@@ -237,7 +237,8 @@ def calistir_gorev(ad: str, args: Sequence[str] = ()) -> int:
     """Gorevi iz adimi icinde kosar; `kontrol` kapilari sirayla kosar, ilk kirmizida durur."""
     with iz.adim(ad, nitelikler={"seviye": SEVIYE, "argumanlar": list(args)}) as adim:
         if ad == "kontrol":
-            sonuc = next((k for k in (calistir_gorev(g) for g in KONTROL) if k != 0), 0)
+            # Her kapi ayri iz adimi; sonda `python -m iz kontrol --gerekli <kapilar>` (kayitsiz adim kirmizi).
+            sonuc = iz.kapilari_kos(KONTROL, lambda g: tek_gorev(g, ()), kosu=adim.kosu, nitelikler={"seviye": SEVIYE})
         else:
             sonuc = tek_gorev(ad, args)
         adim.nitelikler["cikis"] = sonuc

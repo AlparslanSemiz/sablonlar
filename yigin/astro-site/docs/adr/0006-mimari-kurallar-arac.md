@@ -19,7 +19,7 @@ Kural 8 (bağımlılıklar tek bağlama noktasında birleşir) yazılıydı ama 
 - **`comment`:** her kuralda düzeltme yönü yazılıdır; `sinir.mjs` ihlalle birlikte basar.
 - **`required` (zod) kuralı yok:** hono ürünündeki `routes.ts` + zod kuralının karşılığı burada anlamsızdır. Astro ürününde `routes.ts` kuralı ve zod bağımlılığı yoktur; kenarda doğrulama `worker/core/iletisim.ts` içindeki saf, testli işlevlerle yapılır (ADR 0004) ve uç dosyaları ham girdiyi yalnız bu işlevlere verir. Var olmayan bir bağımlılığı kural uğruna eklemek yerine yapı kuralı atlanır.
 
-Her hata düzeyi kural kir/ senaryosuyla bilerek kırılıp kırmızı görülür (`betikler/kir/astro-site.mimari.sh`).
+Her hata düzeyi kural kir/ senaryosuyla bilerek kırılıp kırmızı görülür (`betikler/kir/astro-site.mimari.py`).
 
 ## Değerlendirilen seçenekler
 
