@@ -69,7 +69,10 @@ jobs:
             ad="$(basename "$dosya" .yml)"
             yigin="$(sed -n 's/^yigin: *//p' "$dosya" | head -n1)"
             seviye="$(sed -n 's/^seviye: *//p' "$dosya" | head -n1)"
-            [ -n "$yigin" ] && [ -n "$seviye" ] || { echo "yigin/seviye eksik: $dosya" >&2; exit 1; }
+            if [ -z "$yigin" ] || [ -z "$seviye" ]; then
+              echo "yigin/seviye eksik: $dosya" >&2
+              exit 1
+            fi
             jq -cn --arg ad "$ad" --arg yigin "$yigin" --arg seviye "$seviye" '{ad: $ad, yigin: $yigin, seviye: $seviye}'
           done | jq -sc '{include: .}' > matris.json
           test "$(jq '.include | length' matris.json)" -ge 1
