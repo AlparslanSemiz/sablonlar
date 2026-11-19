@@ -1,0 +1,153 @@
+"""LLM alani: sert butce kesici, istem doldurma ve cikti semasi. Burada G/S import edilmez."""
+
+import json
+from dataclasses import dataclass
+from typing import cast
+
+from {{ paket }}.shared.errors import AppError
+
+MAX_METIN = 8000
+MAX_OZET = 500
+MAX_ANAHTAR = 5
+KARAKTER_BASINA_TOKEN = 4
+SEMA_ALANLARI = frozenset({"ozet", "anahtar_kelimeler"})
+CIT = "```"
+
+
+class GecersizGirdiError(AppError):
+    """Istem metni bos ya da cok uzun."""
+
+
+class ButceAsildiError(AppError):
+    """Gunluk istek ya da token tavani doldu; saglayici cagrilmaz."""
+
+
+class SemaHatasiError(AppError):
+    """Saglayici cevabi beklenen JSON semasina uymuyor."""
+
+
+@dataclass(frozen=True, slots=True)
+class Butce:
+    """Gunluk sert tavanlar. Asilirsa cagri yapilmaz."""
+
+    istek_gunluk: int
+    token_tavani: int
+    azami_cikti: int
+
+
+@dataclass(frozen=True, slots=True)
+class Kullanim:
+    """Bir gunun sayaci (gun: ISO tarih)."""
+
+    gun: str
+    istek: int = 0
+    token: int = 0
+
+
+@dataclass(frozen=True, slots=True)
+class Yanit:
+    """Saglayicidan donen ham metin ve harcanan token sayilari."""
+
+    metin: str
+    girdi_token: int
+    cikti_token: int
+
+
+@dataclass(frozen=True, slots=True)
+class OzetCiktisi:
+    """Semayla dogrulanmis ozet."""
+
+    ozet: str
+    anahtar_kelimeler: tuple[str, ...]
+
+
+def temiz_metin(ham: str) -> str:
+    """Bosluklari kirpar; bos ya da cok uzun metni reddeder."""
+    metin = ham.strip()
+    if not metin:
+        raise GecersizGirdiError("Metin bos olamaz.")
+    if len(metin) > MAX_METIN:
+        raise GecersizGirdiError(f"Metin en fazla {MAX_METIN} karakter olabilir.")
+    return metin
+
+
+def tahmini_token(metin: str) -> int:
+    """Karakter sayisindan yukari yuvarlanmis kaba token tahmini."""
+    return -(-len(metin) // KARAKTER_BASINA_TOKEN)
+
+
+def istem_doldur(sablon: str, metin: str) -> str:
+    """`{metin}` yer tutucusunu girdiyle degistirir; yer tutucu yoksa hata verir."""
+    if "{metin}" not in sablon:
+        raise GecersizGirdiError("Istem dosyasinda {metin} yer tutucusu yok.")
+    return sablon.replace("{metin}", metin)
+
+
+def bugunun_kullanimi(kayitli: Kullanim | None, gun: str) -> Kullanim:
+    """Kayitli sayac baska bir gune aitse (ya da yoksa) sifirdan baslar."""
+    if kayitli is None or kayitli.gun != gun:
+        return Kullanim(gun=gun)
+    return kayitli
+
+
+def butce_kontrol(butce: Butce, kullanim: Kullanim, istem_token: int) -> None:
+    """Sert kesici: cagri yapilmadan once istek ve token tavanini denetler."""
+    if kullanim.istek >= butce.istek_gunluk:
+        raise ButceAsildiError(f"Gunluk istek tavani ({butce.istek_gunluk}) doldu.")
+    gereken = istem_token + butce.azami_cikti
+    if kullanim.token + gereken > butce.token_tavani:
+        raise ButceAsildiError(
+            f"Gunluk token tavani ({butce.token_tavani}) asilirdi: "
+            f"kullanilan {kullanim.token}, bu istek en cok {gereken}."
+        )
+
+
+def kullanim_isle(kullanim: Kullanim, yanit: Yanit) -> Kullanim:
+    """Yapilan bir istegi ve harcanan tokenlari sayaca ekler."""
+    return Kullanim(
+        gun=kullanim.gun,
+        istek=kullanim.istek + 1,
+        token=kullanim.token + yanit.girdi_token + yanit.cikti_token,
+    )
+
+
+def _cit_kaldir(ham: str) -> str:
+    metin = ham.strip()
+    if metin.startswith(CIT) and metin.endswith(CIT) and len(metin) > 2 * len(CIT):
+        govde = metin[len(CIT) : -len(CIT)]
+        return govde.removeprefix("json").strip()
+    return metin
+
+
+def _ozet_alani(deger: object) -> str:
+    if not isinstance(deger, str) or not deger.strip():
+        raise SemaHatasiError("'ozet' bos olmayan metin olmali.")
+    if len(deger) > MAX_OZET:
+        raise SemaHatasiError(f"'ozet' en fazla {MAX_OZET} karakter olabilir.")
+    return deger.strip()
+
+
+def _anahtar_alani(deger: object) -> tuple[str, ...]:
+    if not isinstance(deger, list):
+        raise SemaHatasiError("'anahtar_kelimeler' liste olmali.")
+    ogeler = [oge.strip() if isinstance(oge, str) else "" for oge in cast("list[object]", deger)]
+    if len(ogeler) > MAX_ANAHTAR or not all(ogeler):
+        raise SemaHatasiError(f"'anahtar_kelimeler' en fazla {MAX_ANAHTAR} bos olmayan metin.")
+    return tuple(ogeler)
+
+
+def ozet_coz(ham: str) -> OzetCiktisi:
+    """Saglayici cevabini JSON semasina gore dogrular; fazladan ya da eksik alan hatadir."""
+    try:
+        veri = json.loads(_cit_kaldir(ham))
+    except json.JSONDecodeError as hata:
+        raise SemaHatasiError("Cevap gecerli JSON degil.") from hata
+    if not isinstance(veri, dict):
+        raise SemaHatasiError("Cevap bir JSON nesnesi olmali.")
+    nesne = cast("dict[str, object]", veri)
+    if frozenset(nesne) != SEMA_ALANLARI:
+        raise SemaHatasiError(f"Alanlar {sorted(SEMA_ALANLARI)} olmali, gelen {sorted(nesne)}.")
+    return OzetCiktisi(
+        ozet=_ozet_alani(nesne["ozet"]),
+        anahtar_kelimeler=_anahtar_alani(nesne["anahtar_kelimeler"]),
+    )

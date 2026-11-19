@@ -22,11 +22,11 @@ Tarih: 2026-11-18 · Tür: CLI / araç / veri hattı · Seviye: {{ seviye }} (bk
 | Web, mobil, masaüstü? SEO? | Hayır, yalnız komut satırı | Arayüz |
 | Gerçek zamanlı özellik? | Hayır | — |
 | Veri türü ve miktarı? | İlişkisel, küçük; SQLite tek dosya | Veritabanı |
-| Uzun süren iş? | <UZUN_IS> (şablonda yok) | Pipeline basamağı |
+| Uzun süren iş? | {% if 'belge' in profiller %}`belge turet` (kayıtlardan SQLite'ı yeniden kurar) ve `belge bas` (Typst); ikisi de elle çalışan tek adımlı komuttur{% else %}<UZUN_IS> (şablonda yok){% endif %} | Pipeline basamağı |
 | Dosya yükleme? | Hayır | — |
 | Kimlik, roller? | Yok | — |
 | Kişisel veri? | <KISISEL_VERI> (şablonda yok; olursa sunucu AB, silme akışı) | GDPR |
-| LLM kullanımı? | <LLM> (şablonda yok) | Eval, bütçe |
+| LLM kullanımı? | {% if 'llm' in profiller %}Evet, `llm` profili: metin özetleme örneği; tek sağlayıcı portu, günlük sert bütçe, CI'da sahte sağlayıcılı eval{% else %}<LLM> (şablonda yok){% endif %} | Eval, bütçe |
 | Çevrimdışı çalışmalı mı? | Evet, doğası gereği | Yerel-öncelikli |
 | Aylık bütçe? | 0 € | Barındırma |
 | Haftalık saat ve ilk sürüm süresi? | <SAAT> / <HAFTA> | Hazır parça oranı |
@@ -66,6 +66,12 @@ Kullanıcı hikâyeleri (şablon): "Not eklerim", "Notlarımı en yeni başta li
 | Modül | Sorumluluk | Sahip olduğu veri | Bağımlı olduğu |
 |---|---|---|---|
 | `features/notes` | Notları doğrulayıp saklar ve listeler | `notes` tablosu | `shared` |
+{%- if 'llm' in profiller %}
+| `features/llm` | Metni LLM'e özetletir; günlük istek/token tavanını çağrıdan önce keser; çıktıyı şemayla doğrular | `data/llm_sayac.json` (gün sayacı) | `shared` |
+{%- endif %}
+{%- if 'belge' in profiller %}
+| `features/belge` | Git'teki JSON kayıtları doğrular, SQLite'a türetir, arar; PDF/metin ayrıştırır; Typst ile baskı alır | `kayitlar/*.json` (kaynak), `data/belge.db` (türetilmiş) | `shared` |
+{%- endif %}
 | `shared` | Ayar yükleme ve hata tabanı | Yok | Yok |
 | `cli` | Argüman ayrıştırma ve bağlama | Yok | `features`, `shared` |
 
@@ -76,7 +82,7 @@ Sınır denetimi aracı: import-linter (sürüm `uv.lock` ile sabit), CI'da ve `
 | Alan | Durum | Karar / gerekçe |
 |---|---|---|
 | Güvenlik ve tehdit modeli | Karar | Ağ yok; SQL yalnız parametreli sorgu (ruff S kuralları); sır `.env`'de, `gitleaks git` commit öncesi (lefthook) ve CI'da |
-| Yapay zekâ / LLM | Uygulanamaz | Şablonda LLM yok |
+| Yapay zekâ / LLM | {% if 'llm' in profiller %}Karar | `features/llm` (ADR 0010): sağlayıcı portu, sürümlü istemler, günlük sert bütçe (istek ve token), şemayla doğrulanan çıktı; anahtar yalnız `APP_LLM_ANAHTAR` ortam değişkeni; CI'da `make eval` sahte sağlayıcıyla, ağsız (eşik `ortak/esikler.toml` `llm_eval`){% else %}Uygulanamaz | Şablonda LLM yok{% endif %} |
 | Kalite hedefleri, SLO | Karar | Test paketi < 60 sn; kapılar `AGENTS.md` içinde |
 | Erişilebilirlik ve çok dillilik | Ertelendi (2026-11-18) | Mesajlar Türkçe, sabit; çok dillilik gerekirse ayrı ADR |
 | Test stratejisi | Karar | Çekirdek: saf birim testi + sahte store; adaptör ve CLI: gerçek geçici SQLite;{% if seviye == 'urun' %} kapsama ≥ %{{ esik_kapsama }}; mutasyon ≥ %{{ esik_mutasyon }} (haftalık){% else %} kapsama eşiği ve mutasyon kapalı (prototip){% endif %} |
@@ -85,7 +91,7 @@ Sınır denetimi aracı: import-linter (sürüm `uv.lock` ile sabit), CI'da ve `
 | Sırlar ve yapılandırma | Karar | `Settings` açılışta doğrulanır; yalnız `.env.example` repoda |
 | Gözlem ve işletim | Karar | `logging` düzeyi ve isteğe bağlı JSON log (`APP_LOG_FORMAT=json` / `--log-format json`); kişisel veri yazılmaz (ADR 0009). Metrik ve izleme canlı hizmet olunca |
 | Maliyet ve kota | Uygulanamaz | Ücretli servis yok |
-| Pipeline türü | Uygulanamaz (şablonda) | Veri hattı türetilen projede: basamaklar `features/<ad>/use_cases.py` içinde düz fonksiyon |
+| Pipeline türü | {% if 'belge' in profiller %}Karar | `features/belge` (ADR 0011): JSON kayıt → doğrulama → türetilmiş SQLite → arama/baskı; basamaklar `use_cases.py` içinde düz fonksiyon, harici araçlar (pdftotext, Typst) port arkasında{% else %}Uygulanamaz (şablonda) | Veri hattı türetilen projede: basamaklar `features/<ad>/use_cases.py` içinde düz fonksiyon{% endif %} |
 | Riskler ve sözlük | Karar | `RISKS.md`, `GLOSSARY.md` |
 
 ## Adım 5: Kesişen konular (ilk commit'ten önce)

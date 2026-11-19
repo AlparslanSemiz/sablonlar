@@ -1,0 +1,111 @@
+"""LLM eval kapisi: kucuk set, sahte saglayici (ag yok), esik altinda cikis 1.
+
+Sahte saglayici hatti (istem sablonu, butce, sayac, sema dogrulamasi) denetler; model kalitesini
+degil. Gercek model kalitesi elle (kendi eval setinle, `llm ozetle` ile) olculur; CI'da ag ve
+anahtar yok.
+Kullanim: python scripts/llm_eval.py --esik {{ esik_llm_eval }} [--set evals/llm/ozet.jsonl]
+"""
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import cast
+
+from {{ paket }}.features.llm.adapters import IstemDosyalari
+from {{ paket }}.features.llm.core import Butce, Kullanim, Yanit
+from {{ paket }}.features.llm.ports import LlmHizmeti
+from {{ paket }}.features.llm.use_cases import ozetle
+from {{ paket }}.shared.errors import AppError
+
+VARSAYILAN_SET = Path("evals/llm/ozet.jsonl")
+KIRMIZI = "LLM EVAL KIRMIZI"
+AYRAC = "\n---\n"
+
+
+class SahteSaglayici:
+    """Istemde `---` sonrasini alir; ilk cumle ozet, en uzun 3 kelime anahtar olur."""
+
+    def uret(self, istem: str, azami_cikti: int) -> Yanit:
+        metin = istem.rsplit(AYRAC, 1)[-1]
+        ozet = metin.split(".")[0].strip()[:azami_cikti]
+        kelimeler = sorted(set(metin.lower().replace(".", " ").split()), key=len, reverse=True)
+        cevap = json.dumps({"ozet": ozet, "anahtar_kelimeler": kelimeler[:3]})
+        return Yanit(metin=cevap, girdi_token=len(istem) // 4, cikti_token=len(cevap) // 4)
+
+
+class BellekSayac:
+    """Eval kosusu icin bellekte sayac; diske yazmaz."""
+
+    def __init__(self) -> None:
+        self._kullanim: Kullanim | None = None
+
+    def oku(self) -> Kullanim | None:
+        return self._kullanim
+
+    def yaz(self, kullanim: Kullanim) -> None:
+        self._kullanim = kullanim
+
+
+def hizmet_kur() -> LlmHizmeti:
+    """Eval kosusunun baglantisi: sahte saglayici, genis butce, bellek sayaci."""
+    return LlmHizmeti(
+        saglayici=SahteSaglayici(),
+        sayac=BellekSayac(),
+        istemler=IstemDosyalari(),
+        butce=Butce(istek_gunluk=10_000, token_tavani=10_000_000, azami_cikti=300),
+        bugun=lambda: "2026-01-01",
+    )
+
+
+def satirlari_oku(yol: Path) -> list[dict[str, object]]:
+    """JSONL dosyasini okur; bos ya da bozuk dosya hatadir (sessiz yesil yok)."""
+    satirlar = [s for s in yol.read_text(encoding="utf-8").splitlines() if s.strip()]
+    if not satirlar:
+        raise ValueError(f"{yol}: eval seti bos")
+    return [json.loads(s) for s in satirlar]
+
+
+def dogru_mu(hizmet: LlmHizmeti, ornek: dict[str, object]) -> bool:
+    """Ozet ya da anahtar kelimeler beklenen her kelimeyi icerir ve cikti semaya uyar."""
+    try:
+        cikti = ozetle(hizmet, str(ornek.get("girdi", "")))
+    except AppError:
+        return False
+    beklenen = ornek.get("beklenen")
+    if not isinstance(beklenen, list):
+        return False
+    havuz = (cikti.ozet + " " + " ".join(cikti.anahtar_kelimeler)).lower()
+    return all(str(kelime).lower() in havuz for kelime in cast("list[object]", beklenen))
+
+
+def degerlendir(yol: Path, esik: int) -> tuple[int, str]:
+    """(cikis kodu, rapor satiri): dogruluk yuzdesi esigin altindaysa 1."""
+    ornekler = satirlari_oku(yol)
+    hizmet = hizmet_kur()
+    dogru = sum(1 for ornek in ornekler if dogru_mu(hizmet, ornek))
+    yuzde = dogru * 100 // len(ornekler)
+    rapor = f"LLM EVAL: {dogru}/{len(ornekler)} dogru (%{yuzde}), esik %{esik}"
+    if yuzde < esik:
+        return 1, f"{KIRMIZI}: dogruluk %{yuzde} < esik %{esik} ({dogru}/{len(ornekler)})"
+    return 0, rapor
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Komut satiri girisi."""
+    ayrac = argparse.ArgumentParser(description="LLM eval kapisi (sahte saglayici, ag yok)")
+    ayrac.add_argument("--esik", type=int, required=True, help="en az dogru yuzdesi")
+    ayrac.add_argument("--set", type=Path, default=VARSAYILAN_SET, help="JSONL eval seti")
+    args = ayrac.parse_args(argv)
+    try:
+        kod, rapor = degerlendir(args.set, args.esik)
+    except (OSError, ValueError) as hata:
+        sys.stderr.write(f"{KIRMIZI}: eval seti okunamadi: {hata}\n")
+        return 1
+    (sys.stderr if kod else sys.stdout).write(rapor + "\n")
+    return kod
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

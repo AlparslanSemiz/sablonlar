@@ -67,6 +67,14 @@ known-local-folder = ["tests", "scripts"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "PLR2004", "ARG001"]
+{%- if 'llm' in profiller %}
+# Saglayici adaptoru URL'yi calisma aninda alir; yalniz http(s) kabul edilir (ADR 0010)
+"src/{{ paket }}/features/llm/adapters.py" = ["S310"]
+{%- endif %}
+{%- if 'belge' in profiller %}
+# Alt surec adaptoru: kabuk yok, argv listesi, arac adi ayardan (ADR 0011)
+"src/{{ paket }}/features/belge/adapters.py" = ["S603"]
+{%- endif %}
 
 [tool.complexipy]
 paths = ["src", "scripts"]

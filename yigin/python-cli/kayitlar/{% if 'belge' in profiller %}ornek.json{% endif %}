@@ -1,0 +1,7 @@
+{
+  "id": "ornek-kayit",
+  "baslik": "Ornek kayit",
+  "metin": "Bu kayit kurgusaldir; kendi belgelerinle degistir. Kayitlar git'te tutulur, SQLite bunlardan turetilir.",
+  "etiketler": ["ornek"],
+  "tarih": "2026-01-01"
+}

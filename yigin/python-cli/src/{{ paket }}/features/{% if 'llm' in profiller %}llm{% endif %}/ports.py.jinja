@@ -1,0 +1,46 @@
+"""LLM portlari (Protocol): cekirdek ve kullanim durumlari yalniz bunlari bilir."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from typing import Protocol
+
+from {{ paket }}.features.llm.core import Butce, Kullanim, Yanit
+
+
+class LlmSaglayici(Protocol):
+    """Tek saglayici portu: istem gider, ham metin ve token sayilari doner."""
+
+    def uret(self, istem: str, azami_cikti: int) -> Yanit:
+        """Istemi saglayiciya yollar; ag hatasinda `AppError` firlatir."""
+        ...
+
+
+class SayacDeposu(Protocol):
+    """Gunluk istek ve token sayacinin kalici deposu."""
+
+    def oku(self) -> Kullanim | None:
+        """Kayitli sayaci dondurur; hic yazilmadiysa None."""
+        ...
+
+    def yaz(self, kullanim: Kullanim) -> None:
+        """Sayaci kalici olarak yazar."""
+        ...
+
+
+class IstemDeposu(Protocol):
+    """Surumlu istem dosyalari: `<ad>.v<surum>.md`."""
+
+    def yukle(self, ad: str, surum: int) -> str:
+        """Istem metnini dondurur; yoksa `AppError` firlatir."""
+        ...
+
+
+@dataclass(frozen=True, slots=True)
+class LlmHizmeti:
+    """Kullanim durumlarinin bagimliliklari; cli.py tek yerde baglar."""
+
+    saglayici: LlmSaglayici
+    sayac: SayacDeposu
+    istemler: IstemDeposu
+    butce: Butce
+    bugun: Callable[[], str]

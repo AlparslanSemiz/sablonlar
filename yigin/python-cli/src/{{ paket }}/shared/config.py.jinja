@@ -2,7 +2,9 @@
 
 from pathlib import Path
 from typing import Literal
-
+{% if 'llm' in profiller %}
+from pydantic import Field, SecretStr
+{%- endif %}
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -19,6 +21,25 @@ class Settings(BaseSettings):
     db_path: Path = Path("data/notes.db")
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"
     log_format: Literal["text", "json"] = "text"
+{%- if 'llm' in profiller %}
+
+    # LLM profili: anahtar yalniz ortamdan ya da .env'den gelir, koda ve loga yazilmaz.
+    llm_anahtar: SecretStr | None = None
+    llm_url: str = Field(default="https://api.openai.com/v1", pattern=r"^https://")
+    llm_model: str = ""
+    llm_istek_gunluk: int = Field(default=50, ge=1)
+    llm_token_tavani: int = Field(default=20000, ge=1)
+    llm_azami_cikti: int = Field(default=300, ge=1)
+    llm_sayac_yolu: Path = Path("data/llm_sayac.json")
+{%- endif %}
+{%- if 'belge' in profiller %}
+
+    # Belge profili: kayitlar git'te, veritabani turetilir (silinip yeniden kurulabilir).
+    belge_kayit_dizini: Path = Path("kayitlar")
+    belge_db_yolu: Path = Path("data/belge.db")
+    belge_pdftotext: str = "pdftotext"
+    belge_typst: str = "typst"
+{%- endif %}
 
 
 def load_settings() -> Settings:

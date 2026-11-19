@@ -20,17 +20,69 @@ make kontrol
 
 | Komut | Ne yapar |
 |---|---|
-| `make kontrol` | tek kapı: lint, tip, sınır{% if seviye == 'urun' %}, ölü kod{% endif %}, uzunluk, test (CI ile aynı) |
+| `make kontrol` | tek kapı: lint, tip, sınır{% if seviye == 'urun' %}, ölü kod{% endif %}, uzunluk, test{% if 'llm' in profiller %}, eval{% endif %} (CI ile aynı) |
 | `make lint` / `make lint:duzelt` | ruff denetimi / biçimle ve düzelt |
 | `make tip` | pyright strict |
 | `make sinir` | import-linter; taranan dosya sayısı 0 ise kırmızı |
 | `make olu-kod` | vulture{% if seviye == 'prototip' %} (prototipte `kontrol` dışında){% endif %} |
 | `make uzunluk` | dosya uzunluğu (≤ {{ esik_dosya }} satır) |
 | `make test` | pytest{% if seviye == 'urun' %} + core kapsaması (≥ %{{ esik_kapsama }}){% endif %} |
+{%- if 'llm' in profiller %}
+| `make eval` | LLM eval kapısı: sahte sağlayıcı, ağ yok; doğruluk ≥ %{{ esik_llm_eval }} (`make kontrol` içinde) |
+{%- endif %}
 | `make mutasyon` | mutmut{% if seviye == 'urun' %} + puan eşiği (≥ %{{ esik_mutasyon }}); haftalık CI{% else %} (prototipte elle){% endif %} |
 | `make denetim` | pip-audit (bağımlılık açıkları) |
 | `make gizli` | `gitleaks git` ile geçmiş taraması |
 
+{% if profiller -%}
+## Profiller
+
+Bu ürün seçilen profillerle üretildi: **{{ profiller | join(', ') }}**. Profiller yeni bağımlılık eklemez (`uv.lock` ortak şablonla aynıdır); her profil kendi `features/<ad>` dilimidir ve sınır sözleşmelerine aynen uyar.
+
+{% endif -%}
+{% if 'llm' in profiller -%}
+### `llm`: LLM özetleme (butce kesicili)
+
+```
+export APP_LLM_ANAHTAR=...   # ya da .env (repoya girmez); kodda ve loga yazılmaz
+export APP_LLM_MODEL=model-adi
+{{ ad }} llm ozetle "özetlenecek metin"      # metin yerine - verilirse stdin
+{{ ad }} llm kullanim                         # bugünkü istek ve token sayacı
+```
+
+- **Sert bütçe:** günlük istek (`APP_LLM_ISTEK_GUNLUK`, öntanımlı 50) ve token tavanı (`APP_LLM_TOKEN_TAVANI`, 20000). Tavan aşılacaksa sağlayıcı çağrılmaz, komut hata verir. Sayaç `data/llm_sayac.json` dosyasındadır (UTC günü).
+- **Sürümlü istemler:** `src/{{ paket }}/features/llm/istemler/<ad>.v<N>.md`; eski sürüm silinmez.
+- **Çıktı şeması:** cevap JSON olmalı (`ozet`, `anahtar_kelimeler`); uymayan cevap hatadır.
+- **Eval:** `evals/llm/ozet.jsonl` seti `make eval` ile sahte sağlayıcıyla koşar (CI'da ağ ve anahtar yok); eşik ortak `esikler.toml` içindeki `llm_eval`. Model kalitesini ölçmez; gerçek model için kendi setini elle dene.
+- Sağlayıcı: OpenAI uyumlu `/chat/completions` (`APP_LLM_URL`, yalnız `https://`). Ayrıntı: `docs/adr/0010-llm-katmani.md`.
+
+{% endif -%}
+{% if 'belge' in profiller -%}
+### `belge`: JSON kayıtlar → SQLite → baskı
+
+```
+{{ ad }} belge turet                 # kayitlar/*.json -> data/belge.db (her seferinde sıfırdan)
+{{ ad }} belge ara "sorgu"           # baslik ve metinde ara
+{{ ad }} belge ayristir rapor.pdf    # PDF (pdftotext) ya da .txt -> metin
+{{ ad }} belge bas ornek-kayit cikti.pdf   # Typst ile PDF
+```
+
+- Kaynak gerçek `kayitlar/*.json`'dur (git'te, kayıt başına bir dosya); SQLite türetilmiştir, silinip yeniden kurulur ve `.gitignore`'dadır. PDF çıktıları için `baski/` dizinini kullan (o da `.gitignore`'dadır).
+- `pdftotext` (poppler) ve `typst` sisteme ayrıca kurulur (`APP_BELGE_PDFTOTEXT`, `APP_BELGE_TYPST` ile yolu verilir). Testler bu araçlar olmadan, sahte komutla çalışır; altın test `tests/golden/` içindedir.
+- Ayrıntı: `docs/adr/0011-belge-hatti.md`.
+
+{% endif -%}
+## Secret'lar
+
+{% if 'llm' in profiller -%}
+| Ad | Nerede | Not |
+|---|---|---|
+| `APP_LLM_ANAHTAR` | yerelde ortam değişkeni ya da `.env` | LLM sağlayıcı anahtarı; repoya, loga ve `.env.example`'a değer yazılmaz. CI'da gerekmez (eval sahte sağlayıcıyla) |
+
+{% else -%}
+Bu üründe elle tanımlanacak secret yoktur{% if deploy and seviye == 'urun' %}; sürüm iş akışı yalnız Actions'ın yerleşik `GITHUB_TOKEN`'ını kullanır{% endif %}.
+
+{% endif -%}
 ## JSON log
 
 Log varsayılan olarak düz metindir. JSON için `APP_LOG_FORMAT=json` ya da `{{ ad }} --log-format json ...`. Satırda yalnız zaman, düzey, logger adı, mesaj ve istisna türü bulunur; kişisel veri yazılmaz. Düzey: `APP_LOG_LEVEL`.
@@ -39,7 +91,7 @@ Log varsayılan olarak düz metindir. JSON için `APP_LOG_FORMAT=json` ya da `{{
 
 ```
 src/{{ paket }}/cli.py              giriş ve bağlama noktası
-src/{{ paket }}/features/<ad>/      core.py (saf kurallar + port), use_cases.py, adapters.py
+src/{{ paket }}/features/<ad>/      core.py (saf kurallar + port), use_cases.py, adapters.py{% if profiller %} (profillerde ports.py da){% endif %}
 src/{{ paket }}/shared/             config, log, hata tabanı (G/S yok)
 scripts/                    sinir.py, mutasyon_esik.py (kapı betikleri; testli)
 ```

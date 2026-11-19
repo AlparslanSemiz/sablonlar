@@ -1,0 +1,35 @@
+# 0011: Belge hattı (profil `belge`)
+
+Tarih: 2026-11-19
+Durum: Kabul edildi
+Kapı: 1Y
+
+## Bağlam
+
+Belge ve araştırma kayıtları yıllarca yaşar; sorgulanabilir olmaları, değişikliklerinin gözden geçirilebilmesi ve ayrıştırma ile baskı araçlarının değişebilmesi gerekir. Kaynak gerçeğin nerede durduğu geri dönüşü pahalı bir karardır.
+
+## Karar
+
+- **Kaynak gerçek git'tedir:** `kayitlar/*.json`, kayıt başına bir dosya (`id`, `baslik`, `metin`, `etiketler`, `tarih`). Doğrulama `core.py` içinde saftır; fazla/eksik alan, geçersiz tarih ve yinelenen kimlik hatadır.
+- **SQLite türetilmiştir:** `data/belge.db` (`.gitignore`'da) `belge turet` ile her seferinde sıfırdan kurulur; silinebilir, kaybı veri kaybı değildir. Göç dosyası yoktur, çünkü şema her kurulumda yeniden yaratılır. Arama `LIKE` ile yapılır (FTS5 her SQLite derlemesinde bulunmayabilir).
+- **Ayrıştırma portu:** `BelgeAyristirici`. Adaptör PDF için `pdftotext` (poppler) alt sürecini, diğer dosyalar için UTF-8 metni okur.
+- **Baskı portu:** `BaskiUretici`. Adaptör `typst compile - <hedef>` çalıştırır; kaynak `core.py` içinde üretilir ve özel karakterler kaçırılır.
+- **Test:** harici araç gerekmez. Alt süreç çağrısı enjekte edilir (`Komut`), testler sahte komutla ya da kabuk betiğiyle çalışır; altın test (`tests/golden/`) Typst kaynağını bilinen kayıt için sabitler. Araç yoksa `AracError` açık mesaj verir.
+- **Lint istisnası:** `adapters.py` için yalnız `S603` (alt süreç) `pyproject.toml` içinde dosya bazında kapalıdır: kabuk yoktur, argv listedir, program adı ayardandır. `noqa` yorumu kullanılmaz (bastırma tabanı değişmez).
+
+## Değerlendirilen seçenekler
+
+- **Varsayılan: git'te JSON + türetilmiş SQLite.** Fark okunur, geri alınır, veritabanı atılabilir.
+- **Yalnız SQLite:** ikili dosya, fark ve gözden geçirme yok, kaynak/türev ayrımı kaybolur.
+- **Markdown + front matter:** insan için rahat ama şema doğrulaması ve tarih/etiket sorgusu için ayrıca ayrıştırıcı gerekir.
+- **Python PDF kütüphanesi (bağımlılık):** `uv.lock` değişir; `pdftotext` tek amaç için yeterli ve port arkasında değiştirilebilir.
+
+## Sonuçlar
+
+- \+ Kaynak her zaman gözden geçirilebilir, veritabanı bozulursa yeniden kurulur, araçlar değiştirilebilir.
+- \- `belge turet` kayıt sayısıyla doğrusal büyür (binlerce kayıtta saniyeler); çok büyürse artımlı kurulum eklenir.
+- \- `pdftotext` ve `typst` sisteme ayrıca kurulur; CI testleri araçsız çalışır, gerçek araç denemesi elle yapılır.
+
+## Çıkış planı (1Y)
+
+Depo değişimi `adapters.py` içindedir; kayıt biçimi JSON olduğu için başka bir depoya (Postgres, arama motoru) tek komutla yüklenebilir. Kayıt şeması değişirse `core.py` içindeki doğrulama ve `kayitlar/` birlikte güncellenir.
