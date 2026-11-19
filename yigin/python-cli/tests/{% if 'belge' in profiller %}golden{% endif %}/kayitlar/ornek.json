@@ -1,0 +1,7 @@
+{
+  "id": "ornek-belge",
+  "baslik": "Ornek #1: \"belge\" basligi",
+  "metin": "Birinci paragraf, 100% kurgusal.\n\nIkinci paragraf *vurgu* ve $deger_1 icerir.",
+  "etiketler": ["taslak", "ornek"],
+  "tarih": "2026-01-15"
+}

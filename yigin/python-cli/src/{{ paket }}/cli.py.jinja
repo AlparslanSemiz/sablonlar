@@ -8,7 +8,29 @@ from datetime import UTC, datetime
 from typing import TextIO
 
 from pydantic import ValidationError
-
+{% if 'belge' in profiller %}
+from {{ paket }}.features.belge.adapters import (
+    JsonKayitDizini,
+    PdftotextAyristirici,
+    SqliteBelgeDeposu,
+    TypstBaski,
+    open_belge_db,
+)
+from {{ paket }}.features.belge.core import format_kayit
+from {{ paket }}.features.belge.ports import KayitDeposu
+from {{ paket }}.features.belge.use_cases import ara, ayristir, bas, turet
+{%- endif %}
+{%- if 'llm' in profiller %}
+from {{ paket }}.features.llm.adapters import (
+    HttpAyar,
+    HttpSaglayici,
+    IstemDosyalari,
+    JsonSayacDeposu,
+)
+from {{ paket }}.features.llm.core import Butce
+from {{ paket }}.features.llm.ports import LlmHizmeti
+from {{ paket }}.features.llm.use_cases import bugunku_kullanim, ozetle
+{%- endif %}
 from {{ paket }}.features.notes.adapters import (
     SqliteNoteStore,
     open_database,
@@ -19,7 +41,7 @@ from {{ paket }}.features.notes.use_cases import (
     add_note,
     list_notes,
 )
-from {{ paket }}.shared.config import load_settings
+from {{ paket }}.shared.config import Settings, load_settings
 from {{ paket }}.shared.errors import AppError
 from {{ paket }}.shared.log import configure_logging
 
@@ -36,10 +58,33 @@ def _utc_now() -> datetime:
 
 def _write(stream: TextIO, message: str) -> None:
     stream.write(message + "\n")
+{%- if 'llm' in profiller %}
+
+
+def _add_llm(group: argparse.ArgumentParser) -> None:
+    actions = group.add_subparsers(dest="action", required=True)
+    summarize = actions.add_parser("ozetle", help="Metni ozetle (metin ya da - ile stdin)")
+    summarize.add_argument("metin", help="Ozetlenecek metin; '-' verilirse stdin okunur")
+    actions.add_parser("kullanim", help="Bugunku istek ve token sayaci")
+{%- endif %}
+{%- if 'belge' in profiller %}
+
+
+def _add_belge(group: argparse.ArgumentParser) -> None:
+    actions = group.add_subparsers(dest="action", required=True)
+    actions.add_parser("turet", help="kayitlar/*.json dosyalarindan SQLite'i yeniden kur")
+    actions.add_parser("ara", help="Baslik ya da metinde ara").add_argument("sorgu")
+    actions.add_parser("ayristir", help="PDF ya da metin dosyasindan metin cikar").add_argument(
+        "yol"
+    )
+    printing = actions.add_parser("bas", help="Kaydi Typst ile PDF'e bas")
+    printing.add_argument("id", help="Kayit kimligi")
+    printing.add_argument("hedef", help="Yazilacak PDF yolu")
+{%- endif %}
 
 
 def build_parser() -> argparse.ArgumentParser:
-    """`{{ ad }} notes add|list` komut agacini kurar."""
+    """`{{ ad }} notes add|list` komut agacini kurar{% if profiller %} ve secili profillerin komutlarini ekler{% endif %}."""
     parser = argparse.ArgumentParser(prog="{{ ad }}", description="Not defteri ornek CLI.")
     parser.add_argument(
         "--log-format",
@@ -52,10 +97,16 @@ def build_parser() -> argparse.ArgumentParser:
     notes.add_parser("add", help="Not ekle").add_argument("text", help="Not metni")
     listing = notes.add_parser("list", help="Notlari listele")
     listing.add_argument("--limit", type=int, default=None, help="En yeni N not")
+{%- if 'llm' in profiller %}
+    _add_llm(groups.add_parser("llm", help="LLM ozetleme (butce kesicili)"))
+{%- endif %}
+{%- if 'belge' in profiller %}
+    _add_belge(groups.add_parser("belge", help="Belge kayitlari (JSON -> SQLite -> baski)"))
+{%- endif %}
     return parser
 
 
-def _run(args: argparse.Namespace, store: NoteStore, clock: Clock) -> int:
+def _run_notes(args: argparse.Namespace, store: NoteStore, clock: Clock) -> int:
     if args.action == "add":
         note = add_note(store, clock, str(args.text))
         _write(sys.stdout, f"Eklendi: {note.id}")
@@ -64,6 +115,87 @@ def _run(args: argparse.Namespace, store: NoteStore, clock: Clock) -> int:
     for note in list_notes(store, limit):
         _write(sys.stdout, format_note(note))
     return EXIT_OK
+
+
+def _notes_command(args: argparse.Namespace, settings: Settings, clock: Clock) -> int:
+    conn = open_database(settings.db_path)
+    try:
+        return _run_notes(args, SqliteNoteStore(conn), clock)
+    finally:
+        conn.close()
+{%- if 'llm' in profiller %}
+
+
+def _llm_command(args: argparse.Namespace, settings: Settings, clock: Clock) -> int:
+    counter = JsonSayacDeposu(settings.llm_sayac_yolu)
+    day = clock().date().isoformat()
+    if args.action == "kullanim":
+        usage = bugunku_kullanim(counter, day)
+        _write(
+            sys.stdout,
+            f"{usage.gun}\tistek {usage.istek}/{settings.llm_istek_gunluk}"
+            f"\ttoken {usage.token}/{settings.llm_token_tavani}",
+        )
+        return EXIT_OK
+    key = settings.llm_anahtar.get_secret_value() if settings.llm_anahtar else ""
+    service = LlmHizmeti(
+        saglayici=HttpSaglayici(
+            HttpAyar(url=settings.llm_url, anahtar=key, model=settings.llm_model)
+        ),
+        sayac=counter,
+        istemler=IstemDosyalari(),
+        butce=Butce(
+            istek_gunluk=settings.llm_istek_gunluk,
+            token_tavani=settings.llm_token_tavani,
+            azami_cikti=settings.llm_azami_cikti,
+        ),
+        bugun=lambda: day,
+    )
+    text = sys.stdin.read() if args.metin == "-" else str(args.metin)
+    result = ozetle(service, text)
+    _write(sys.stdout, result.ozet)
+    _write(sys.stdout, "anahtar: " + ", ".join(result.anahtar_kelimeler))
+    return EXIT_OK
+{%- endif %}
+{%- if 'belge' in profiller %}
+
+
+def _run_belge(args: argparse.Namespace, settings: Settings, store: KayitDeposu) -> int:
+    if args.action == "turet":
+        count = turet(JsonKayitDizini(settings.belge_kayit_dizini), store)
+        _write(sys.stdout, f"{count} kayit turetildi: {settings.belge_db_yolu}")
+    elif args.action == "ara":
+        for record in ara(store, str(args.sorgu)):
+            _write(sys.stdout, format_kayit(record))
+    else:
+        bas(store, TypstBaski(settings.belge_typst), str(args.id), str(args.hedef))
+        _write(sys.stdout, f"Yazildi: {args.hedef}")
+    return EXIT_OK
+
+
+def _belge_command(args: argparse.Namespace, settings: Settings) -> int:
+    if args.action == "ayristir":
+        text = ayristir(PdftotextAyristirici(settings.belge_pdftotext), str(args.yol))
+        sys.stdout.write(text)
+        return EXIT_OK
+    conn = open_belge_db(settings.belge_db_yolu)
+    try:
+        return _run_belge(args, settings, SqliteBelgeDeposu(conn))
+    finally:
+        conn.close()
+{%- endif %}
+
+
+def _dispatch(args: argparse.Namespace, settings: Settings, clock: Clock) -> int:
+{%- if 'llm' in profiller %}
+    if args.group == "llm":
+        return _llm_command(args, settings, clock)
+{%- endif %}
+{%- if 'belge' in profiller %}
+    if args.group == "belge":
+        return _belge_command(args, settings)
+{%- endif %}
+    return _notes_command(args, settings, clock)
 
 
 def main(argv: Sequence[str] | None = None, clock: Clock = _utc_now) -> int:
@@ -76,11 +208,8 @@ def main(argv: Sequence[str] | None = None, clock: Clock = _utc_now) -> int:
         return EXIT_USAGE
     configure_logging(settings.log_level, args.log_format or settings.log_format, sys.stderr)
     LOGGER.debug("komut: %s", args.group)
-    conn = open_database(settings.db_path)
     try:
-        return _run(args, SqliteNoteStore(conn), clock)
+        return _dispatch(args, settings, clock)
     except AppError as error:
         _write(sys.stderr, f"Hata: {error}")
         return EXIT_ERROR
-    finally:
-        conn.close()

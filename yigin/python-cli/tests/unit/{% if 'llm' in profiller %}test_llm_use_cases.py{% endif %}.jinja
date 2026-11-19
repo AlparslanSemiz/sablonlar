@@ -1,0 +1,275 @@
+"""LLM kullanim durumlari, adaptorleri ve CLI: sahte saglayici, ag yok (urllib de sahtelenir)."""
+
+import io
+import json
+import urllib.error
+import urllib.request
+from collections.abc import Mapping
+from email.message import Message
+from pathlib import Path
+from types import TracebackType
+
+import pytest
+
+from {{ paket }}.cli import EXIT_ERROR, EXIT_OK, main
+from {{ paket }}.features.llm import adapters
+from {{ paket }}.features.llm.adapters import (
+    HttpAyar,
+    HttpSaglayici,
+    IstemDosyalari,
+    JsonSayacDeposu,
+    SaglayiciError,
+    Transport,
+)
+from {{ paket }}.features.llm.core import (
+    Butce,
+    ButceAsildiError,
+    Kullanim,
+    SemaHatasiError,
+    Yanit,
+)
+from {{ paket }}.features.llm.ports import LlmHizmeti
+from {{ paket }}.features.llm.use_cases import bugunku_kullanim, ozetle
+
+GUN = "2026-01-01"
+GECERLI = json.dumps({"ozet": "kisa ozet", "anahtar_kelimeler": ["a"]})
+
+
+class SahteSaglayici:
+    def __init__(self, metin: str = GECERLI) -> None:
+        self.metin = metin
+        self.istemler: list[str] = []
+
+    def uret(self, istem: str, azami_cikti: int) -> Yanit:
+        self.istemler.append(istem)
+        assert azami_cikti == 100
+        return Yanit(self.metin, 10, 5)
+
+
+class BellekSayac:
+    def __init__(self, kullanim: Kullanim | None = None) -> None:
+        self.kullanim = kullanim
+
+    def oku(self) -> Kullanim | None:
+        return self.kullanim
+
+    def yaz(self, kullanim: Kullanim) -> None:
+        self.kullanim = kullanim
+
+
+def hizmet(saglayici: SahteSaglayici, sayac: BellekSayac, butce: Butce | None = None) -> LlmHizmeti:
+    return LlmHizmeti(
+        saglayici=saglayici,
+        sayac=sayac,
+        istemler=IstemDosyalari(),
+        butce=butce or Butce(istek_gunluk=2, token_tavani=10_000, azami_cikti=100),
+        bugun=lambda: GUN,
+    )
+
+
+def sabit(cevap: bytes) -> Transport:
+    def transport(_url: str, _basliklar: Mapping[str, str], _govde: bytes, _sure: float) -> bytes:
+        return cevap
+
+    return transport
+
+
+def test_ozetle_istemi_doldurur_sayaci_isler_ve_sema_dondurur() -> None:
+    saglayici, sayac = SahteSaglayici(), BellekSayac()
+    cikti = ozetle(hizmet(saglayici, sayac), "  uzun bir metin ")
+    assert cikti.ozet == "kisa ozet"
+    assert saglayici.istemler[0].endswith("\n---\nuzun bir metin\n")
+    assert sayac.kullanim == Kullanim(GUN, istek=1, token=15)
+
+
+def test_ozetle_istek_tavani_dolunca_saglayiciyi_cagirmaz() -> None:
+    saglayici = SahteSaglayici()
+    sayac = BellekSayac(Kullanim(GUN, istek=2))
+    with pytest.raises(ButceAsildiError):
+        ozetle(hizmet(saglayici, sayac), "metin")
+    assert saglayici.istemler == []
+    assert sayac.kullanim == Kullanim(GUN, istek=2)
+
+
+def test_ozetle_token_tavani_dolunca_saglayiciyi_cagirmaz() -> None:
+    saglayici, sayac = SahteSaglayici(), BellekSayac()
+    kucuk = Butce(istek_gunluk=5, token_tavani=100, azami_cikti=100)
+    with pytest.raises(ButceAsildiError):
+        ozetle(hizmet(saglayici, sayac, kucuk), "metin")
+    assert saglayici.istemler == []
+
+
+def test_ozetle_gecersiz_cevapta_bile_harcamayi_sayar() -> None:
+    saglayici, sayac = SahteSaglayici("bu json degil"), BellekSayac()
+    with pytest.raises(SemaHatasiError):
+        ozetle(hizmet(saglayici, sayac), "metin")
+    assert sayac.kullanim == Kullanim(GUN, istek=1, token=15)
+
+
+def test_ozetle_baska_gunun_sayaci_sifirlanir() -> None:
+    sayac = BellekSayac(Kullanim("2025-12-31", istek=2, token=9))
+    ozetle(hizmet(SahteSaglayici(), sayac), "metin")
+    assert sayac.kullanim == Kullanim(GUN, istek=1, token=15)
+    assert bugunku_kullanim(BellekSayac(), GUN) == Kullanim(GUN)
+
+
+# --- Adaptorler ----------------------------------------------------------------------------
+def test_istem_dosyalari_surumlu_dosyayi_okur_ve_kotu_adi_reddeder() -> None:
+    assert "{metin}" in IstemDosyalari().yukle("ozet", 1)
+    for ad, surum in (("yok", 1), ("ozet", 99), ("../ozet", 1), ("ozet", 0)):
+        with pytest.raises(SaglayiciError):
+            IstemDosyalari().yukle(ad, surum)
+
+
+def test_json_sayac_deposu_yazar_okur_ve_bozuk_dosyayi_reddeder(tmp_path: Path) -> None:
+    depo = JsonSayacDeposu(tmp_path / "alt" / "sayac.json")
+    assert depo.oku() is None
+    depo.yaz(Kullanim(GUN, istek=2, token=30))
+    assert depo.oku() == Kullanim(GUN, istek=2, token=30)
+    assert not list((tmp_path / "alt").glob("*.tmp"))
+    (tmp_path / "alt" / "sayac.json").write_text("{bozuk", encoding="utf-8")
+    with pytest.raises(SaglayiciError, match="bozuk"):
+        depo.oku()
+
+
+def ayar(anahtar: str = "k", model: str = "m") -> HttpAyar:
+    return HttpAyar(url="https://llm.example.com/v1/", anahtar=anahtar, model=model)
+
+
+def test_http_saglayici_istegi_kurar_ve_cevabi_cozer() -> None:
+    gorulen: list[tuple[str, Mapping[str, str], bytes]] = []
+
+    def transport(
+        url: str, basliklar: Mapping[str, str], govde: bytes, zaman_asimi: float
+    ) -> bytes:
+        gorulen.append((url, basliklar, govde))
+        assert zaman_asimi == 30.0
+        cevap = {
+            "choices": [{"message": {"content": "merhaba"}}],
+            "usage": {"prompt_tokens": 7, "completion_tokens": 3},
+        }
+        return json.dumps(cevap).encode()
+
+    yanit = HttpSaglayici(ayar(), transport).uret("istem", 50)
+    assert yanit == Yanit("merhaba", 7, 3)
+    url, basliklar, govde = gorulen[0]
+    assert url == "https://llm.example.com/v1/chat/completions"
+    assert basliklar["Authorization"] == "Bearer k"
+    assert json.loads(govde) == {
+        "model": "m",
+        "max_tokens": 50,
+        "messages": [{"role": "user", "content": "istem"}],
+    }
+
+
+@pytest.mark.parametrize(
+    "cevap",
+    [b"json degil", b"{}", b'{"choices": []}', b'{"choices": [{"message": {"content": 5}}]}'],
+)
+def test_http_saglayici_bozuk_cevabi_reddeder(cevap: bytes) -> None:
+    saglayici = HttpSaglayici(ayar(), sabit(cevap))
+    with pytest.raises(SaglayiciError):
+        saglayici.uret("istem", 10)
+
+
+def test_http_saglayici_kullanim_alani_yoksa_sifir_sayar() -> None:
+    cevap = json.dumps({"choices": [{"message": {"content": "x"}}]}).encode()
+    yanit = HttpSaglayici(ayar(), sabit(cevap)).uret("i", 1)
+    assert (yanit.girdi_token, yanit.cikti_token) == (0, 0)
+
+
+def test_http_saglayici_anahtar_ya_da_model_yoksa_kurulmaz() -> None:
+    with pytest.raises(SaglayiciError, match="APP_LLM_ANAHTAR"):
+        HttpSaglayici(ayar(anahtar=""))
+    with pytest.raises(SaglayiciError, match="APP_LLM_MODEL"):
+        HttpSaglayici(ayar(model=""))
+
+
+class SahteCevap:
+    def __init__(self, veri: bytes) -> None:
+        self._veri = io.BytesIO(veri)
+
+    def __enter__(self) -> "SahteCevap":
+        return self
+
+    def __exit__(
+        self,
+        _tur: type[BaseException] | None,
+        _deger: BaseException | None,
+        _iz: TracebackType | None,
+    ) -> None:
+        return None
+
+    def read(self) -> bytes:
+        return self._veri.read()
+
+
+class SahteAcici:
+    def __init__(self, sonuc: SahteCevap | Exception) -> None:
+        self.sonuc = sonuc
+
+    def open(self, _istek: urllib.request.Request, timeout: float) -> SahteCevap:
+        assert timeout == 5
+        if isinstance(self.sonuc, Exception):
+            raise self.sonuc
+        return self.sonuc
+
+
+def acici_tak(monkeypatch: pytest.MonkeyPatch, sonuc: SahteCevap | Exception) -> None:
+    monkeypatch.setattr(adapters.urllib.request, "build_opener", lambda: SahteAcici(sonuc))
+
+
+def cagir(adres: str = "https://llm.example.com/x") -> bytes:
+    return adapters.varsayilan_transport(adres, {"X-Ornek": "1"}, b"{}", 5)
+
+
+def test_varsayilan_transport_cevabi_okur(monkeypatch: pytest.MonkeyPatch) -> None:
+    acici_tak(monkeypatch, SahteCevap(b"tamam"))
+    assert cagir() == b"tamam"
+
+
+def test_varsayilan_transport_hatalari_saglayici_hatasina_cevirir(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    http = urllib.error.HTTPError("https://x", 429, "cok istek", Message(), None)
+    for sonuc, mesaj in ((http, "HTTP 429"), (urllib.error.URLError("yok"), "ulasilamadi")):
+        acici_tak(monkeypatch, sonuc)
+        with pytest.raises(SaglayiciError, match=mesaj):
+            cagir()
+    with pytest.raises(SaglayiciError, match="http"):
+        cagir("file:///etc/passwd")
+
+
+# --- CLI ----------------------------------------------------------------------------------
+@pytest.fixture(autouse=True)
+def ortam(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("APP_DB_PATH", str(tmp_path / "t.db"))
+    for ad in ("ANAHTAR", "MODEL", "URL", "ISTEK_GUNLUK", "TOKEN_TAVANI", "AZAMI_CIKTI"):
+        monkeypatch.delenv(f"APP_LLM_{ad}", raising=False)
+
+
+def test_cli_ozetle_butce_ve_kullanim(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setenv("APP_LLM_ANAHTAR", "gizli-deger")
+    monkeypatch.setenv("APP_LLM_MODEL", "m")
+    monkeypatch.setenv("APP_LLM_ISTEK_GUNLUK", "1")
+    govde = {"choices": [{"message": {"content": GECERLI}}], "usage": {"prompt_tokens": 4}}
+    monkeypatch.setattr(adapters, "varsayilan_transport", sabit(json.dumps(govde).encode()))
+    assert main(["llm", "ozetle", "bir metin"]) == EXIT_OK
+    assert capsys.readouterr().out == "kisa ozet\nanahtar: a\n"
+    assert main(["llm", "ozetle", "ikinci metin"]) == EXIT_ERROR
+    assert "istek tavani" in capsys.readouterr().err
+    assert main(["llm", "kullanim"]) == EXIT_OK
+    cikti = capsys.readouterr().out
+    assert cikti.endswith("\tistek 1/1\ttoken 4/20000\n")
+    assert "gizli-deger" not in cikti
+
+
+def test_cli_ozetle_stdin_ve_eksik_anahtar(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr("sys.stdin", io.StringIO("stdin metni"))
+    assert main(["llm", "ozetle", "-"]) == EXIT_ERROR
+    assert "APP_LLM_ANAHTAR" in capsys.readouterr().err

@@ -2,7 +2,19 @@
 
 from {{ paket }}.shared.config import Settings
 
+{% if 'belge' in profiller -%}
+from tests.integration.test_belge_turet import ortam as belge_ortam
+{% endif -%}
 from tests.integration.test_cli import isolated_env
+{%- if 'llm' in profiller %}
+from tests.unit.test_llm_use_cases import ortam as llm_ortam
+{%- endif %}
 
 _ = Settings.model_config  # pydantic sinif niteligini yansima ile okur
 _ = isolated_env  # pytest autouse fixture'u, cagrisi gorunmez
+{%- if 'belge' in profiller %}
+_ = belge_ortam  # pytest autouse fixture'u, cagrisi gorunmez
+{%- endif %}
+{%- if 'llm' in profiller %}
+_ = llm_ortam  # pytest autouse fixture'u, cagrisi gorunmez
+{%- endif %}

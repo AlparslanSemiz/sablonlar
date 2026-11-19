@@ -1,0 +1,126 @@
+"""Belge alani: kayit kurallari ve baski kaynagi (Typst) uretimi. Burada G/S import edilmez."""
+
+import re
+from dataclasses import dataclass
+from datetime import date
+from typing import cast
+
+from {{ paket }}.shared.errors import AppError
+
+KAYIT_ALANLARI = frozenset({"id", "baslik", "metin", "etiketler", "tarih"})
+KIMLIK = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
+MAX_BASLIK = 200
+TYPST_OZEL = "\\#$*_`<>@[]{}~=/"
+
+
+class GecersizKayitError(AppError):
+    """Kayit dosyasi kurallara uymuyor."""
+
+
+@dataclass(frozen=True, slots=True)
+class Kayit:
+    """Git'te tutulan bir belge kaydi. Sinirdan gecen duz veridir."""
+
+    id: str
+    baslik: str
+    metin: str
+    etiketler: tuple[str, ...]
+    tarih: str
+
+
+def _metin_alani(ad: str, veri: dict[str, object], alan: str) -> str:
+    deger = veri.get(alan)
+    if not isinstance(deger, str) or not deger.strip():
+        raise GecersizKayitError(f"{ad}: '{alan}' bos olmayan metin olmali.")
+    return deger.strip()
+
+
+def _etiketler(ad: str, deger: object) -> tuple[str, ...]:
+    if not isinstance(deger, list):
+        raise GecersizKayitError(f"{ad}: 'etiketler' liste olmali.")
+    ogeler = [oge.strip() if isinstance(oge, str) else "" for oge in cast("list[object]", deger)]
+    if not all(ogeler):
+        raise GecersizKayitError(f"{ad}: 'etiketler' bos olmayan metinlerden olusmali.")
+    return tuple(sorted(set(ogeler)))
+
+
+def _tarih(ad: str, deger: str) -> str:
+    try:
+        return date.fromisoformat(deger).isoformat()
+    except ValueError as hata:
+        raise GecersizKayitError(f"{ad}: 'tarih' YYYY-AA-GG olmali.") from hata
+
+
+def kayit_coz(ad: str, ham: object) -> Kayit:
+    """Dosyadan okunan ham veriyi dogrular; fazladan ya da eksik alan hatadir."""
+    if not isinstance(ham, dict):
+        raise GecersizKayitError(f"{ad}: kayit bir JSON nesnesi olmali.")
+    veri = cast("dict[str, object]", ham)
+    if frozenset(veri) != KAYIT_ALANLARI:
+        raise GecersizKayitError(f"{ad}: alanlar {sorted(KAYIT_ALANLARI)} olmali.")
+    kimlik = _metin_alani(ad, veri, "id")
+    if not KIMLIK.match(kimlik):
+        raise GecersizKayitError(f"{ad}: 'id' kucuk harf, rakam ve tek tire olmali.")
+    baslik = _metin_alani(ad, veri, "baslik")
+    if len(baslik) > MAX_BASLIK:
+        raise GecersizKayitError(f"{ad}: 'baslik' en fazla {MAX_BASLIK} karakter olabilir.")
+    return Kayit(
+        id=kimlik,
+        baslik=baslik,
+        metin=_metin_alani(ad, veri, "metin"),
+        etiketler=_etiketler(ad, veri["etiketler"]),
+        tarih=_tarih(ad, _metin_alani(ad, veri, "tarih")),
+    )
+
+
+def kayitlari_sirala(kayitlar: list[Kayit]) -> list[Kayit]:
+    """Yeniden eskiye (ayni tarihte kimlige gore) siralar; yinelenen kimlik hatadir."""
+    gorulen: set[str] = set()
+    for kayit in kayitlar:
+        if kayit.id in gorulen:
+            raise GecersizKayitError(f"Yinelenen kayit kimligi: {kayit.id}")
+        gorulen.add(kayit.id)
+    by_id = sorted(kayitlar, key=lambda kayit: kayit.id)
+    return sorted(by_id, key=lambda kayit: kayit.tarih, reverse=True)
+
+
+def arama_deseni(sorgu: str) -> str:
+    """LIKE icin `%`, `_` ve kacis karakterini kacirir; bos sorgu hatadir."""
+    temiz = " ".join(sorgu.split())
+    if not temiz:
+        raise GecersizKayitError("Arama sorgusu bos olamaz.")
+    kacis = temiz.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    return f"%{kacis}%"
+
+
+def metni_duzenle(ham: str) -> str:
+    """Ayristirilan metinden satir sonu bosluklarini ve ardisik bos satirlari temizler."""
+    satirlar = [satir.rstrip() for satir in ham.replace("\r\n", "\n").split("\n")]
+    return re.sub(r"\n{3,}", "\n\n", "\n".join(satirlar)).strip() + "\n"
+
+
+def typst_kacis(metin: str) -> str:
+    """Typst isaretleme metninde ozel karakterleri ters bolu ile kacirir."""
+    return "".join("\\" + harf if harf in TYPST_OZEL else harf for harf in metin)
+
+
+def typst_dizge(metin: str) -> str:
+    """Typst dizge degeri (cift tirnakli) icin kacis."""
+    return metin.replace("\\", "\\\\").replace('"', '\\"')
+
+
+def baski_kaynagi(kayit: Kayit) -> str:
+    """Kayittan Typst kaynagi uretir (altin test: tests/golden/beklenen.txt)."""
+    etiket = ", ".join(typst_kacis(e) for e in kayit.etiketler) or "-"
+    return (
+        f'#set document(title: "{typst_dizge(kayit.baslik)}")\n'
+        '#set page(paper: "a4")\n'
+        f"= {typst_kacis(kayit.baslik)}\n"
+        f"_{kayit.tarih}_ | {etiket}\n\n"
+        f"{typst_kacis(kayit.metin)}\n"
+    )
+
+
+def format_kayit(kayit: Kayit) -> str:
+    """Bir kaydi tek satirlik cikti metnine cevirir."""
+    return f"{kayit.id}\t{kayit.tarih}\t{kayit.baslik}"

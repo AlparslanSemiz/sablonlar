@@ -1,0 +1,4 @@
+# Kombinasyon: python-cli prototip, profil llm. Alanlar copier cevaplarıdır (--data-file); yigin ve seviye zorunludur.
+yigin: python-cli
+seviye: prototip
+profiller: [llm]

@@ -1,0 +1,33 @@
+"""LLM kullanim durumlari: islem basina bir duz fonksiyon."""
+
+from {{ paket }}.features.llm.core import (
+    Kullanim,
+    OzetCiktisi,
+    bugunun_kullanimi,
+    butce_kontrol,
+    istem_doldur,
+    kullanim_isle,
+    ozet_coz,
+    tahmini_token,
+    temiz_metin,
+)
+from {{ paket }}.features.llm.ports import LlmHizmeti, SayacDeposu
+
+
+def bugunku_kullanim(sayac: SayacDeposu, gun: str) -> Kullanim:
+    """Verilen gunun istek ve token sayacini dondurur (baska gunun kaydi sifirlanir)."""
+    return bugunun_kullanimi(sayac.oku(), gun)
+
+
+def ozetle(hizmet: LlmHizmeti, ham_metin: str, surum: int = 1) -> OzetCiktisi:
+    """Metni ozetletir: once butce kesici, sonra cagri, sayac, en sonda sema dogrulamasi.
+
+    Cevap semaya uymasa da istek ve tokenlar sayaca islenir (para harcandi).
+    """
+    metin = temiz_metin(ham_metin)
+    istem = istem_doldur(hizmet.istemler.yukle("ozet", surum), metin)
+    kullanim = bugunku_kullanim(hizmet.sayac, hizmet.bugun())
+    butce_kontrol(hizmet.butce, kullanim, tahmini_token(istem))
+    yanit = hizmet.saglayici.uret(istem, hizmet.butce.azami_cikti)
+    hizmet.sayac.yaz(kullanim_isle(kullanim, yanit))
+    return ozet_coz(yanit.metin)

@@ -1,0 +1,178 @@
+"""Belge hatti: gercek JSON dizini ve gecici SQLite; harici araclar (pdftotext, typst) sahte."""
+
+import json
+import shutil
+from collections.abc import Sequence
+from pathlib import Path
+
+import pytest
+
+from {{ paket }}.cli import EXIT_ERROR, EXIT_OK, main
+from {{ paket }}.features.belge.adapters import (
+    AracError,
+    JsonKayitDizini,
+    PdftotextAyristirici,
+    SqliteBelgeDeposu,
+    TypstBaski,
+    alt_surec,
+    open_belge_db,
+)
+from {{ paket }}.features.belge.core import GecersizKayitError
+from {{ paket }}.features.belge.use_cases import ara, ayristir, bas, turet
+
+ALTIN = Path(__file__).resolve().parents[1] / "golden"
+
+
+def kayit_yaz(dizin: Path, ad: str, **alanlar: object) -> None:
+    veri: dict[str, object] = {
+        "id": ad,
+        "baslik": f"Baslik {ad}",
+        "metin": f"metin {ad}",
+        "etiketler": ["x"],
+        "tarih": "2026-01-01",
+    }
+    (dizin / f"{ad}.json").write_text(json.dumps({**veri, **alanlar}), encoding="utf-8")
+
+
+@pytest.fixture(autouse=True)
+def ortam(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("APP_DB_PATH", str(tmp_path / "t.db"))
+    monkeypatch.setenv("APP_BELGE_DB_YOLU", str(tmp_path / "veri" / "belge.db"))
+    monkeypatch.setenv("APP_BELGE_KAYIT_DIZINI", str(tmp_path / "kayitlar"))
+    (tmp_path / "kayitlar").mkdir()
+
+
+def test_turet_ara_ve_yeniden_kurma(tmp_path: Path) -> None:
+    kayitlar = tmp_path / "kayitlar"
+    kayit_yaz(kayitlar, "a", metin="yuzde 50% indirim", tarih="2026-02-01")
+    kayit_yaz(kayitlar, "b", baslik="Ikinci", metin="baska")
+    conn = open_belge_db(tmp_path / "alt" / "d.db")
+    depo = SqliteBelgeDeposu(conn)
+    assert turet(JsonKayitDizini(kayitlar), depo) == 2
+    assert [k.id for k in ara(depo, "50%")] == ["a"]
+    assert [k.id for k in ara(depo, "ikinci")] == ["b"]
+    assert [k.id for k in ara(depo, "a")] == ["a", "b"]
+    (kayitlar / "a.json").unlink()
+    assert turet(JsonKayitDizini(kayitlar), depo) == 1
+    assert ara(depo, "50%") == []
+    conn.close()
+
+
+def test_turet_gecersiz_kayitta_depoyu_bozmaz(tmp_path: Path) -> None:
+    kayitlar = tmp_path / "kayitlar"
+    kayit_yaz(kayitlar, "a")
+    conn = open_belge_db(tmp_path / "d.db")
+    depo = SqliteBelgeDeposu(conn)
+    turet(JsonKayitDizini(kayitlar), depo)
+    kayit_yaz(kayitlar, "b", tarih="yarin")
+    with pytest.raises(GecersizKayitError, match=r"b\.json"):
+        turet(JsonKayitDizini(kayitlar), depo)
+    assert [k.id for k in ara(depo, "metin")] == ["a"]
+    (kayitlar / "c.json").write_text("{bozuk", encoding="utf-8")
+    with pytest.raises(GecersizKayitError, match="gecerli JSON"):
+        JsonKayitDizini(kayitlar).oku_hepsi()
+    conn.close()
+
+
+def test_kayit_dizini_yoksa_acik_hata(tmp_path: Path) -> None:
+    with pytest.raises(GecersizKayitError, match="Kayit dizini yok"):
+        JsonKayitDizini(tmp_path / "yok").oku_hepsi()
+
+
+def test_bos_veritabaninda_arama_ve_baski_acik_hata_verir(tmp_path: Path) -> None:
+    conn = open_belge_db(tmp_path / "d.db")
+    depo = SqliteBelgeDeposu(conn)
+    with pytest.raises(GecersizKayitError, match="belge turet"):
+        ara(depo, "x")
+    with pytest.raises(GecersizKayitError, match="belge turet"):
+        depo.getir("a")
+    conn.close()
+
+
+class SahteKomut:
+    def __init__(self, cikti: str = "") -> None:
+        self.cikti = cikti
+        self.cagrilar: list[tuple[list[str], str | None]] = []
+
+    def __call__(self, komut: Sequence[str], girdi: str | None) -> str:
+        self.cagrilar.append((list(komut), girdi))
+        return self.cikti
+
+
+def test_ayristirici_pdf_icin_pdftotext_diger_icin_dosyayi_okur(tmp_path: Path) -> None:
+    sahte = SahteKomut("satir  \n\n\n\nson\n")
+    ayristirici = PdftotextAyristirici("pdftotext", sahte)
+    assert ayristir(ayristirici, "rapor.PDF") == "satir\n\nson\n"
+    assert sahte.cagrilar == [(["pdftotext", "-layout", "rapor.PDF", "-"], None)]
+    duz = tmp_path / "not.txt"
+    duz.write_text("duz metin\n", encoding="utf-8")
+    assert ayristir(ayristirici, str(duz)) == "duz metin\n"
+    assert len(sahte.cagrilar) == 1
+    with pytest.raises(AracError, match="okunamadi"):
+        ayristirici.metin_cikar(str(tmp_path / "yok.txt"))
+
+
+def test_baski_kayit_typst_kaynagini_stdin_ile_yollar(tmp_path: Path) -> None:
+    kayitlar = tmp_path / "kayitlar"
+    shutil.copy(ALTIN / "kayitlar" / "ornek.json", kayitlar / "ornek.json")
+    conn = open_belge_db(tmp_path / "d.db")
+    depo = SqliteBelgeDeposu(conn)
+    turet(JsonKayitDizini(kayitlar), depo)
+    sahte = SahteKomut()
+    bas(depo, TypstBaski("typst", sahte), "ornek-belge", "cikti.pdf")
+    komut, girdi = sahte.cagrilar[0]
+    assert komut == ["typst", "compile", "-", "cikti.pdf"]
+    assert girdi == (ALTIN / "beklenen.txt").read_text(encoding="utf-8")
+    with pytest.raises(GecersizKayitError, match="Kayit yok"):
+        bas(depo, TypstBaski("typst", sahte), "yok", "cikti.pdf")
+    conn.close()
+
+
+def test_alt_surec_arac_yoksa_hata_ve_cikis_kodu_basarisizsa_hata() -> None:
+    with pytest.raises(AracError, match="bulunamadi"):
+        alt_surec(["bu-arac-yok-xyz"], None)
+    with pytest.raises(AracError, match="basarisiz"):
+        alt_surec(["python3", "-c", "import sys; sys.exit(3)"], None)
+    assert (
+        alt_surec(["python3", "-c", "import sys; print(sys.stdin.read())"], "girdi").strip()
+        == "girdi"
+    )
+
+
+# --- CLI ----------------------------------------------------------------------------------
+def test_cli_turet_ara_ve_hatalar(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main(["belge", "ara", "x"]) == EXIT_ERROR
+    assert "belge turet" in capsys.readouterr().err
+    kayit_yaz(tmp_path / "kayitlar", "a")
+    assert main(["belge", "turet"]) == EXIT_OK
+    assert "1 kayit turetildi" in capsys.readouterr().out
+    assert main(["belge", "ara", "Baslik"]) == EXIT_OK
+    assert capsys.readouterr().out == "a\t2026-01-01\tBaslik a\n"
+    assert main(["belge", "ara", " "]) == EXIT_ERROR
+    assert main(["belge", "bas", "yok", "c.pdf"]) == EXIT_ERROR
+    assert "Kayit yok" in capsys.readouterr().err
+
+
+def test_cli_ayristir_ve_bas_sahte_arac_ile(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    metin = tmp_path / "n.txt"
+    metin.write_text("merhaba\n", encoding="utf-8")
+    assert main(["belge", "ayristir", str(metin)]) == EXIT_OK
+    assert capsys.readouterr().out == "merhaba\n"
+    monkeypatch.setenv("APP_BELGE_PDFTOTEXT", "bu-arac-yok-xyz")
+    assert main(["belge", "ayristir", "x.pdf"]) == EXIT_ERROR
+    assert "bulunamadi" in capsys.readouterr().err
+    kayit_yaz(tmp_path / "kayitlar", "a")
+    main(["belge", "turet"])
+    monkeypatch.setenv("APP_BELGE_TYPST", "bu-arac-yok-xyz")
+    assert main(["belge", "bas", "a", "c.pdf"]) == EXIT_ERROR
+    assert "bulunamadi" in capsys.readouterr().err
+    sahte_typst = tmp_path / "sahte-typst"
+    sahte_typst.write_text('#!/bin/sh\ncat > /dev/null\necho sahte-pdf > "$3"\n', encoding="utf-8")
+    sahte_typst.chmod(0o755)
+    monkeypatch.setenv("APP_BELGE_TYPST", str(sahte_typst))
+    assert main(["belge", "bas", "a", "c.pdf"]) == EXIT_OK
+    assert capsys.readouterr().out == "Yazildi: c.pdf\n"
+    assert (tmp_path / "c.pdf").read_text(encoding="utf-8") == "sahte-pdf\n"

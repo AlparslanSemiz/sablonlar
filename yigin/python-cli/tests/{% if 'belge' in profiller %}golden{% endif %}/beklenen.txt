@@ -1,0 +1,8 @@
+#set document(title: "Ornek #1: \"belge\" basligi")
+#set page(paper: "a4")
+= Ornek \#1: "belge" basligi
+_2026-01-15_ | ornek, taslak
+
+Birinci paragraf, 100% kurgusal.
+
+Ikinci paragraf \*vurgu\* ve \$deger\_1 icerir.

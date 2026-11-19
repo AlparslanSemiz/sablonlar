@@ -1,0 +1,45 @@
+"""Belge portlari (Protocol): cekirdek ve kullanim durumlari yalniz bunlari bilir."""
+
+from typing import Protocol
+
+from {{ paket }}.features.belge.core import Kayit
+
+
+class KayitKaynagi(Protocol):
+    """Git'teki JSON kayitlarin okundugu yer (kaynak gercek budur)."""
+
+    def oku_hepsi(self) -> list[tuple[str, object]]:
+        """Her kayit icin (dosya adi, ham JSON verisi) dondurur."""
+        ...
+
+
+class KayitDeposu(Protocol):
+    """Turetilmis arama deposu; silinip kayitlardan yeniden kurulabilir."""
+
+    def yeniden_kur(self, kayitlar: list[Kayit]) -> None:
+        """Depoyu bastan kurar."""
+        ...
+
+    def ara(self, desen: str) -> list[Kayit]:
+        """Baslik ya da metinde LIKE desenine uyan kayitlari dondurur."""
+        ...
+
+    def getir(self, kimlik: str) -> Kayit | None:
+        """Kimlige gore kayit; yoksa None."""
+        ...
+
+
+class BelgeAyristirici(Protocol):
+    """PDF ya da duz metin dosyasindan metin cikarir."""
+
+    def metin_cikar(self, yol: str) -> str:
+        """Dosyanin metnini dondurur; arac yoksa `AppError` firlatir."""
+        ...
+
+
+class BaskiUretici(Protocol):
+    """Typst kaynagini PDF'e ceviren baski portu."""
+
+    def uret(self, kaynak: str, hedef: str) -> None:
+        """Kaynagi `hedef` yoluna PDF olarak yazar; arac yoksa `AppError` firlatir."""
+        ...

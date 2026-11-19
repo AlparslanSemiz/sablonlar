@@ -1,0 +1,110 @@
+"""Saf kural testleri (LLM): butce kesici, istem doldurma, cikti semasi. Ag yok, dosya yok."""
+
+import json
+
+import pytest
+
+from {{ paket }}.features.llm.core import (
+    MAX_ANAHTAR,
+    MAX_METIN,
+    MAX_OZET,
+    Butce,
+    ButceAsildiError,
+    GecersizGirdiError,
+    Kullanim,
+    SemaHatasiError,
+    Yanit,
+    bugunun_kullanimi,
+    butce_kontrol,
+    istem_doldur,
+    kullanim_isle,
+    ozet_coz,
+    tahmini_token,
+    temiz_metin,
+)
+
+BUTCE = Butce(istek_gunluk=3, token_tavani=1000, azami_cikti=100)
+GUN = "2026-01-01"
+
+
+def test_butce_istek_tavani_doldu() -> None:
+    butce_kontrol(BUTCE, Kullanim(GUN, istek=2), 10)
+    with pytest.raises(ButceAsildiError, match="istek tavani"):
+        butce_kontrol(BUTCE, Kullanim(GUN, istek=3), 10)
+
+
+def test_butce_token_tavani_asilirdi() -> None:
+    # 880 + 20 (istem) + 100 (azami cikti) = 1000: tavana esit, serbest
+    butce_kontrol(BUTCE, Kullanim(GUN, token=880), 20)
+    with pytest.raises(ButceAsildiError, match="token tavani"):
+        butce_kontrol(BUTCE, Kullanim(GUN, token=881), 20)
+
+
+def test_butce_hata_mesaji_anahtar_ya_da_metin_tasimaz() -> None:
+    with pytest.raises(ButceAsildiError) as hata:
+        butce_kontrol(BUTCE, Kullanim(GUN, istek=3), 10)
+    assert str(hata.value) == "Gunluk istek tavani (3) doldu."
+
+
+def test_kullanim_isle_istegi_ve_tokenlari_ekler() -> None:
+    yeni = kullanim_isle(Kullanim(GUN, istek=1, token=50), Yanit("x", 20, 5))
+    assert yeni == Kullanim(GUN, istek=2, token=75)
+
+
+def test_bugunun_kullanimi_gun_degisince_sifirlanir() -> None:
+    dun = Kullanim("2025-12-31", istek=9, token=999)
+    assert bugunun_kullanimi(dun, GUN) == Kullanim(GUN)
+    assert bugunun_kullanimi(None, GUN) == Kullanim(GUN)
+    bugun = Kullanim(GUN, istek=1, token=2)
+    assert bugunun_kullanimi(bugun, GUN) is bugun
+
+
+def test_tahmini_token_yukari_yuvarlar() -> None:
+    assert [tahmini_token(m) for m in ("", "a", "abcd", "abcde")] == [0, 1, 1, 2]
+
+
+def test_temiz_metin_sinirlari() -> None:
+    assert temiz_metin("  merhaba \n") == "merhaba"
+    assert len(temiz_metin("a" * MAX_METIN)) == MAX_METIN
+    for kotu in ("", "  \n", "a" * (MAX_METIN + 1)):
+        with pytest.raises(GecersizGirdiError):
+            temiz_metin(kotu)
+
+
+def test_istem_doldur_yer_tutucuyu_degistirir_ve_eksigini_reddeder() -> None:
+    assert istem_doldur("basla\n---\n{metin}", "{metin} {x}") == "basla\n---\n{metin} {x}"
+    with pytest.raises(GecersizGirdiError, match="yer tutucusu"):
+        istem_doldur("yer tutucu yok", "m")
+
+
+def cevap(**alanlar: object) -> str:
+    return json.dumps({"ozet": "kisa ozet", "anahtar_kelimeler": ["a", "b"], **alanlar})
+
+
+def test_ozet_coz_gecerli_cevap_ve_kod_citi() -> None:
+    cikti = ozet_coz(cevap())
+    assert (cikti.ozet, cikti.anahtar_kelimeler) == ("kisa ozet", ("a", "b"))
+    citli = "```json\n" + cevap() + "\n```"
+    assert ozet_coz(citli) == cikti
+    assert ozet_coz("```\n" + cevap() + "\n```") == cikti
+
+
+@pytest.mark.parametrize(
+    ("ham", "mesaj"),
+    [
+        ("gecersiz json", "gecerli JSON degil"),
+        ("[1, 2]", "JSON nesnesi"),
+        ('{"ozet": "x"}', "Alanlar"),
+        (cevap(fazla=1), "Alanlar"),
+        (cevap(ozet=""), "'ozet'"),
+        (cevap(ozet=5), "'ozet'"),
+        (cevap(ozet="x" * (MAX_OZET + 1)), "en fazla"),
+        (cevap(anahtar_kelimeler="a"), "liste olmali"),
+        (cevap(anahtar_kelimeler=["a", 3]), "anahtar_kelimeler"),
+        (cevap(anahtar_kelimeler=["a"] * (MAX_ANAHTAR + 1)), "anahtar_kelimeler"),
+        (cevap(anahtar_kelimeler=["a", " "]), "anahtar_kelimeler"),
+    ],
+)
+def test_ozet_coz_semaya_uymayan_cevabi_reddeder(ham: str, mesaj: str) -> None:
+    with pytest.raises(SemaHatasiError, match=mesaj):
+        ozet_coz(ham)

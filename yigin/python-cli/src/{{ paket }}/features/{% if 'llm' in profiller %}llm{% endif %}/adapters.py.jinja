@@ -1,0 +1,130 @@
+"""LLM adaptorleri: HTTP saglayici (urllib), JSON sayac deposu, surumlu istem dosyalari."""
+
+import json
+import re
+import urllib.error
+import urllib.request
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
+from importlib import resources
+from pathlib import Path
+
+from {{ paket }}.features.llm.core import Kullanim, Yanit
+from {{ paket }}.shared.errors import AppError
+
+Transport = Callable[[str, Mapping[str, str], bytes, float], bytes]
+ISTEM_AD = re.compile(r"^[a-z][a-z0-9_]*$")
+
+
+class SaglayiciError(AppError):
+    """Ag, HTTP ya da cevap bicimi hatasi; anahtar hicbir mesaja yazilmaz."""
+
+
+@dataclass(frozen=True, slots=True)
+class HttpAyar:
+    """OpenAI uyumlu `/chat/completions` ucu. Anahtar yalniz ortamdan (APP_LLM_ANAHTAR) gelir."""
+
+    url: str
+    anahtar: str
+    model: str
+    zaman_asimi: float = 30.0
+
+
+def varsayilan_transport(
+    url: str, basliklar: Mapping[str, str], govde: bytes, zaman_asimi: float
+) -> bytes:
+    """urllib ile tek POST istegi; yalniz http(s) adresine izin verilir (file: ve digerleri yok)."""
+    if not url.startswith(("https://", "http://")):
+        raise SaglayiciError("Yalniz http(s) adresi desteklenir.")
+    istek = urllib.request.Request(url, data=govde, headers=dict(basliklar), method="POST")
+    opener = urllib.request.build_opener()
+    try:
+        with opener.open(istek, timeout=zaman_asimi) as cevap:
+            return bytes(cevap.read())
+    except urllib.error.HTTPError as hata:
+        raise SaglayiciError(f"Saglayici HTTP {hata.code} dondurdu.") from hata
+    except (urllib.error.URLError, TimeoutError, OSError) as hata:
+        raise SaglayiciError("Saglayiciya ulasilamadi.") from hata
+
+
+def _sayi(deger: object) -> int:
+    return deger if isinstance(deger, int) and not isinstance(deger, bool) else 0
+
+
+class HttpSaglayici:
+    """`LlmSaglayici` portunun HTTP uygulamasi (tek saglayici)."""
+
+    def __init__(self, ayar: HttpAyar, transport: Transport | None = None) -> None:
+        if not ayar.anahtar:
+            raise SaglayiciError("APP_LLM_ANAHTAR tanimli degil.")
+        if not ayar.model:
+            raise SaglayiciError("APP_LLM_MODEL tanimli degil.")
+        self._ayar = ayar
+        self._transport = transport or varsayilan_transport
+
+    def uret(self, istem: str, azami_cikti: int) -> Yanit:
+        govde = {
+            "model": self._ayar.model,
+            "max_tokens": azami_cikti,
+            "messages": [{"role": "user", "content": istem}],
+        }
+        ham = self._transport(
+            self._ayar.url.rstrip("/") + "/chat/completions",
+            {
+                "Authorization": f"Bearer {self._ayar.anahtar}",
+                "Content-Type": "application/json",
+            },
+            json.dumps(govde).encode("utf-8"),
+            self._ayar.zaman_asimi,
+        )
+        return _yanit_coz(ham)
+
+
+def _yanit_coz(ham: bytes) -> Yanit:
+    try:
+        veri = json.loads(ham.decode("utf-8"))
+        metin = veri["choices"][0]["message"]["content"]
+        kullanim = veri.get("usage", {})
+        girdi, cikti = kullanim.get("prompt_tokens"), kullanim.get("completion_tokens")
+    except (ValueError, KeyError, IndexError, TypeError, AttributeError) as hata:
+        raise SaglayiciError("Saglayici cevabi beklenen bicimde degil.") from hata
+    if not isinstance(metin, str):
+        raise SaglayiciError("Saglayici cevabinda metin yok.")
+    return Yanit(metin=metin, girdi_token=_sayi(girdi), cikti_token=_sayi(cikti))
+
+
+class JsonSayacDeposu:
+    """Gunluk sayac: tek JSON dosyasi, atomik yazim (gecici dosya + replace)."""
+
+    def __init__(self, yol: Path) -> None:
+        self._yol = yol
+
+    def oku(self) -> Kullanim | None:
+        if not self._yol.is_file():
+            return None
+        try:
+            veri = json.loads(self._yol.read_text(encoding="utf-8"))
+            return Kullanim(
+                gun=str(veri["gun"]), istek=int(veri["istek"]), token=int(veri["token"])
+            )
+        except (ValueError, KeyError, TypeError) as hata:
+            raise SaglayiciError(f"Sayac dosyasi bozuk: {self._yol}") from hata
+
+    def yaz(self, kullanim: Kullanim) -> None:
+        self._yol.parent.mkdir(parents=True, exist_ok=True)
+        gecici = self._yol.with_suffix(self._yol.suffix + ".tmp")
+        veri = {"gun": kullanim.gun, "istek": kullanim.istek, "token": kullanim.token}
+        gecici.write_text(json.dumps(veri), encoding="utf-8")
+        gecici.replace(self._yol)
+
+
+class IstemDosyalari:
+    """Paketle gelen `istemler/<ad>.v<surum>.md` dosyalarini okur."""
+
+    def yukle(self, ad: str, surum: int) -> str:
+        if not ISTEM_AD.match(ad) or surum < 1:
+            raise SaglayiciError(f"Gecersiz istem adi ya da surumu: {ad} v{surum}")
+        dosya = resources.files("{{ paket }}.features.llm").joinpath("istemler", f"{ad}.v{surum}.md")
+        if not dosya.is_file():
+            raise SaglayiciError(f"Istem dosyasi yok: {ad}.v{surum}.md")
+        return dosya.read_text(encoding="utf-8")
