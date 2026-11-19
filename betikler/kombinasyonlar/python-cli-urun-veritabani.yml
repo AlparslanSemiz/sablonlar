@@ -1,0 +1,4 @@
+# Kombinasyon: python-cli urun, veritabani profili (SQLAlchemy 2 + Alembic, göç kapısı, tohum, yedek).
+yigin: python-cli
+seviye: urun
+profiller: [veritabani]

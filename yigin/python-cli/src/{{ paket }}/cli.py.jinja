@@ -8,7 +8,9 @@ from datetime import UTC, datetime
 from typing import TextIO
 
 from pydantic import ValidationError
-{% if 'belge' in profiller %}
+{% if 'veritabani' in profiller %}
+from {{ paket }}.db.goc import tohumla, yedekle, yukselt
+{%- endif %}{% if 'belge' in profiller %}
 from {{ paket }}.features.belge.adapters import (
     JsonKayitDizini,
     PdftotextAyristirici,
@@ -83,6 +85,17 @@ def _add_belge(group: argparse.ArgumentParser) -> None:
 {%- endif %}
 
 
+{%- if 'veritabani' in profiller %}
+
+
+def _add_db(group: argparse.ArgumentParser) -> None:
+    actions = group.add_subparsers(dest="action", required=True)
+    actions.add_parser("yukselt", help="Alembic goclerini head'e uygula")
+    actions.add_parser("tohum", help="Bos veritabanina ornek satirlar ekle (yerel)")
+    actions.add_parser("yedek", help="SQLite dosyasinin tarihli tutarli kopyasini al")
+{%- endif %}
+
+
 def build_parser() -> argparse.ArgumentParser:
     """`{{ ad }} notes add|list` komut agacini kurar{% if profiller %} ve secili profillerin komutlarini ekler{% endif %}."""
     parser = argparse.ArgumentParser(prog="{{ ad }}", description="Not defteri ornek CLI.")
@@ -102,6 +115,9 @@ def build_parser() -> argparse.ArgumentParser:
 {%- endif %}
 {%- if 'belge' in profiller %}
     _add_belge(groups.add_parser("belge", help="Belge kayitlari (JSON -> SQLite -> baski)"))
+{%- endif %}
+{%- if 'veritabani' in profiller %}
+    _add_db(groups.add_parser("db", help="Veritabani: goc, tohum, yedek"))
 {%- endif %}
     return parser
 
@@ -186,6 +202,27 @@ def _belge_command(args: argparse.Namespace, settings: Settings) -> int:
 {%- endif %}
 
 
+{%- if 'veritabani' in profiller %}
+
+
+def _db_command(args: argparse.Namespace, settings: Settings, clock: Clock) -> int:
+    if args.action == "yedek":
+        if not settings.db_path.is_file():
+            raise AppError(f"veritabani yok: {settings.db_path}")
+        _write(sys.stdout, f"Yedek: {yedekle(settings.db_path, settings.yedek_dizini, clock())}")
+        return EXIT_OK
+    motor = yukselt(settings.db_path)
+    try:
+        if args.action == "tohum":
+            _write(sys.stdout, f"{tohumla(motor, clock())} tohum satiri eklendi")
+        else:
+            _write(sys.stdout, f"Goc tamam: {settings.db_path}")
+    finally:
+        motor.dispose()
+    return EXIT_OK
+{%- endif %}
+
+
 def _dispatch(args: argparse.Namespace, settings: Settings, clock: Clock) -> int:
 {%- if 'llm' in profiller %}
     if args.group == "llm":
@@ -194,6 +231,10 @@ def _dispatch(args: argparse.Namespace, settings: Settings, clock: Clock) -> int
 {%- if 'belge' in profiller %}
     if args.group == "belge":
         return _belge_command(args, settings)
+{%- endif %}
+{%- if 'veritabani' in profiller %}
+    if args.group == "db":
+        return _db_command(args, settings, clock)
 {%- endif %}
     return _notes_command(args, settings, clock)
 

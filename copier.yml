@@ -82,14 +82,15 @@ profiller:
   type: yaml
   multiselect: true
   help: >-
-    Profiller (yığına göre; boş olabilir). hono-workers: zamanli, llm. python-cli: llm, belge. ts-kutuphane: mcp.
+    Profiller (yığına göre; boş olabilir). hono-workers: zamanli, llm, veritabani. python-cli: llm,
+    belge, veritabani. ts-kutuphane: mcp.
     Yığın dışı profil reddedilir.
   choices: >-
-    {{ {'hono-workers': {'zamanli': 'zamanli', 'llm': 'llm'}, 'python-cli': {'llm': 'llm', 'belge': 'belge'}, 'ts-kutuphane': {'mcp': 'mcp'}}.get(yigin, {}) | tojson }}
+    {{ {'hono-workers': {'zamanli': 'zamanli', 'llm': 'llm', 'veritabani': 'veritabani'}, 'python-cli': {'llm': 'llm', 'belge': 'belge', 'veritabani': 'veritabani'}, 'ts-kutuphane': {'mcp': 'mcp'}}.get(yigin, {}) | tojson }}
   default: []
   when: "{{ yigin in ['hono-workers', 'python-cli', 'ts-kutuphane'] }}"
   validator: >-
-    {% set izinli = {'hono-workers': ['zamanli', 'llm'], 'python-cli': ['llm', 'belge'], 'ts-kutuphane': ['mcp']}.get(yigin, []) %}
+    {% set izinli = {'hono-workers': ['zamanli', 'llm', 'veritabani'], 'python-cli': ['llm', 'belge', 'veritabani'], 'ts-kutuphane': ['mcp']}.get(yigin, []) %}
     {% for p in profiller %}{% if p not in izinli %}
     Profil '{{ p }}' {{ yigin }} yığınında yok (izinli: {{ izinli | join(', ') }}).
     {% endif %}{% endfor %}

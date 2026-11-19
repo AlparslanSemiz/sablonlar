@@ -1,0 +1,16 @@
+# Alembic komut satiri (yeni goc uretmek icin). Uygulama ve testler bu dosyayi okumaz:
+# ayar `{{ paket }}.db.goc.alembic_ayari` ile kodda kurulur (ADR 0013).
+#   uv run alembic revision --autogenerate --rev-id 0002 -m "ad"   (sema.py degistikten sonra)
+#   uv run alembic upgrade head                                     (ya da: uv run {{ ad }} db yukselt)
+[alembic]
+script_location = src/{{ paket }}/db/migrations
+file_template = %%(rev)s_%%(slug)s
+prepend_sys_path = .
+sqlalchemy.url = sqlite:///data/notes.db
+
+# Uretilen goc dosyasi proje bicimine getirilir (ruff format); `uv run` ortaminda calisir.
+[post_write_hooks]
+hooks = ruff
+ruff.type = module
+ruff.module = ruff
+ruff.options = format REVISION_SCRIPT_FILENAME

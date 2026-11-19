@@ -34,7 +34,11 @@ module.exports = {
       severity: "error",
       from: { path: CEKIRDEK },
       to: {
-        path: ["node_modules/(drizzle-orm|drizzle-kit|better-sqlite3)/", "/d1-[a-z-]+\\.ts$"],
+        path: [
+          "node_modules/(drizzle-orm|drizzle-kit|better-sqlite3)/",
+          "/d1-[a-z-]+\\.ts$",
+          "^src/db/",
+        ],
       },
     },
     {
@@ -75,7 +79,9 @@ module.exports = {
         "shared/ saf kalır: hono, D1 ya da platform yok. Düzeltme: o kodu kullanıldığı özelliğin içine ya da platform/'a taşı; shared/ yalnız bağımlılıksız yardımcıları barındırır.",
       severity: "error",
       from: { path: "^src/shared/" },
-      to: { path: ["node_modules/(hono|@hono)/", "^src/platform/", "^src/features/"] },
+      to: {
+        path: ["node_modules/(hono|@hono)/", "^src/platform/", "^src/features/", "^src/db/"],
+      },
     },
     {
       name: "ozellikler-birbirini-import-etmez",

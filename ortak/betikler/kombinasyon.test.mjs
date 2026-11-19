@@ -28,7 +28,11 @@ const COPIER = oku("copier.yml");
 const SEVIYELER = ["prototip", "urun"];
 // copier.yml'deki seçenekler (yığın adları) ve yığına göre profil/modül sözlüğü.
 const YIGINLAR = ["hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun", "ts-kutuphane", "hono-ssr"];
-const PROFILLER = { "hono-workers": ["zamanli", "llm"], "python-cli": ["llm", "belge"], "ts-kutuphane": ["mcp"] };
+const PROFILLER = {
+  "hono-workers": ["zamanli", "llm", "veritabani"],
+  "python-cli": ["llm", "belge", "veritabani"],
+  "ts-kutuphane": ["mcp"],
+};
 const MODULLER = { "astro-site": ["blog", "waitlist", "alt-alan"] };
 const MIN_KOMBINASYON = 6;
 

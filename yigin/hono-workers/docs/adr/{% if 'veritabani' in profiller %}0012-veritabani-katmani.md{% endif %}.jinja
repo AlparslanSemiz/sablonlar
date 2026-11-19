@@ -1,0 +1,54 @@
+# 0012: Veritabanı katmanı: Drizzle şeması + wrangler SQL göçleri, ileri-only
+
+Tarih: 2026-11-19
+Durum: Kabul edildi (ADR 0002'nin "ORM yok" kararını bu üründe değiştirir)
+Kapı: 1Y
+
+## Bağlam
+
+`veritabani` profili seçildi: ürünün veri modeli büyüyecek, satır tiplerini elle yazmak ve şemayla
+kodun ayrışması gerçek risk. ADR 0002 Drizzle'ı "ikinci şema kaynağı kayar" diye reddetmişti; bu
+profil o kaymayı kapıyla kapatır. D1'de geri alma (down) göçü yoktur; uygulanan göçler `d1_migrations`
+tablosunda izlenir. Felaket kurtarma Time Travel (30 gün Paid / 7 gün Free) ve `wrangler d1 export`'tur.
+
+## Karar
+
+- **Sorgu ve tip:** Drizzle ORM (`drizzle-orm` 0.45, `drizzle-orm/d1`). `src/db/sema.ts` tablo
+  tanımlarının ve satır tiplerinin tek kaynağıdır; adaptörler (`d1-*.ts`) Drizzle sorgusu yazar.
+  Drizzle batch'i ham `sql` ifadesi almadığından çok ifadeli işlem `toSQL()`/`sqlToQuery` ile kurulup
+  D1 `batch`'iyle çalıştırılır (tablo ve sütun adları yine şemadan).
+- **Göç:** `wrangler d1 migrations` ile elle yazılan `migrations/NNNN_ad.sql` (veritabanını değiştiren
+  tek yol). drizzle-kit kullanılmaz: 1.0 sürümü göç düzenini (klasör başına göç, `_journal.json` yok)
+  değiştiriyor, anlık görüntü dosyaları gürültü üretiyor ve profil `zamanli`/`llm` göçleriyle aynı
+  dizini paylaşmalı.
+- **Kapı (göçsüz şema değişikliği kırmızı):** `src/db/sema.test.ts` bütün göçleri bellek içi
+  `node:sqlite`'a uygular; tablo, sütun (tip, boş olabilirlik, birincil anahtar, varsayılan), dizin,
+  tekillik ve dış anahtarları `getTableConfig` ile şemadan okunanla karşılaştırır. CHECK kısıtları ve
+  STRICT karşılaştırılmaz (PRAGMA vermez); göçte yazılır.
+- **İleri-only:** göç yalnız eklenir. `scripts/goc_kapisi.py` (`npm run goc`): ad `NNNN_ad.sql`,
+  numaralar boşluksuz; `down`/`rollback`/`geri` adlı göç yok; tabanda (origin/main ile ortak ata, yoksa
+  HEAD) bulunan göç değiştirilmez, silinmez, yeniden adlandırılmaz. Gerekçe: D1'in down desteği yok,
+  üretimde down nadiren güvenle çalışır (veri kaybı); geri dönüş Time Travel ya da yedekle yapılır,
+  hatalı göç yeni bir düzeltme göçüyle telafi edilir.
+- **Tohum ve yedek:** `tohum/tohum.sql` yalnız yerel; `npm run db:yedek` tarihli SQL dökümü.
+- **Paket boyutu:** Drizzle Worker paketine ~20 kB gzip ekler; `minify: true` ile bütçe korunur.
+
+## Değerlendirilen seçenekler
+
+- **Kysely + kysely-d1:** küçük, SQL'e yakın; ama D1 diyalekti topluluk paketi ve 2025-04'ten beri
+  sürüm yok, tipler için ayrıca kod üretimi (kysely-codegen, canlı veritabanı) gerekir.
+- **Drizzle + drizzle-kit generate:** göç otomatik üretilir; 0.31 → 1.0 düzen değişikliği ve
+  anlık görüntü dosyaları nedeniyle şimdilik reddedildi (çıkış planına bakın).
+- **Düz SQL (ADR 0002):** bağımlılık yok, satır tipleri elle; profil seçilmezse geçerli kalır.
+
+## Sonuçlar
+
+- \+ Tip güvenli sorgu, satır tipi şemadan; şema ile göç ayrışırsa test kırmızı.
+- \+ Göç geçmişi değişmez; CI'da `--taban` ile PR tabanına karşı denetlenir.
+- − Göç SQL'i elle yazılır; kapı yalnız farkı söyler, SQL'i üretmez.
+
+## Çıkış planı (1Y)
+
+drizzle-kit 1.0 kararlı olunca `drizzle-kit generate` ile göç üretimine geçilebilir (D1
+`migrations_pattern` klasörlü düzeni okur); kapı testi kalır. Drizzle'dan çıkış: adaptörler düz SQL'e
+döner (ADR 0002), `sema.ts` yalnız tip kaynağı olarak kalabilir.

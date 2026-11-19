@@ -18,6 +18,11 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 - Yeni yığın `hono-ssr` (dinamik web / tam yığın): Hono + `hono/jsx` SSR, Cloudflare Workers + D1 (AB), e-posta/parola girişi (PBKDF2-SHA256 WebCrypto, Workers üst sınırı 100000 tekrar), D1'de SHA-256 özetli kayan oturumlar, `__Host-` çerez, CSRF (Origin + SameSite), giriş/kayıt hız sınırı (`GIRIS_SINIRI`), JS'siz formlar (PRG), örnek `notlar` özelliği; vitest birim + kenar (`@cloudflare/vitest-plugin`, gerçek D1 ve hız sınırı), Playwright e2e (JS açık ve kapalı, axe). Kombinasyonlar `hono-ssr-prototip`, `hono-ssr-urun`. Seçim ve kaynaklar `docs/ilham/fullstack-web.md`.
 - Kapı kırma betikleri Python olabilir (`betikler/kir/<yigin>[.<ek>].py`; K36): `gorev.py` yorumlayıcıyı uzantıdan seçer; ilk Python betikleri `hono-ssr.py`, `hono-ssr.mimari.py`, `hono-ssr.worker.py`.
 - `check_gates` ve `kapi_ek` (Worker boyut bütçesi) `hono-ssr`'ı tanır; kabul testleri yığın listelerine eklendi.
+- `veritabani` profili, hono-workers: Drizzle ORM 0.45 (`src/db/sema.ts`, `links` adaptörü Drizzle ile), göçler `wrangler d1 migrations` (elle SQL); `src/db/sema.test.ts` göçleri `node:sqlite`'a uygulayıp şemayla karşılaştırır (göçsüz şema değişikliği kırmızı); `tohum/tohum.sql` + `npm run db:tohum`; `npm run db:yedek` (`wrangler d1 export`, tarihli dosya); Time Travel, jurisdiction ve ücretsiz kota notu README ve ADR 0012'de; `minify: true` (Drizzle +~20 kB gzip, `worker_kb` korunur). `package-lock.json` artık `package-lock.json.jinja` (profil blokları koşullu).
+- `veritabani` profili, python-cli: SQLAlchemy 2.1 + Alembic 1.20 (`db/sema.py`, paket içi göçler, `render_as_batch`), `alembic check` testi (göçsüz şema değişikliği kırmızı), `downgrade()` yasak (ileri-only), `db yukselt|tohum|yedek` komutları (SQLite çevrimiçi yedek API'si), ADR 0013; `uv.lock.jinja` profil blokları koşullu.
+- Ortak `goc_kapisi.py` (veritabani profili) (`npm run goc` / `scripts.gorev goc`): göç adı `NNNN_ad`, numara boşluksuz, down göçü yok, tabandaki göç değişmez/silinmez.
+- Yeni kombinasyonlar `hono-workers-urun-veritabani`, `python-cli-urun-veritabani`.
+- İlham ve kaynaklar: `docs/ilham/veritabani.md`.
 
 ## v0.5.0 (2026-11-19)
 

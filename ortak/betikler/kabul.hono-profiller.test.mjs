@@ -39,7 +39,7 @@ const taban = "_commit: v0.0.1\nyigin: hono-workers\nseviye: urun\nad: urun\n";
 
 test("copier.yml: hono-workers profilleri zamanli ve llm; yığın dışı profil validator ile reddedilir", () => {
   const y = oku(KOK, "copier.yml");
-  assert.match(y, /'hono-workers': \{'zamanli': 'zamanli', 'llm': 'llm'\}/);
+  assert.match(y, /'hono-workers': \{'zamanli': 'zamanli', 'llm': 'llm'(, 'veritabani': 'veritabani')?\}/);
   assert.match(y, /Profil '\{\{ p \}\}' \{\{ yigin \}\} yığınında yok/);
   assert.match(y, /esik_llm_eval/);
 });
@@ -58,10 +58,18 @@ test("koşullu dosyalar: profil kodu, göçler, eval seti, ADR'ler yalnız ilgil
   assert.ok(existsSync(join(HONO, "src/features/links/core.ts")));
 });
 
+// veritabani profili bağımlılık ekler (drizzle-orm); onun koşullu blokları atılınca profilsiz ürün kalır.
+const VT = "\\{% if 'veritabani' in profiller %\\}";
+const ICERIK = "((?:(?!\\{%)[\\s\\S])*?)";
+const veritabanisiz = (s) =>
+  s
+    .replace(new RegExp(`${VT}${ICERIK}\\{% endif %\\}`, "g"), "")
+    .replace(new RegExp(`${VT}${ICERIK}\\{% else %\\}${ICERIK}\\{% endif %\\}`, "g"), "$2");
+
 test("yeni npm bağımlılığı yok: package.json.jinja bağımlılıkları kilit dosyasının kökündekilerle aynı", () => {
-  const sablon = honoOku("package.json.jinja").replace(/\{%.*?%\}/g, "").replace(/\{\{.*?\}\}/g, "x");
+  const sablon = veritabanisiz(honoOku("package.json.jinja")).replace(/\{%.*?%\}/g, "").replace(/\{\{.*?\}\}/g, "x");
   const paket = JSON.parse(sablon);
-  const kilit = JSON.parse(honoOku("package-lock.json")).packages[""];
+  const kilit = JSON.parse(veritabanisiz(honoOku("package-lock.json.jinja"))).packages[""];
   assert.deepEqual(Object.keys(paket.dependencies).sort(), Object.keys(kilit.dependencies).sort());
   assert.deepEqual(Object.keys(paket.devDependencies).sort(), Object.keys(kilit.devDependencies).sort());
   assert.deepEqual(Object.keys(paket.dependencies).sort(), ["@hono/zod-openapi", "hono", "zod"]);

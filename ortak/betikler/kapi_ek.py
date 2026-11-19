@@ -7,9 +7,10 @@ sonu gelen 7 karakterlik kucuktur/buyuktur isaretleri ile *.rej ve *.orig dosyal
 URUN_DIZINLERI'dir (ad bazli dislama yok); Markdown setext alt cizgisi (farkli uzunluk), satir ici
 gecis ve jinja dosyalari temiz sayilir. Isaretler bu kaynakta satir basinda yazilmaz.
 Boyut butcesi (yalniz ek_denetle icinde): vite-react'ta .size-limit.json dist ve dist-tek'i kapsar,
-her limit paket_kb'yi asmaz, kontrol 'npm run boyut' cagirir; hono-workers ve hono-ssr'da scripts.boyut
-worker-boyutu.mjs kullanir ve --sinir worker_kb'yi asmaz. Esik anahtari .kapi-esikler.toml'da yoksa
-(eski urun) ve boyut yapilandirmasi da yoksa atlanir; yapilandirma varken esik yoksa ihlaldir.
+her limit paket_kb'yi asmaz, kontrol 'npm run boyut' cagirir; hono-workers ve hono-ssr'da
+scripts.boyut worker-boyutu.mjs kullanir ve --sinir worker_kb'yi asmaz. Esik anahtari
+.kapi-esikler.toml'da yoksa (eski urun) ve boyut yapilandirmasi da yoksa atlanir; yapilandirma
+varken esik yoksa ihlaldir.
 Bu betik ortak/ altinda tek kaynaktir; urune copier ile gelir, elle duzenlenmez.
 """
 
@@ -137,7 +138,7 @@ def boyut_betik_denetle(yigin: str, scripts: Json, kb: int) -> list[str]:
 
 
 def boyut_denetle(repo: Path, e: Esikler, yigin: str) -> list[str]:
-    """Paket boyutu butcesi (vite-react, hono-workers, hono-ssr); diger yiginlarda ve eski urunde bos."""
+    """Paket boyutu butcesi (vite-react, hono-workers, hono-ssr); diger yigin ve eski urunde bos."""
     anahtar = BOYUT_ESIGI.get(yigin)
     if anahtar is None:
         return []
