@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hono-workers ürününde kapıları bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# hono-workers ürününde kapıları bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   hono-workers.sh liste                    -> her satır: ad|kapı komutu|beklenen hata çıktısı (regex)
 #   hono-workers.sh uygula <ad> <ürün-dizini> -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: core'a yasak import (sinir), aşırı karmaşık/uzun fonksiyon ve çok parametre (biome),

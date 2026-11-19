@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # astro-site mimari kuralları (.dependency-cruiser.cjs: kural 8, çözülemeyen modül, döngü) bilerek kırar
-# (uret-ve-dene.sh çağırır; yalnız urun seviyesi). Regex her zaman kural adıdır. no-orphans bu yığında
+# (gorev.py dene çağırır; yalnız urun seviyesi). Regex her zaman kural adıdır. no-orphans bu yığında
 # uyarı düzeyindedir (docs/adr/0006): kapıyı kırmaz, bu yüzden senaryosu yoktur; sinir.test.mjs uyarı
 # listelemesini sınar.
 #   astro-site.mimari.sh liste <ürün>        -> astro-site ürünlerinde ad|komut|regex satırları, aksi halde boş

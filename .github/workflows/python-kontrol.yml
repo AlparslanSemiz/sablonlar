@@ -1,4 +1,4 @@
-# Yeniden kullanılır: python-cli ürünü için tüm kapılar (`make kontrol`).
+# Yeniden kullanılır: python-cli ürünü için tüm kapılar (`uv run python -m scripts.gorev kontrol`).
 # Çağıran repo kendi .nvmrc, package-lock.json (yalnız jscpd için Node) ve scripts/arac.sh dosyasını taşır.
 name: python-kontrol
 
@@ -45,4 +45,4 @@ jobs:
           bash scripts/arac.sh actionlint -color
           bash scripts/arac.sh zizmor --offline --no-progress .github/workflows
       - name: Tüm kapılar
-        run: make kontrol
+        run: uv run python -m scripts.gorev kontrol

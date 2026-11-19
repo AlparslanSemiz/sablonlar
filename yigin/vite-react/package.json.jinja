@@ -62,6 +62,7 @@
     "kopya": "jscpd --config .jscpd.json",
     "test": "vitest run{% if seviye == 'urun' %} --coverage{% endif %}",
     "mutasyon": "stryker run",
+    "kur": "npm ci --ignore-scripts && npx lefthook install",
     "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if masaustu %} && npm run tauri-test && npm run tauri-dogrula{% endif %}{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test && npm run build && npm run build:tek && npm run boyut",
     "e2e": "playwright test",
 {%- if masaustu %}

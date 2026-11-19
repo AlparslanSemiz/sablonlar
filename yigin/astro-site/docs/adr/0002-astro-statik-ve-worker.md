@@ -32,7 +32,7 @@ kendi uç noktalarıyla üretilir (yeni bağımlılık yok; `lastmod` git geçmi
 
 - \+ Tek dağıtım birimi; güvenlik başlıkları ve form ucu testli ve ağsız.
 - \+ Site (`src/`) ile Worker (`worker/`) kopyasız, sınır araçla denetlenir.
-- − Astro ana sürümleri hızlı değişir; Dependabot PR'larında `make kontrol` ve e2e ile denenir.
+- − Astro ana sürümleri hızlı değişir; Dependabot PR'larında `npm run kontrol` ve e2e ile denenir.
 - − Worker ücretsiz katman sınırları (CPU, istek) aşılırsa ücretli plan gerekir.
 
 ## Çıkış planı

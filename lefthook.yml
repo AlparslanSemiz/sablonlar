@@ -1,4 +1,4 @@
-# Commit öncesi: sır taraması. Kurulum: `lefthook install`. Tam kontrol: `make kontrol`.
+# Commit öncesi: sır taraması. Kurulum: `lefthook install`. Tam kontrol: `python3 betikler/gorev.py kontrol`.
 pre-commit:
   commands:
     kalinti:

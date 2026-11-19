@@ -1,19 +1,19 @@
 #!/usr/bin/env bash
-# python-cli (urun) için mimari kuralı ve bağımlılık kapısı kırma eklentisi; uret-ve-dene.sh çağırır.
+# python-cli (urun) için mimari kuralı ve bağımlılık kapısı kırma eklentisi; gorev.py dene çağırır.
 #   python-cli.mimari.sh liste [<urun>]            -> her satır: ad|kapı komutu|beklenen hata çıktısı (regex)
-#   python-cli.mimari.sh uygula <ad> <urun>        -> bozmayı üründe uygular (geri alma uret-ve-dene.sh'ın işi)
+#   python-cli.mimari.sh uygula <ad> <urun>        -> bozmayı üründe uygular (geri alma gorev.py dene'ın işi)
 # Senaryolar: kardeş modül döngüsü (import-linter acyclic_siblings), adaptörü cli dışından import
 # (protected), _gizli modülü dışarıdan import (private_modules), broken_contract_guidance silme
 # (check_gates), bildirilmemiş ve geçişli bağımlılık (deptry DEP001, DEP003).
 set -euo pipefail
 
 liste() {
-  echo 'mimari-dongu|make sinir|Kardes paketler dongusuz .*BROKEN'
-  echo 'mimari-adaptor-importu|make sinir|Adaptorler yalniz cli baglama noktasindan import edilir .*BROKEN'
-  echo 'mimari-ozel-modul|make sinir|Ozel moduller yalniz kendi paketinden import edilir .*BROKEN'
-  echo 'mimari-rehber-silme|make kapi|KAPI UYUMU KIRMIZI'
-  echo 'bagimlilik-eksik|make bagimlilik|DEP001.* .numpy. imported but missing'
-  echo 'bagimlilik-gecisli|make bagimlilik|DEP003.* .annotated_types. imported but it is a transitive dependency'
+  echo 'mimari-dongu|uv run python -m scripts.gorev sinir|Kardes paketler dongusuz .*BROKEN'
+  echo 'mimari-adaptor-importu|uv run python -m scripts.gorev sinir|Adaptorler yalniz cli baglama noktasindan import edilir .*BROKEN'
+  echo 'mimari-ozel-modul|uv run python -m scripts.gorev sinir|Ozel moduller yalniz kendi paketinden import edilir .*BROKEN'
+  echo 'mimari-rehber-silme|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI'
+  echo 'bagimlilik-eksik|uv run python -m scripts.gorev bagimlilik|DEP001.* .numpy. imported but missing'
+  echo 'bagimlilik-gecisli|uv run python -m scripts.gorev bagimlilik|DEP003.* .annotated_types. imported but it is a transitive dependency'
 }
 
 paket_dizini() {

@@ -1,6 +1,6 @@
 // Kabul testi: Worker tipleri (wrangler types), OpenAPI anlık görüntüsü ve paket boyutu / dry-run
 // kapıları (hono-workers ve astro-site). Yalnız şablon kaynağına bakar (copier ve ağ gerekmez);
-// üretilmiş ürünün davranışı kökteki `make kontrol` ile (kir/hono-workers.worker.sh,
+// üretilmiş ürünün davranışı kökteki `gorev.py kontrol` ile (kir/hono-workers.worker.sh,
 // kir/astro-site.tipler.sh dahil) doğrulanır.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

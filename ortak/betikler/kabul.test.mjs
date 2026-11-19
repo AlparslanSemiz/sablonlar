@@ -1,7 +1,7 @@
 // Kabul testleri: yalnız kabul ölçütlerinden ve dışarıdan görünen davranıştan türetilir.
 // Makine durumuna bağlı değildir: repo yolu testin konumundan bulunur, yazılan her şey mkdtemp
 // altındadır, alt süreçlere zaman aşımı verilir. 3 yığın x 2 seviye üretimi (ölçüt 2-6) kökteki
-// `make kontrol` ile (betikler/uret-ve-dene.sh) ayrıca doğrulanır; burada statik/yapısal ölçütler var.
+// `gorev.py kontrol` ile (betikler/gorev.py) ayrıca doğrulanır; burada statik/yapısal ölçütler var.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
@@ -72,15 +72,15 @@ test("1: her yığında .copier-answers.yml üreten şablon dosyası var", () =>
   }
 });
 
-// --- Ölçüt 2: kök make kontrol ---------------------------------------------------------
-test("2: kök Makefile kontrol hedefi kombinasyon dizinindeki her dosyayı sırayla üretir", () => {
-  const m = oku("Makefile");
-  assert.match(m, /^kontrol:/m);
-  assert.match(m, /betikler\/kombinasyonlar\/\*\.yml/, "Makefile kombinasyon dizinini okumuyor");
+// --- Ölçüt 2: kök kontrol görevi (betikler/gorev.py) -----------------------------------
+test("2: kök gorev.py kontrol görevi kombinasyon dizinindeki her dosyayı üretir ve dener", () => {
+  const m = oku("betikler", "gorev.py");
+  assert.match(m, /def kontrol\(/);
+  assert.match(m, /kombinasyonlar/, "gorev.py kombinasyon dizinini okumuyor");
   assert.match(m, /--veri-dosyasi/);
-  const yorumsuz = m.split("\n").filter((l) => !l.trimStart().startsWith("#")).join("\n");
-  assert.ok(!/--ad\s+\S+/.test(yorumsuz), "Makefile'da elle ad/özellik kalmış (kombinasyon dosyasına taşınmalı)");
-  assert.ok(existsSync(yol("betikler", "uret-ve-dene.sh")));
+  const kombinasyonKos = /def kombinasyon_kos[\s\S]*?(?=\ndef kontrol\()/.exec(m)?.[0] ?? "";
+  assert.ok(kombinasyonKos && !/"--ad"|"--ozellik"/.test(kombinasyonKos), "kontrol görevinde elle ad/özellik kalmış (kombinasyon dosyasına taşınmalı)");
+  assert.ok(existsSync(yol("betikler", "gorev.py")) && !existsSync(yol("Makefile")) && !existsSync(yol("betikler", "uret-ve-dene.sh")));
   const dosyalar = readdirSync(yol("betikler", "kombinasyonlar")).filter((a) => a.endsWith(".yml"));
   for (const yg of ["hono-workers", "python-cli", "vite-react"])
     for (const sv of ["prototip", "urun"]) assert.ok(dosyalar.includes(`${yg}-${sv}.yml`), `kombinasyon yok: ${yg}-${sv}`);
@@ -89,10 +89,10 @@ test("2: kök Makefile kontrol hedefi kombinasyon dizinindeki her dosyayı sıra
   assert.match(hono, /^ozellik: \S+/m, "varsayılandan farklı özellik üretimi yok");
 });
 
-test("2: uret-ve-dene.sh geçersiz yığın/seviyeyi üretime girmeden reddeder", () => {
-  const betik = yol("betikler", "uret-ve-dene.sh");
+test("2: gorev.py dene geçersiz yığın/seviyeyi üretime girmeden reddeder", () => {
+  const betik = yol("betikler", "gorev.py");
   for (const args of [[], ["yok-yigin", "urun"], ["vite-react", "yok-seviye"], ["python-cli", "urun", "--veri-dosyasi", "yok.yml"]]) {
-    const r = kos("bash", [betik, ...args], { cwd: gecici(), env: { ...process.env, COPIER: "false" } });
+    const r = kos("python3", [betik, "dene", ...args], { cwd: gecici(), env: { ...process.env, COPIER: "false" } });
     assert.notEqual(r.status, 0, `argüman ${JSON.stringify(args)} reddedilmedi`);
   }
 });
@@ -247,7 +247,7 @@ test("8: kökte beş yeniden kullanılır iş akışı sabitlemelerle var", () =
     }
   }
   assert.match(oku(".github", "workflows", "denetim.yml"), /npm audit --omit=dev/);
-  assert.match(oku(".github", "workflows", "denetim.yml"), /pip-audit|make denetim/);
+  assert.match(oku(".github", "workflows", "denetim.yml"), /pip-audit|scripts\.gorev denetim/);
 });
 
 test("8: ürün ci.yml şablonlarında @main yok; çağrılar etikete bağlı", () => {
@@ -264,7 +264,7 @@ test("8: README ilk etiketin (v0.1.0) Alp tarafından atılacağını söyler", 
 });
 
 // --- Ölçüt 9: hizalama ------------------------------------------------------------------
-test("9: üç yığında betik/Make adları aynı", () => {
+test("9: üç yığında betik/görev adları aynı", () => {
   const adlar = ["kontrol", "kapi", "lint", "lint:duzelt", "tip", "sinir", "olu-kod", "uzunluk", "kopya", "test", "mutasyon"];
   for (const yg of TS_YIGINLARI) {
     const pj = sablonDosyasi("yigin", yg, "package.json");
@@ -272,8 +272,9 @@ test("9: üç yığında betik/Make adları aynı", () => {
     for (const ad of adlar.filter((a) => a !== "mutasyon" || STRYKERLI.includes(yg)))
       assert.match(pj, new RegExp(`"${ad}":`), `${yg}: npm betiği yok: ${ad}`);
   }
-  const mk = sablonDosyasi("yigin", "python-cli", "Makefile");
-  for (const ad of adlar) assert.match(mk, new RegExp(`^${ad.replace(":", "\\\\:")}:`, "m"), `python-cli: make hedefi yok: ${ad}`);
+  const gorev = sablonDosyasi("yigin", "python-cli", "scripts", "gorev.py");
+  for (const ad of adlar)
+    assert.match(gorev, ad === "kontrol" ? /^KONTROL = /m : new RegExp(`^    "${ad}": `, "m"), `python-cli: görev yok: ${ad}`);
 });
 
 test("9: mutasyon eşiği 60'ta kırar (stryker break 60, python eşik betiği)", () => {

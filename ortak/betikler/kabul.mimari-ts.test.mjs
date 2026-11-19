@@ -1,6 +1,6 @@
 // TS yığınlarının (hono-workers, vite-react, astro-site) mimari kural kabulü: .dependency-cruiser.cjs
 // yapılandırmaları şablon dosyaları üzerinde, ağsız ve depcruise çalıştırmadan sınanır. Gerçek çalıştırma
-// (iskelet temiz, her kural bilerek kırılınca kırmızı) kök `make kontrol`un kir adımındadır
+// (iskelet temiz, her kural bilerek kırılınca kırmızı) kök `gorev.py kontrol`un kir adımındadır
 // (betikler/kir/<yigin>.mimari.sh); burada kural şekli, kalıp isabeti, kir senaryolarının varlığı ve ADR'ler.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";

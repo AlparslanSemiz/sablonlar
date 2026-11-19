@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# vite-react paket boyutu bütçesini bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# vite-react paket boyutu bütçesini bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   vite-react.boyut.sh liste [<ürün>]     -> her satır: ad|kapı komutu|beklenen hata çıktısı (regex)
 #   vite-react.boyut.sh uygula <ad> <ürün> -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: dist aşımı (public/ altına sıkıştırılamaz bir dosya; dist-tek'e girmez, çünkü o derlemede

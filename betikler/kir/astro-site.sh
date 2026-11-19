@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# astro-site ürününde kapıları bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# astro-site ürününde kapıları bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   astro-site.sh liste                    -> her satır: ad|kapı komutu|beklenen hata çıktısı (regex)
 #   astro-site.sh uygula <ad> <ürün-dizini> -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: worker/core'a yasak import, worker<->src sınırı, aşırı karmaşık/uzun fonksiyon, çok

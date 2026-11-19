@@ -25,4 +25,4 @@ npm'de TypeScript `latest` 7.0.2 (yerel derleyici). dependency-cruiser 18.8.0 ya
 
 ## Çıkış planı (2Y)
 
-dependency-cruiser TS 7.1 desteğiyle çıkınca `typescript@^7.1`'e geçilir ve `make kontrol` yeşilse birleştirilir.
+dependency-cruiser TS 7.1 desteğiyle çıkınca `typescript@^7.1`'e geçilir ve `npm run kontrol` yeşilse birleştirilir.

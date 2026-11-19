@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# hono-workers worker boyutu bütçesini bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# hono-workers worker boyutu bütçesini bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   hono-workers.boyut.sh liste [<ürün>]     -> her satır: ad|kapı komutu|beklenen hata çıktısı (regex)
 #   hono-workers.boyut.sh uygula <ad> <ürün> -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryo: scripts.boyut içindeki `--sinir` değeri 500'e büyütülür (worker_kb eşiğinin üstü); check_gates

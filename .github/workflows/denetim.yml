@@ -39,5 +39,5 @@ jobs:
             npm audit --omit=dev
           else
             uv sync --locked
-            make denetim
+            uv run python -m scripts.gorev denetim
           fi

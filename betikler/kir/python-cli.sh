@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# python-cli (urun) için kapı kırma senaryoları; uret-ve-dene.sh çağırır.
+# python-cli (urun) için kapı kırma senaryoları; gorev.py dene çağırır.
 #   python-cli.sh liste                  -> her satır: ad|kapı komutu|beklenen hata çıktısı (regex)
-#   python-cli.sh uygula <ad> <urun>     -> bozmayı üründe uygular (geri alma uret-ve-dene.sh'ın işi)
+#   python-cli.sh uygula <ad> <urun>     -> bozmayı üründe uygular (geri alma gorev.py dene'ın işi)
 # Senaryolar: core'a yasak import (sinir), bilişsel karmaşıklık 16 (complexipy), 0 taranan dosya (sinir),
 # 5 parametre (ruff PLR0913), 51 satırlık fonksiyon ve 301 satırlık dosya (scripts/uzunluk.py),
 # 4 iç içe blok (ruff PLR1702), kopya blok (jscpd), eşiğin 500 yapılması (pyproject; check_gates),
@@ -12,15 +12,15 @@ set -euo pipefail
 SAHTE_PATH='PATH="$PWD/.kir-sahte:$PWD/.venv/bin:$PATH" .venv/bin/python scripts/sinir.py'
 
 liste() {
-  echo 'yasak-import|make sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1'
-  echo 'karmasiklik|make karmasiklik|asiri_karmasik +16 .*FAILED'
-  echo 'cok-parametre|make lint|too-many-arguments: Too many arguments.*\(5 > 4\)'
-  echo 'uzun-fonksiyon|make uzunluk|UZUNLUK KAPISI KIRMIZI: .*uzun_fonksiyon\(\) 51 satir'
-  echo 'uzun-dosya|make uzunluk|UZUNLUK KAPISI KIRMIZI: .*dosya 301 satir'
-  echo 'ic-ice-blok|make lint|too-many-nested-blocks: Too many nested blocks'
-  echo 'kopya-blok|make kopya|Found [1-9][0-9]* clones'
-  echo 'esik-500|make kapi|KAPI UYUMU KIRMIZI'
-  echo 'yeni-bastirma|make kapi|noqa bastirma sayisi [0-9]+ > taban'
+  echo 'yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1'
+  echo 'karmasiklik|uv run python -m scripts.gorev karmasiklik|asiri_karmasik +16 .*FAILED'
+  echo 'cok-parametre|uv run python -m scripts.gorev lint|too-many-arguments: Too many arguments.*\(5 > 4\)'
+  echo 'uzun-fonksiyon|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*uzun_fonksiyon\(\) 51 satir'
+  echo 'uzun-dosya|uv run python -m scripts.gorev uzunluk|UZUNLUK KAPISI KIRMIZI: .*dosya 301 satir'
+  echo 'ic-ice-blok|uv run python -m scripts.gorev lint|too-many-nested-blocks: Too many nested blocks'
+  echo 'kopya-blok|uv run python -m scripts.gorev kopya|Found [1-9][0-9]* clones'
+  echo 'esik-500|uv run python -m scripts.gorev kapi|KAPI UYUMU KIRMIZI'
+  echo 'yeni-bastirma|uv run python -m scripts.gorev kapi|noqa bastirma sayisi [0-9]+ > taban'
   echo 'mimari-yer-tutucu|python3 scripts/mimari_denetim.py|MIMARI\.md yer tutucu içeriyor'
   # Gerçek import-linter 0 dosyayı hiç raporlamaz; çıktısı "Analyzed 0 files" olan bir araç taklit edilir.
   echo "sifir-modul|$SAHTE_PATH|SINIR KAPISI KIRMIZI: taranan dosya sayisi 0"

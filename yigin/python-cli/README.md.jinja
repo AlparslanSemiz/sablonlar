@@ -11,28 +11,28 @@ uv sync --locked
 cp .env.example .env
 uv run {{ ad }} notes add "ilk not"
 uv run {{ ad }} notes list
-make kontrol
+uv run python -m scripts.gorev kontrol
 ```
 
-`make kurulum` bağımlılıkları kurar ve commit öncesi kancayı açar (sistemde `lefthook` ve `gitleaks` olmalı).
+`uv run python -m scripts.gorev kurulum` bağımlılıkları kurar ve commit öncesi kancayı açar (sistemde `lefthook` ve `gitleaks` olmalı).
 
 ## Komutlar
 
 | Komut | Ne yapar |
 |---|---|
-| `make kontrol` | tek kapı: lint, tip, sınır{% if seviye == 'urun' %}, ölü kod{% endif %}, uzunluk, test{% if 'llm' in profiller %}, eval{% endif %} (CI ile aynı) |
-| `make lint` / `make lint:duzelt` | ruff denetimi / biçimle ve düzelt |
-| `make tip` | pyright strict |
-| `make sinir` | import-linter; taranan dosya sayısı 0 ise kırmızı |
-| `make olu-kod` | vulture{% if seviye == 'prototip' %} (prototipte `kontrol` dışında){% endif %} |
-| `make uzunluk` | dosya uzunluğu (≤ {{ esik_dosya }} satır) |
-| `make test` | pytest{% if seviye == 'urun' %} + core kapsaması (≥ %{{ esik_kapsama }}){% endif %} |
+| `uv run python -m scripts.gorev kontrol` | tek kapı: lint, tip, sınır{% if seviye == 'urun' %}, ölü kod{% endif %}, uzunluk, test{% if 'llm' in profiller %}, eval{% endif %} (CI ile aynı) |
+| `uv run python -m scripts.gorev lint` / `uv run python -m scripts.gorev lint:duzelt` | ruff denetimi / biçimle ve düzelt |
+| `uv run python -m scripts.gorev tip` | pyright strict |
+| `uv run python -m scripts.gorev sinir` | import-linter; taranan dosya sayısı 0 ise kırmızı |
+| `uv run python -m scripts.gorev olu-kod` | vulture{% if seviye == 'prototip' %} (prototipte `kontrol` dışında){% endif %} |
+| `uv run python -m scripts.gorev uzunluk` | dosya uzunluğu (≤ {{ esik_dosya }} satır) |
+| `uv run python -m scripts.gorev test` | pytest{% if seviye == 'urun' %} + core kapsaması (≥ %{{ esik_kapsama }}){% endif %} |
 {%- if 'llm' in profiller %}
-| `make eval` | LLM eval kapısı: sahte sağlayıcı, ağ yok; doğruluk ≥ %{{ esik_llm_eval }} (`make kontrol` içinde) |
+| `uv run python -m scripts.gorev eval` | LLM eval kapısı: sahte sağlayıcı, ağ yok; doğruluk ≥ %{{ esik_llm_eval }} (`uv run python -m scripts.gorev kontrol` içinde) |
 {%- endif %}
-| `make mutasyon` | mutmut{% if seviye == 'urun' %} + puan eşiği (≥ %{{ esik_mutasyon }}); haftalık CI{% else %} (prototipte elle){% endif %} |
-| `make denetim` | pip-audit (bağımlılık açıkları) |
-| `make gizli` | `gitleaks git` ile geçmiş taraması |
+| `uv run python -m scripts.gorev mutasyon` | mutmut{% if seviye == 'urun' %} + puan eşiği (≥ %{{ esik_mutasyon }}); haftalık CI{% else %} (prototipte elle){% endif %} |
+| `uv run python -m scripts.gorev denetim` | pip-audit (bağımlılık açıkları) |
+| `uv run python -m scripts.gorev gizli` | `gitleaks git` ile geçmiş taraması |
 
 {% if profiller -%}
 ## Profiller
@@ -53,7 +53,7 @@ export APP_LLM_MODEL=model-adi
 - **Sert bütçe:** günlük istek (`APP_LLM_ISTEK_GUNLUK`, öntanımlı 50) ve token tavanı (`APP_LLM_TOKEN_TAVANI`, 20000). Tavan aşılacaksa sağlayıcı çağrılmaz, komut hata verir. Sayaç `data/llm_sayac.json` dosyasındadır (UTC günü).
 - **Sürümlü istemler:** `src/{{ paket }}/features/llm/istemler/<ad>.v<N>.md`; eski sürüm silinmez.
 - **Çıktı şeması:** cevap JSON olmalı (`ozet`, `anahtar_kelimeler`); uymayan cevap hatadır.
-- **Eval:** `evals/llm/ozet.jsonl` seti `make eval` ile sahte sağlayıcıyla koşar (CI'da ağ ve anahtar yok); eşik ortak `esikler.toml` içindeki `llm_eval`. Model kalitesini ölçmez; gerçek model için kendi setini elle dene.
+- **Eval:** `evals/llm/ozet.jsonl` seti `uv run python -m scripts.gorev eval` ile sahte sağlayıcıyla koşar (CI'da ağ ve anahtar yok); eşik ortak `esikler.toml` içindeki `llm_eval`. Model kalitesini ölçmez; gerçek model için kendi setini elle dene.
 - Sağlayıcı: OpenAI uyumlu `/chat/completions` (`APP_LLM_URL`, yalnız `https://`). Ayrıntı: `docs/adr/0010-llm-katmani.md`.
 
 {% endif -%}
@@ -108,6 +108,6 @@ Yeni özellik: `features/notes` klasörünü kopyala, adı değiştir, `cli.py` 
 copier update --defaults
 ```
 
-Çakışma olursa işaretleri çöz, sonra `make kontrol`. Ortak iş akışlarının etiketi (`ci_surum`, şu an `{{ ci_surum }}`) `.copier-answers.yml` içindedir.
+Çakışma olursa işaretleri çöz, sonra `uv run python -m scripts.gorev kontrol`. Ortak iş akışlarının etiketi (`ci_surum`, şu an `{{ ci_surum }}`) `.copier-answers.yml` içindedir.
 
 Kurallar ve eşikler: `AGENTS.md`. Mimari: `docs/MIMARI.md`. Kararlar: `docs/adr/`. Lisans: MIT.

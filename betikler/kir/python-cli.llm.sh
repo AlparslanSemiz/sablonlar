@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# python-cli `llm` profili için kapı kırma senaryoları (kir eklentisi); uret-ve-dene.sh çağırır.
+# python-cli `llm` profili için kapı kırma senaryoları (kir eklentisi); gorev.py dene çağırır.
 #   python-cli.llm.sh liste <urun>        -> profil seçili değilse boş; seçiliyse ad|kapı komutu|regex satırları
-#   python-cli.llm.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri alma uret-ve-dene.sh'ın işi)
-# Senaryolar: bütçe kesicinin istek tavanı denetimi kapatılır (make test), çekirdeğe yasak import (make sinir),
-# eval setinin beklenenleri bozulur (make eval, eşik altı).
+#   python-cli.llm.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri alma gorev.py dene'ın işi)
+# Senaryolar: bütçe kesicinin istek tavanı denetimi kapatılır (uv run python -m scripts.gorev test), çekirdeğe yasak import (uv run python -m scripts.gorev sinir),
+# eval setinin beklenenleri bozulur (uv run python -m scripts.gorev eval, eşik altı).
 set -euo pipefail
 
 profil_secili() {
@@ -19,9 +19,9 @@ profil_secili() {
 
 liste() {
   profil_secili "${1:-.}" llm || return 0
-  echo 'llm-butce-kesici|make test|FAILED tests/unit/test_llm_.*butce'
-  echo 'llm-yasak-import|make sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1'
-  echo 'llm-eval-esik|make eval|LLM EVAL KIRMIZI: dogruluk %[0-9]+ < esik %[0-9]+'
+  echo 'llm-butce-kesici|uv run python -m scripts.gorev test|FAILED tests/unit/test_llm_.*butce'
+  echo 'llm-yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1'
+  echo 'llm-eval-esik|uv run python -m scripts.gorev eval|LLM EVAL KIRMIZI: dogruluk %[0-9]+ < esik %[0-9]+'
 }
 
 uygula() {

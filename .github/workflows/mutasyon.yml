@@ -39,7 +39,7 @@ jobs:
           if [ "$TUR" = node ]; then npm ci --ignore-scripts; else uv sync --locked; fi
       - name: Mutasyon
         run: |
-          if [ "$TUR" = node ]; then npm run mutasyon; else make mutasyon; fi
+          if [ "$TUR" = node ]; then npm run mutasyon; else uv run python -m scripts.gorev mutasyon; fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with:

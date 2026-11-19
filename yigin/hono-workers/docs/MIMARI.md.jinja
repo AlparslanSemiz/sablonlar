@@ -108,7 +108,7 @@ Sınır denetimi aracı: dependency-cruiser (`.dependency-cruiser.cjs`): core/us
 - [x] Göç aracı: D1 migrations (`migrations/`)
 - [x] RFC 9457 hata biçimi ve tek global yakalayıcı
 - [x] İstek kimlikli JSON log, kişisel veri yok
-- [x] Kod kalitesi kapıları, tek `make kontrol`, kanca ve CI
+- [x] Kod kalitesi kapıları, tek `npm run kontrol`, kanca ve CI
 - [ ] CI geçince otomatik deploy (`vars.CF_ENABLED=true` ile ürün açar ve doğrular)
 - [ ] Ayrı geliştirme ve canlı veritabanı (ürün: `wrangler d1 create`)
 - [x] LICENSE, AGENTS.md, `docs/adr/`
@@ -128,6 +128,6 @@ Bkz. `RISKS.md`. Açık sorular: <ürün>.
 
 ## İlk PR'lar
 
-1. P0: şablondan repo, Adım 0, `database_id`, `make kontrol` yeşil.
+1. P0: şablondan repo, Adım 0, `database_id`, `npm run kontrol` yeşil.
 2. İlk gerçek özellik `links` kalıbıyla{% if ozellik != 'links' %} (ilk özelliğin adı: `{{ ozellik }}`){% endif %}.
 

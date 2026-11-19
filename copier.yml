@@ -9,7 +9,7 @@ _answers_file: .copier-answers.yml
 
 # Güncellemeden (copier update) sonra gösterilir: kapıları çalıştır, üretilen anlık görüntüleri yenile.
 _message_after_update: >-
-  Güncelleme bitti. Önce `make kontrol` çalıştır; tip ya da openapi farkında
+  Güncelleme bitti. Önce `{% if yigin == 'python-cli' %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır; tip ya da openapi farkında
   `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.
   Çakışma kaldıysa `git diff --name-only --diff-filter=U` ve `*.rej` dosyalarına bak.
 

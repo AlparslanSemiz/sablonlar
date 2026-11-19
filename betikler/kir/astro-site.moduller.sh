@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# astro-site modül kapılarını (blog, waitlist) bilerek kırar (uret-ve-dene.sh çağırır; yalnız urun seviyesi).
+# astro-site modül kapılarını (blog, waitlist) bilerek kırar (gorev.py dene çağırır; yalnız urun seviyesi).
 #   astro-site.moduller.sh liste <urun>        -> seçili modüllerin ad|komut|regex satırları; modül yoksa boş
 #   astro-site.moduller.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri almayı çağıran yapar: git)
 # Senaryolar: blog RSS sıralaması ve içerik şeması; waitlist Turnstile, çift onay, silme, süreli temizlik ve

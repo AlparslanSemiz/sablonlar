@@ -35,7 +35,7 @@ test("kök README: astro-site, profiller/moduller/masaustu soruları, kombinasyo
   for (const [k, ne] of [
     [/astro-site/, "astro-site yığını"], [/profiller/, "profiller sorusu"], [/moduller/, "moduller sorusu"], [/masaustu/, "masaustu sorusu"],
     [/betikler\/kombinasyonlar/, "kombinasyon dizini"], [/betikler\/kir/, "kir eklentileri"], [/zamanli/, "zamanli profili"], [/\bllm\b/, "llm profili"],
-    [/belge/, "belge profili"], [/blog/, "blog modülü"], [/waitlist/, "waitlist modülü"], [/alt-alan/, "alt-alan modülü"], [/make e2e/, "make e2e"],
+    [/belge/, "belge profili"], [/blog/, "blog modülü"], [/waitlist/, "waitlist modülü"], [/alt-alan/, "alt-alan modülü"], [/gorev\.py e2e/, "gorev.py e2e"],
   ])
     assert.match(r, k, `kök README'de yok: ${ne}`);
   assert.match(r, /liste/, "kir eklentisi protokolü (liste/uygula) anlatılmıyor");
@@ -65,9 +65,9 @@ test("kombinasyon dizini: en az 13 kombinasyon ve istenen dokuz yeni/eski kombin
   assert.ok(var_("vite-react", "urun", /^masaustu: true$/m), "vite-react urun masaustu=true yok");
 });
 
-test("Makefile: kombinasyonlar dizinden okunur; e2e hedefi astro-site urun'ü de kapsar", () => {
-  const m = oku("Makefile");
-  assert.match(m, /wildcard betikler\/kombinasyonlar\/\*\.yml/);
+test("gorev.py: kombinasyonlar dizinden okunur; e2e görevi astro-site urun'ü de kapsar", () => {
+  const m = oku("betikler", "gorev.py");
+  assert.match(m, /kombinasyonlar/);
   assert.match(m, /astro-site-urun/);
 });
 
@@ -83,7 +83,7 @@ test("vite-react masaustu: ADR Tauri yerel derlemesinin kök kabulden çıkarıl
   const dizin = join(KOK, "yigin", "vite-react", "docs", "adr");
   const adr = readdirSync(dizin).filter((a) => /tauri/i.test(a)).map((a) => readFileSync(join(dizin, a), "utf8")).join("\n");
   assert.match(adr, /yerel derleme|tauri build/i);
-  assert.match(adr, /kök kabul|make kontrol/i);
+  assert.match(adr, /kök kabul|npm run kontrol/i);
   assert.match(readFileSync(join(KOK, "yigin", "vite-react", "README.md.jinja"), "utf8"), /[iİ]mzasız|[iİ]mzalanmamış/);
 });
 

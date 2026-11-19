@@ -3,7 +3,16 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## v0.5.0 (2026-11-19)
+
+K36 göçü: Make ve shell görev girişleri kalkar; görev girişleri Python ya da TypeScript, testli.
+
+- **Kırıcı:** ürünlerde `make` yok. hono-workers, vite-react, astro-site: `make <ad>` yerine `npm run <ad>` (`make kur` yerine `npm run kur`, `make lint-duzelt` yerine `npm run lint:duzelt`, `make openapi` yerine `npm run openapi:yaz`, `make tipler-kontrol` yerine `npm run tipler:kontrol`). python-cli: `make <ad>` yerine `uv run python -m scripts.gorev <ad>` (`scripts/gorev.py`; `make kurulum` yerine `... gorev kurulum`). Kapı adları ve seviye/profil koşulları aynıdır. `copier update` ürünlerden `Makefile`ı siler; lefthook, CI ve belgelerdeki çağrıları yeni komutlarla değiştirin.
+- Kök: `Makefile` ve `betikler/uret-ve-dene.sh` yerine `betikler/gorev.py` (alt komutlar `kontrol`, `ortak-test`, `uret`, `e2e`, `kombinasyonlar`, `dene`); `kontrol` kombinasyonları varsayılan 3 paralel koşar (`--j`), `--kombinasyon <ad>` tek kombinasyon seçer. Birim testleri `betikler/test_gorev.py`.
 - `ortak/iz/` (K37): bağımlılıksız iz kütüphanesi, Python + TypeScript eş uygulama; adım günlüğü, hash zincirli karar defteri, köken kartı, maskeleme, altın dosyalı çapraz test.
+- `--kombinasyon` tekrarlanabilir.
+- `check_gates` uzunluk sınırlarını `Makefile` yerine `scripts/gorev.py`den okur.
+- Depoda `Makefile` kalmadığı test edilir (`test_gorev.py`); `betikler/kir/*.sh` ve `arac.sh` ayrı işte taşınacak.
 
 ## v0.4.0 (2026-11-19)
 

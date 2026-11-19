@@ -6,7 +6,7 @@ Temiz mimari sınırları, kod kalitesi kapıları ve CI ilk commit'ten hazırd�
 
 ## İlk kurulum
 
-1. `cp .dev.vars.example .dev.vars`; `npm ci --ignore-scripts`; `make kontrol` yeşil olmalı.
+1. `cp .dev.vars.example .dev.vars`; `npm ci --ignore-scripts`; `npm run kontrol` yeşil olmalı.
 2. Her ortam için ayrı veritabanı aç (AB konumuyla, aşağıya bak) ve çıkan kimlikleri `wrangler.jsonc` içindeki
    üç `database_id` alanına yaz (üst düzey = yerel/test, `env.staging`, `env.production`):
    `npx wrangler d1 create {{ ad }}-db --jurisdiction eu`, `... {{ ad }}-db-staging ...`, `... {{ ad }}-db-production ...`.
@@ -21,7 +21,7 @@ Temiz mimari sınırları, kod kalitesi kapıları ve CI ilk commit'ten hazırd�
 
 | Komut                                | Ne yapar                                                                 |
 | ------------------------------------ | ------------------------------------------------------------------------ |
-| `make kontrol` (= `npm run kontrol`) | biome, tsc, Worker tipi kayması, dosya uzunluğu, dependency-cruiser (0 modül kırmızı){% if seviye == 'urun' %}, knip, vitest + kapsama{% else %}, vitest{% endif %}, OpenAPI anlık görüntüsü (kenar testi), Worker paket boyutu |
+| `npm run kontrol` (= `npm run kontrol`) | biome, tsc, Worker tipi kayması, dosya uzunluğu, dependency-cruiser (0 modül kırmızı){% if seviye == 'urun' %}, knip, vitest + kapsama{% else %}, vitest{% endif %}, OpenAPI anlık görüntüsü (kenar testi), Worker paket boyutu |
 | `npm run tipler`                     | `worker-configuration.d.ts` yeniden üretilir (`wrangler types`); `wrangler.jsonc` değişince çalıştır ve commit et |
 | `npm run openapi:yaz`                | `docs/openapi.json` uygulamanın `/openapi.json` çıktısından yeniden yazılır (sözleşmeyi bilerek değiştirince) |
 | `npm run boyut`                      | `wrangler deploy --dry-run` paketinin gzip boyutu, bütçe {{ esik_worker_kb }} kB (`worker_kb`) |
@@ -37,7 +37,7 @@ Ayrıntı ve gerekçe: `docs/adr/0011-worker-tipleri-openapi-boyut.md`.
 
 - **Worker tipleri:** `worker-configuration.d.ts` commit'lidir (`wrangler types --include-runtime=false --strict-vars=false`; wrangler
   sürümü `package-lock.json`'da sabit). `wrangler.jsonc`'e bağlama ya da değişken eklersen `npm run tipler` çalıştır ve dosyayı
-  commit et; `make kontrol` dosyayı yeniden üretip karşılaştırır, ayrışırsa kırmızıdır. Telemetri kapalıdır (`WRANGLER_SEND_METRICS=false`).
+  commit et; `npm run kontrol` dosyayı yeniden üretip karşılaştırır, ayrışırsa kırmızıdır. Telemetri kapalıdır (`WRANGLER_SEND_METRICS=false`).
 - **OpenAPI:** `docs/openapi.json` sıralı JSON'dur; `src/openapi.test.ts` (workerd) uygulamanın belgesiyle derin karşılaştırır ve
   ayrışırsa `npm run openapi:yaz` önerir. Kırıcı değişiklik PR'da `oasdiff breaking` ile ayrıca denetlenir (CI `openapi` girdisi).
 - **Paket boyutu:** `npm run boyut` ağsız `wrangler deploy --dry-run --outdir .wrangler/kuru` çıktısının (production ortamı) gzip boyutunu
@@ -80,7 +80,7 @@ Bu ürün şu profillerle üretildi: {{ profiller | join(', ') }} (`.copier-answ
 - **Sağlayıcı:** OpenAI uyumlu `chat/completions` ucu (`LLM_BASE_URL`, `LLM_MODEL`); tek adaptör `src/features/llm/saglayici-http.ts`. Başka sağlayıcı = yalnız bu dosya (ADR 0009).
 - **Sert bütçe kesici:** günlük istek ve token tavanı (`LLM_GUNLUK_ISTEK`, `LLM_GUNLUK_TOKEN`, `LLM_MAKS_CIKTI_TOKEN`; `wrangler.jsonc` `vars`) çağrıdan ÖNCE D1 `llm_kullanim` sayacında atomik rezerve edilir. Tavan dolunca sağlayıcıya gidilmez (429).
 - **İstemler:** `src/features/llm/istemler.ts` sürümlüdür; yayımlanmış sürüm değiştirilmez, yeni sürüm eklenir.
-- **Eval:** `evals/ozet.jsonl` kayıtlı yanıtlarla `npm run eval` (ağ yok); doğruluk eşiği `ortak/esikler.toml` `llm_eval` (şu an %{{ esik_llm_eval }}), `make kontrol` ve CI'da çalışır. İstemi ya da şemayı değiştirince eval setini de güncelle.
+- **Eval:** `evals/ozet.jsonl` kayıtlı yanıtlarla `npm run eval` (ağ yok); doğruluk eşiği `ortak/esikler.toml` `llm_eval` (şu an %{{ esik_llm_eval }}), `npm run kontrol` ve CI'da çalışır. İstemi ya da şemayı değiştirince eval setini de güncelle.
 - **Secret (yalnız ad):** `LLM_API_KEY` (`npx wrangler secret put LLM_API_KEY --env production`). Anahtar repoya, loga ve yanıta girmez. Anahtar yoksa uç 503 döner.
 - **Gizlilik:** kullanıcı metni üçüncü taraf sağlayıcıya gider; kişisel veri varsa `docs/MIMARI.md` Adım 0'da değerlendir.
 {%- endif %}

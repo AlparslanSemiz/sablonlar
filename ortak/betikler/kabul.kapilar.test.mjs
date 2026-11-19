@@ -1,7 +1,7 @@
 // Kabul testleri (deterministik kapılar): yalnız kabul ölçütlerinden ve dışarıdan görünen davranıştan
 // türetilir. Makine durumuna bağlı değildir: repo yolu testin konumundan bulunur, yazılanlar mkdtemp
 // altındadır, alt süreçlere zaman aşımı verilir. 3 yığın x 2 seviye üretimi ve kırma senaryoları
-// kökteki `make kontrol` ile (betikler/uret-ve-dene.sh) ayrıca doğrulanır.
+// kökteki `gorev.py kontrol` ile (betikler/gorev.py) ayrıca doğrulanır.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -73,7 +73,7 @@ test("kabul 1: copier.yml, pyproject, jscpd, stryker ve uzunluk argümanında el
   for (const yg of TS_YIGINLARI) {
     assert.ok(!/--sinir\s+\d/.test(sablon("yigin", yg, "package.json")), `${yg}: uzunluk betiği düz sayı`);
   }
-  assert.ok(!/--(fonksiyon|dosya)\s+\d/.test(sablon("yigin", "python-cli", "Makefile")), "python uzunluk argümanı düz sayı");
+  assert.ok(!/--(fonksiyon|dosya)\s+\d/.test(sablon("yigin", "python-cli", "scripts", "gorev.py")), "python uzunluk argümanı düz sayı");
 });
 
 test("kabul 1: stryker break eşiği esikler.toml'dan üretilir (düz sayı yok)", () => {
@@ -110,8 +110,8 @@ test("kabul 3: ruff PLR0913/PLR0917/PLR1702 preview ve explicit-preview-rules il
   assert.match(py, /^explicit-preview-rules\s*=\s*true/m);
   assert.match(py, /complexipy==9\.0\.0/);
   assert.match(py, /\[tool\.complexipy\]/);
-  const mk = sablon("yigin", "python-cli", "Makefile");
-  assert.match(mk, /^kontrol:.*karmasiklik/m);
+  const mk = sablon("yigin", "python-cli", "scripts", "gorev.py");
+  assert.match(mk, /^KONTROL = \([\s\S]*"karmasiklik"/m);
   assert.match(mk, /complexipy/);
 });
 
@@ -146,7 +146,7 @@ test("kabul 4: jscpd üç yığında kontrol zincirinde, deterministik modda ve 
   for (const dizin of ["node_modules", ".venv", "dist"]) assert.ok(cfg.includes(dizin), `jscpd ${dizin} taramayı dışlamıyor`);
   for (const yg of YIGINLAR) {
     assert.match(sablon("yigin", yg, ".jscpd.json"), /include\s+'ortak\/jscpd\.json\.jinja'/, `${yg}: jscpd yapılandırması ortak'tan değil`);
-    const kontrol = yg === "python-cli" ? sablon("yigin", yg, "Makefile") : sablon("yigin", yg, "package.json");
+    const kontrol = yg === "python-cli" ? sablon("yigin", yg, "scripts", "gorev.py") : sablon("yigin", yg, "package.json");
     assert.match(kontrol, /kopya/, `${yg}: kopya kapısı yok`);
     assert.ok(!/--semantic|--similarity/.test(kontrol), `${yg}: deterministik olmayan mod`);
   }
@@ -280,10 +280,10 @@ test("kabul 7: node-kontrol ve python-kontrol check_gates ve mimari_denetim'i ay
   }
 });
 
-test("kabul 7: kök ci.yml ve make ortak-test Python unittest'lerini koşar", () => {
+test("kabul 7: kök ci.yml ve gorev.py ortak-test Python unittest'lerini koşar", () => {
   assert.match(oku(".github", "workflows", "ci.yml"), /unittest discover/);
-  const mk = oku("Makefile");
-  assert.match(mk, /ortak-test:[\s\S]*?unittest discover/);
+  const mk = oku("betikler", "gorev.py");
+  assert.match(mk, /def ortak_test[\s\S]*?unittest/);
 });
 
 // --- Ölçüt 10: ADR kapı tablosu ve RISKS ------------------------------------------------
@@ -312,18 +312,15 @@ test("kabul 10: RISKS.md'lerde 'araçla denetlenmiyor' kalmamıştır; kalan bo�
 });
 
 // --- kir regex'i '-' ile başlayabilir: grep'e -e ile verilir ------------------------------
-test("kir: uret-ve-dene.sh içindeki her grep -E ... \"$regex\" çağrısı -e kullanır; '--sinir' regex'i eşleşir", () => {
-  const satirlar = oku("betikler", "uret-ve-dene.sh").split("\n");
-  const cagrilar = satirlar.filter((s) => /grep -E\w*\b.*"\$regex"/.test(s));
-  assert.ok(cagrilar.length >= 2, "regex ile grep çağrısı bulunamadı");
-  for (const s of cagrilar) {
-    assert.match(s, /grep -E\w* -e "\$regex"/, `grep -E çağrısı -e içermiyor: ${s.trim()}`);
-  }
+test("kir: gorev.py kir regex'ini grep'e değil Python re.search'e verir; '--sinir' regex'i eşleşir", () => {
+  const s = oku("betikler", "gorev.py");
+  assert.match(s, /re\.search\(regex,/, "regex re.search ile eşleştirilmiyor");
+  assert.doesNotMatch(s, /"grep"/, "grep çağrısı kalmış");
   const kir = oku("betikler", "kir", "hono-workers.boyut.sh").match(/^boyut-sinir-gevsetme\|[^|]*\|(.+)$/m);
   assert.ok(kir, "hono-workers.boyut.sh regex satırı yok");
-  const r = spawnSync("grep", ["-E", "-e", kir[1]], {
+  const r = spawnSync("python3", ["-B", "-c", "import re,sys; sys.exit(0 if re.search(sys.argv[1], sys.stdin.read(), re.M) else 1)", kir[1]], {
     input: "KAPI UYUMU KIRMIZI: scripts.boyut --sinir 500 > worker_kb 300 kB\n",
     encoding: "utf8",
   });
-  assert.equal(r.status, 0, `grep -E -e rc=${r.status}: ${r.stderr}`);
+  assert.equal(r.status, 0, `re.search rc=${r.status}: ${r.stderr}`);
 });

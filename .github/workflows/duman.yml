@@ -1,5 +1,5 @@
 # Günlük duman: her kombinasyon (betikler/kombinasyonlar/*.yml) EN YENİ bağımlılıklarla (npm update /
-# uv lock --upgrade + uv sync) üretilir ve `make kontrol` koşar. Amaç: kilit dosyalarının eskimesi
+# uv lock --upgrade + uv sync) üretilir ve `kontrol` koşar. Amaç: kilit dosyalarının eskimesi
 # yüzünden değil, yukarı akış sürümleri yüzünden kırılan şablonu erken yakalamak. Yalnız zamanlı ve
 # elle tetiklenir; PR'ı engellemez. Hata iş kırmızısıyla bildirilir (GitHub, workflow sahibine e-posta atar);
 # hata yutulmaz. Zamanlı iş akışları yalnız varsayılan daldan koşar.
@@ -61,11 +61,11 @@ jobs:
         with:
           node-version-file: ortak/.nvmrc
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-      # uret, guncelle (npm update / uv lock --upgrade + uv sync), kur ve make kontrol; kapı kırma ve
+      # uret, guncelle (npm update / uv lock --upgrade + uv sync), kur ve kontrol; kapı kırma ve
       # copier update adımları ci.yml'dedir, burada yok.
-      - name: Üret, en yeni bağımlılıklarla güncelle, make kontrol
+      - name: Üret, en yeni bağımlılıklarla güncelle, kontrol
         env:
           AD: ${{ matrix.ad }}
           YIGIN: ${{ matrix.yigin }}
           SEVIYE: ${{ matrix.seviye }}
-        run: bash betikler/uret-ve-dene.sh "$YIGIN" "$SEVIYE" --veri-dosyasi "betikler/kombinasyonlar/$AD.yml" --adim uret,guncelle,kur,kontrol
+        run: python3 betikler/gorev.py dene "$YIGIN" "$SEVIYE" --veri-dosyasi "betikler/kombinasyonlar/$AD.yml" --adim uret,guncelle,kur,kontrol

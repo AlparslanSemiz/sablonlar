@@ -14,7 +14,7 @@
 
 ## Araçla denetim
 
-Kurallar yazılı kalmaz: CI ve `make kontrol` aracı koşar, ihlal derlemeyi kırar ve iletide düzeltme yönü yazar
+Kurallar yazılı kalmaz: CI ve `{% if yigin == 'python-cli' %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` aracı koşar, ihlal derlemeyi kırar ve iletide düzeltme yönü yazar
 (depcruise `comment`, import-linter `broken_contract_guidance`). Kural 5 ve 8 de araçla denetlenir.
 
 | Kural | Python (import-linter) | TypeScript (dependency-cruiser) |

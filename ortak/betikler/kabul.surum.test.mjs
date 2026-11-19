@@ -1,7 +1,7 @@
 // Kabul testleri: sürüm v0.4.0 (copier.yml, CHANGELOG, README), önceki sürümden güncelleme adımı
-// (betikler/uret-ve-dene.sh), günlük duman iş akışı, üretilen kurallar metni. Yalnız kabul
+// (betikler/gorev.py), günlük duman iş akışı, üretilen kurallar metni. Yalnız kabul
 // ölçütlerinden türetilir; makine durumuna bağlı değildir (repo yolu testin konumundan bulunur).
-// Güncelleme adımının gerçek koşusu (copier, geçici klon) kökteki `make kontrol` ile doğrulanır.
+// Güncelleme adımının gerçek koşusu (copier, geçici klon) kökteki `python3 betikler/gorev.py kontrol` ile doğrulanır.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -20,10 +20,11 @@ test("12: copier.yml ci_surum öntanımlısı v0.4.0", () => {
   assert.doesNotMatch(blok, /v0\.3\.0/);
 });
 
-test("12: copier.yml _message_after_update 'make kontrol' çalıştırmayı söyler; _migrations boş liste ve yorumlu örnek", () => {
+test("12: copier.yml _message_after_update kontrol görevini söyler; _migrations boş liste ve yorumlu örnek", () => {
   const y = oku("copier.yml");
   const mesaj = /^_message_after_update:\s*([\s\S]*?)(?=^\S)/m.exec(y)?.[1] ?? "";
-  assert.match(mesaj, /make kontrol/);
+  assert.match(mesaj, /npm run kontrol/);
+  assert.match(mesaj, /scripts\.gorev kontrol/);
   assert.match(mesaj, /tipler/, "tip farkında npm run tipler");
   assert.match(mesaj, /openapi/, "openapi farkında openapi:yaz");
   assert.match(y, /^_migrations:\s*\[\]\s*$/m, "_migrations boş liste olmalı");
@@ -57,33 +58,31 @@ test("12: README v0.4.0'ı, yeni kapıları, elle 'git tag v0.4.0' adımını ve
   assert.ok(!/(ghp_[A-Za-z0-9]{20,}|-----BEGIN)/.test(r), "README'de sır biçimli dizge");
 });
 
-// --- Ölçüt 13: uret-ve-dene.sh 'onceki' adımı (statik; gerçek koşu make kontrol'de) ---------------
-test("13: uret-ve-dene.sh 'onceki' adımı tanımlı, öntanımlı adımlarda, son etiketi KOK'tan okur; KOK'ta etiket oluşturmaz", () => {
-  const s = oku("betikler", "uret-ve-dene.sh");
-  const sozdizimi = spawnSync("bash", ["-n", join(KOK, "betikler", "uret-ve-dene.sh")], { encoding: "utf8", timeout: 30_000 });
+// --- Ölçüt 13: gorev.py 'onceki' adımı (statik; gerçek koşu kökteki kontrol görevinde) ---------------
+test("13: gorev.py 'onceki' adımı tanımlı, öntanımlı adımlarda, son etiketi KOK'tan okur; KOK'ta etiket oluşturmaz", () => {
+  const s = oku("betikler", "gorev.py");
+  const sozdizimi = spawnSync("python3", ["-B", "-c", "import ast,sys; ast.parse(open(sys.argv[1], encoding='utf-8').read())", join(KOK, "betikler", "gorev.py")], { encoding: "utf8", timeout: 30_000 });
   assert.equal(sozdizimi.status, 0, sozdizimi.stderr);
-  assert.match(s, /ADIMLAR="[^"]*\bonceki\b[^"]*"/, "onceki öntanımlı adımlarda değil");
-  assert.match(s, /adim_var onceki/);
-  assert.match(s, /git[^\n]*tag --sort=-v:refname/, "son etiket git tag --sort=-v:refname ile bulunur");
+  assert.match(s, /VARSAYILAN_ADIMLAR = "[^"]*\bonceki\b[^"]*"/, "onceki öntanımlı adımlarda değil");
+  assert.match(s, /def onceki_dene/);
+  assert.match(s, /"tag", "--sort=-v:refname"/, "son etiket tag --sort=-v:refname ile bulunur");
   assert.match(s, /ci_surum/, "çalışma ağacı ci_surum etiketiyle işaretlenir");
   assert.match(s, /_commit/, "_commit denetimi");
   assert.match(s, /\.rej/, ".rej denetimi");
   assert.match(s, /atla/i, "etiket yoksa ya da eşitse mesajla atlanır");
-  // KOK'ta etiket oluşturan komut yok: `git tag <ad>` yalnız $SABLON ya da geçici klonda (-C ile) çalışır.
+  // KOK'ta etiket oluşturan komut yok: "tag" ekleyen çağrılar yalnız şablon kopyasında ya da geçici klonda çalışır.
   for (const satir of s.split("\n")) {
-    if (!/\btag\b/.test(satir) || /--sort|--list|\btag -l\b|^\s*#/.test(satir)) continue;
-    if (!/git/.test(satir)) continue;
-    assert.doesNotMatch(satir, /git tag\b/, `KOK dizininde etiket atar gibi: ${satir.trim()}`);
-    assert.match(satir, /-C "?\$\{?(SABLON|KLON|ONCEKI)/i, `etiket yalnız geçici klonda atılmalı: ${satir.trim()}`);
+    if (!/"tag"/.test(satir) || /--sort|--list|^\s*#/.test(satir)) continue;
+    assert.match(satir, /git_zorunlu\((self\.sablon|klon),/, `etiket yalnız şablon kopyasında ya da geçici klonda atılmalı: ${satir.trim()}`);
   }
 });
 
 test("13: 'guncelle' adımı npm update ya da uv lock --upgrade + uv sync ile en yeni bağımlılıkları kurar", () => {
-  const s = oku("betikler", "uret-ve-dene.sh");
+  const s = oku("betikler", "gorev.py");
   assert.match(s, /guncelle/);
-  assert.match(s, /npm update/);
-  assert.match(s, /uv lock --upgrade/);
-  assert.match(s, /uv sync/);
+  assert.match(s, /"npm", "update"/);
+  assert.match(s, /"lock", "--upgrade"/);
+  assert.match(s, /"uv", "sync"/);
 });
 
 // --- Ölçüt 14: duman.yml ------------------------------------------------------------------------
@@ -98,14 +97,14 @@ test("14: duman.yml yalnız schedule ve workflow_dispatch ile tetiklenir; pull_r
   assert.match(m, /cron:/);
 });
 
-test("14: duman.yml kombinasyon matrisini dizinden okur, en yeni bağımlılıklarla üretir, make kontrol koşar; hatayı iş kırmızısıyla bildirir", () => {
+test("14: duman.yml kombinasyon matrisini dizinden okur, en yeni bağımlılıklarla üretir, kontrol koşar; hatayı iş kırmızısıyla bildirir", () => {
   const m = oku(".github", "workflows", "duman.yml");
   assert.match(m, /betikler\/kombinasyonlar/);
   assert.match(m, /fromJSON\(/);
   assert.match(m, /guncelle/);
-  assert.match(m, /uret-ve-dene\.sh/);
+  assert.match(m, /gorev\.py/);
   assert.match(m, /--veri-dosyasi/);
-  assert.match(m, /make kontrol|--adim[^\n]*kontrol/);
+  assert.match(m, /--adim[^\n]*kontrol/);
   assert.doesNotMatch(m, /continue-on-error:\s*true/, "hata sessizce yutulmaz");
   assert.match(m, /timeout-minutes:/);
   assert.match(m, /persist-credentials:\s*false/);

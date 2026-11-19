@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# python-cli `belge` profili için kapı kırma senaryoları (kir eklentisi); uret-ve-dene.sh çağırır.
+# python-cli `belge` profili için kapı kırma senaryoları (kir eklentisi); gorev.py dene çağırır.
 #   python-cli.belge.sh liste <urun>        -> profil seçili değilse boş; seçiliyse ad|kapı komutu|regex satırları
-#   python-cli.belge.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri alma uret-ve-dene.sh'ın işi)
-# Senaryolar: altın dosya (Typst çıktısı) bozulur (make test), çekirdeğe yasak import (make sinir),
-# kayıt doğrulaması gevşetilir (make test): geçersiz tarih artık kabul edilir.
+#   python-cli.belge.sh uygula <ad> <urun>  -> bozmayı üründe uygular (geri alma gorev.py dene'ın işi)
+# Senaryolar: altın dosya (Typst çıktısı) bozulur (uv run python -m scripts.gorev test), çekirdeğe yasak import (uv run python -m scripts.gorev sinir),
+# kayıt doğrulaması gevşetilir (uv run python -m scripts.gorev test): geçersiz tarih artık kabul edilir.
 set -euo pipefail
 
 profil_secili() {
@@ -19,9 +19,9 @@ profil_secili() {
 
 liste() {
   profil_secili "${1:-.}" belge || return 0
-  echo 'belge-altin-test|make test|FAILED tests/unit/test_belge_core.py::test_baski_kaynagi_altin'
-  echo 'belge-yasak-import|make sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1'
-  echo 'belge-gevsek-dogrulama|make test|FAILED tests/unit/test_belge_core.py::test_kayit_coz_gecersiz_kaydi'
+  echo 'belge-altin-test|uv run python -m scripts.gorev test|FAILED tests/unit/test_belge_core.py::test_baski_kaynagi_altin'
+  echo 'belge-yasak-import|uv run python -m scripts.gorev sinir|SINIR KAPISI KIRMIZI: lint-imports cikis kodu 1'
+  echo 'belge-gevsek-dogrulama|uv run python -m scripts.gorev test|FAILED tests/unit/test_belge_core.py::test_kayit_coz_gecersiz_kaydi'
 }
 
 uygula() {
