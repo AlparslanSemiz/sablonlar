@@ -1,5 +1,8 @@
 # Commit öncesi: sır taraması. Kurulum: `lefthook install`. Tam kontrol: `make kontrol`.
 pre-commit:
   commands:
+    kalinti:
+      # Cakisma kalintisi: satir basi cakisma isaretleri, *.rej ve *.orig (ortak/betikler/kapi_ek.py)
+      run: python3 ortak/betikler/kapi_ek.py kalinti {staged_files}
     gitleaks:
       run: gitleaks git --pre-commit --staged --redact --no-banner

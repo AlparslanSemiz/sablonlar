@@ -21,6 +21,7 @@ kombinasyonlar:
 ortak-test:
 	node --test 'ortak/betikler/*.test.mjs'
 	python3 -m unittest discover -s ortak/betikler -p 'test_*.py'
+	python3 ortak/betikler/kapi_ek.py kalinti
 
 # Kullanım: make uret YIGIN=vite-react SEVIYE=urun HEDEF=/tmp/urunum [EK="--ad benim-urunum"]
 uret:

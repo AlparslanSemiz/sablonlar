@@ -17,6 +17,7 @@ import tomllib
 from collections.abc import Iterator
 from pathlib import Path
 
+from kapi_ek import ek_denetle
 from kapi_python import py_yorumlari, python_denetle
 from kapi_ts import (
     URUN_DIZINLERI,
@@ -255,6 +256,7 @@ def calistir(repo: Path, esikler: Path | None, onceki: Path | None) -> list[str]
     kimlik = yigin_oku(repo, bulgu)
     if e is not None and kimlik is not None:
         bulgu += yigin_denetle(repo, e, *kimlik)
+        bulgu += ek_denetle(repo, e, *kimlik)
     sayac, sayim_bulgu = bastirma_say(repo)
     bulgu += sayim_bulgu
     taban = taban_oku(repo / ".kapi-taban.json", bulgu)

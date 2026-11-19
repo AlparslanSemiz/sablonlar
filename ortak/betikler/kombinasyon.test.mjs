@@ -153,7 +153,9 @@ function kirBetikleri() {
   const hepsi = readdirSync(dizin).filter((a) => a.endsWith(".sh"));
   return {
     ana: hepsi.filter((a) => a.split(".").length === 2),
-    eklenti: hepsi.filter((a) => a.split(".").length === 3),
+    // ortak.<ek>.sh: her yığına uygulanan eklenti (yığın adı yok).
+    ortak: hepsi.filter((a) => a.split(".").length === 3 && a.startsWith("ortak.")),
+    eklenti: hepsi.filter((a) => a.split(".").length === 3 && !a.startsWith("ortak.")),
   };
 }
 
@@ -204,6 +206,20 @@ test("kir eklentileri: yığın adı geçerli; liste <urun> answers'a göre boş
     assert.ok(YIGINLAR.includes(yigin), `${dosya}: yığın adı geçersiz`);
     assert.match(ek, /^[a-z][a-z0-9-]*$/, `${dosya}: ek adı slug değil`);
     assert.deepEqual(eklentiDenetle(join(KOK, "betikler", "kir", dosya), yigin, ek), []);
+  }
+});
+
+test("kir ortak eklentileri: ortak.<ek>.sh her yığın için geçerli ad|komut|regex satırları basar", () => {
+  const { ortak } = kirBetikleri();
+  assert.ok(ortak.includes("ortak.kalinti.sh"), "ortak.kalinti.sh yok");
+  for (const dosya of ortak) {
+    assert.match(dosya.split(".")[1], /^[a-z][a-z0-9-]*$/, `${dosya}: ek adı slug değil`);
+    for (const yigin of YIGINLAR) {
+      const r = kos("bash", [join(KOK, "betikler", "kir", dosya), "liste", urunIskeleti(`yigin: ${yigin}\nseviye: urun\n`)]);
+      assert.equal(r.status, 0, r.stderr);
+      assert.notEqual(r.stdout.trim(), "", `${dosya}: ${yigin} için liste boş`);
+      assert.deepEqual(kirSatirlariniDenetle(r.stdout, `${dosya} (${yigin})`), []);
+    }
   }
 });
 

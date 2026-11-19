@@ -47,3 +47,9 @@ llm_eval = 80
 seo_title = 60
 # SEO: meta description en çok karakter (astro-site SEO testi; boş olamaz).
 seo_aciklama = 160
+# Paket boyutu bütçesi (vite-react dist ve dist-tek), gzip kB. Ölçüm 2026-11-19: dist ~101,5 kB
+# (js+css+html), dist-tek 101,35 kB; eşik ölçümün ~%18 üstüne yuvarlandı (size-limit gzip).
+paket_kb = 120
+# Worker paketi bütçesi (hono-workers, `wrangler deploy --dry-run` çıktısı index.js), gzip kB.
+# Ölçüm 2026-11-19: ~160 kB (wrangler 4.164, bağımlılıklarla birlikte); eşik ölçümün ~%25 üstü.
+worker_kb = 200

@@ -13,7 +13,7 @@
 # v0.0.1 etiketi atılır, ürün `copier copy --vcs-ref v0.0.1` ile oradan üretilir (böylece
 # `copier update` gerçek koşullarda denenir), ürün commit'lenir, bağımlılıklar kurulur ve
 # `make kontrol` çalışır. seviye=urun ise kapılar bilerek kırılır. Betikler: kir/<yigin>.sh ve
-# kir eklentileri kir/<yigin>.<ek>.sh (profil/modül/özellik başına; hangisi uygulanır, eklentinin
+# kir eklentileri kir/<yigin>.<ek>.sh ve her yığına ortak kir/ortak.<ek>.sh (profil/modül/özellik başına; hangisi uygulanır, eklentinin
 # `liste <urun>` çıktısı belirler: üründeki .copier-answers.yml'e bakar, uygun değilse boş basar):
 #   <betik> liste [<urun>]               -> her satır: ad|kapı komutu|beklenen hata çıktısı (regex)
 #   <betik> uygula <ad> <urun>           -> bozmayı üründe uygular
@@ -160,7 +160,8 @@ kir_betigi() {
 kapi_kir() {
   local betikler=() b
   [ -f "$KIR_DIZINI/$YIGIN.sh" ] && betikler+=("$KIR_DIZINI/$YIGIN.sh")
-  for b in "$KIR_DIZINI/$YIGIN".*.sh; do [ -f "$b" ] && betikler+=("$b"); done
+  # Ortak eklentiler (kir/ortak.*.sh) her yığına uygulanır.
+  for b in "$KIR_DIZINI/$YIGIN".*.sh "$KIR_DIZINI"/ortak.*.sh; do [ -f "$b" ] && betikler+=("$b"); done
   if [ "$SEVIYE" != urun ] || [ "${#betikler[@]}" -eq 0 ]; then
     adim "kapı kırma atlandı (seviye=$SEVIYE, betik sayısı: ${#betikler[@]})"
     return 0

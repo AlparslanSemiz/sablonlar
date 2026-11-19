@@ -212,3 +212,11 @@ esik_seo_aciklama:
   type: int
   when: false
   default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('seo_aciklama') }}"
+esik_paket_kb:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('paket_kb') }}"
+esik_worker_kb:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('worker_kb') }}"

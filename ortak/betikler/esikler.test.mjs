@@ -47,6 +47,8 @@ const DEGISKENLER = {
   esik_llm_eval: "llm_eval",
   esik_seo_title: "seo_title",
   esik_seo_aciklama: "seo_aciklama",
+  esik_paket_kb: "paket_kb",
+  esik_worker_kb: "worker_kb",
 };
 
 test("esikler.toml: biçim geçerli, anahtarlar benzersiz, beklenen değerler", () => {
@@ -68,6 +70,16 @@ test("esikler.toml: biçim geçerli, anahtarlar benzersiz, beklenen değerler", 
   assert.ok(llm > 0 && llm <= 100, `llm_eval yüzde olmalı: ${llm}`);
   assert.equal(ESIKLER.get("mutasyon_dusuk"), 60);
   assert.equal(ESIKLER.get("mutasyon_yuksek"), 80);
+});
+
+test("esikler.toml: paket_kb ve worker_kb (boyut bütçesi, gzip kB) tanımlı ve makul", () => {
+  for (const k of ["paket_kb", "worker_kb"]) {
+    const v = ESIKLER.get(k);
+    assert.ok(Number.isInteger(v) && v >= 50 && v <= 1000, `${k}: ${v}`);
+  }
+  // Ölçülen boyutun (vite ~101,5 kB; hono worker ~160 kB) en az %15 üstü.
+  assert.ok(ESIKLER.get("paket_kb") >= Math.ceil(101.5 * 1.15), "paket_kb ölçümün %15 üstünde değil");
+  assert.ok(ESIKLER.get("worker_kb") >= Math.ceil(160 * 1.15), "worker_kb ölçümün %15 üstünde değil");
 });
 
 test("esikler.toml: mutasyon_yuksek >= mutasyon_dusuk >= mutasyon (stryker high/low/break)", () => {
