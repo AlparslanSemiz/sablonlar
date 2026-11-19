@@ -1,8 +1,8 @@
 # Tek kapi: CI ve ajan ayni komutu calistirir. Kapi kirilirsa kod duzeltilir, esik gevsetilmez.
-# Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni: kontrol kapi lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon (+ karmasiklik, kopya).
+# Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni: kontrol kapi lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon (+ karmasiklik, kopya, bagimlilik).
 RUN := uv run
 .NOTPARALLEL:
-.PHONY: kurulum kontrol kapi lint lint\:duzelt tip sinir olu-kod uzunluk karmasiklik kopya test mutasyon denetim gizli{% if 'llm' in profiller %} eval{% endif %}
+.PHONY: kurulum kontrol kapi lint lint\:duzelt tip sinir bagimlilik olu-kod uzunluk karmasiklik kopya test mutasyon denetim gizli{% if 'llm' in profiller %} eval{% endif %}
 
 kurulum:
 	uv sync --locked
@@ -10,9 +10,9 @@ kurulum:
 	lefthook install
 
 {% if seviye == 'urun' -%}
-kontrol: kapi lint tip sinir olu-kod uzunluk karmasiklik kopya test{% if 'llm' in profiller %} eval{% endif %}
+kontrol: kapi lint tip sinir bagimlilik olu-kod uzunluk karmasiklik kopya test{% if 'llm' in profiller %} eval{% endif %}
 {%- else -%}
-kontrol: kapi lint tip sinir uzunluk karmasiklik kopya test{% if 'llm' in profiller %} eval{% endif %}
+kontrol: kapi lint tip sinir bagimlilik uzunluk karmasiklik kopya test{% if 'llm' in profiller %} eval{% endif %}
 {%- endif %}
 
 # Kapi uyumu: yapilandirmalar esikler.toml'dan gevsetilmemis, bastirma sayisi tabani asmamis (scripts/check_gates.py)
@@ -33,6 +33,10 @@ tip:
 # import-linter + taranan dosya sayisi (0 ise kirmizi): scripts/sinir.py
 sinir:
 	$(RUN) python scripts/sinir.py
+
+# Bagimlilik hijyeni (deptry; pyproject [tool.deptry]): bildirilmemis, kullanilmayan, gecisli, dev bagimliligi kacagi
+bagimlilik:
+	$(RUN) deptry .
 
 olu-kod:
 	$(RUN) vulture
