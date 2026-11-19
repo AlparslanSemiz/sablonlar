@@ -1,0 +1,26 @@
+---
+// Kök adres: ana dile yönlendirir (meta refresh; satır içi script yok) ve dillere bağlantı verir.
+// noindex: dizinlenen sayfalar /<dil>/ altındadır; bu sayfa yalnız geçiştir ve sitemap'te yoktur.
+import { ceviri } from "../i18n";
+import { site } from "../lib/site";
+
+const hedef = `/${site.anaDil}/`;
+---
+<!doctype html>
+<html lang={site.anaDil}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="refresh" content={`0; url=${hedef}`} />
+    <meta name="robots" content="noindex,follow" />
+    <title>{site.ad}</title>
+  </head>
+  <body>
+    <main>
+      <h1>{site.ad}</h1>
+      <ul>
+        {site.diller.map((d) => <li><a href={`/${d}/`} lang={d} hreflang={d}>{ceviri(d).dilAdi}</a></li>)}
+      </ul>
+    </main>
+  </body>
+</html>

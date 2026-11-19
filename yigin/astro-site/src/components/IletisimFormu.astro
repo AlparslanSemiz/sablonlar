@@ -1,0 +1,41 @@
+---
+// İletişim formu: JS'siz de çalışır (POST /api/iletisim, 303 ile #durum bağlantısına döner; :target CSS
+// durum iletisini gösterir). Honeypot `hidden` bir sarmalayıcıdadır; Turnstile için harici betik gerekir.
+import { ceviri } from "../i18n";
+import type { Dil } from "../lib/site";
+
+interface Props {
+  dil: Dil;
+}
+
+const { dil } = Astro.props;
+const t = ceviri(dil).iletisim;
+// Herkese açık site anahtarı (sır değil). Yoksa Cloudflare'in her zaman geçen deneme anahtarı kullanılır;
+// canlı Worker gerçek gizli anahtarla doğruladığı için deneme anahtarı canlıda gönderimi geçirmez.
+const siteAnahtari = import.meta.env.PUBLIC_TURNSTILE_SITEKEY || "1x00000000000000000000AA";
+const durumlar = [
+  ["gonderildi", t.gonderildi],
+  ["dogrulama-hatasi", t.dogrulamaHatasi],
+  ["gecersiz", t.gecersiz],
+  ["cok-fazla", t.cokFazla],
+  ["hata", t.hata],
+] as const;
+---
+{durumlar.map(([kimlik, metin]) => <p id={kimlik} class="durum" role="status">{metin}</p>)}
+<form method="post" action="/api/iletisim" accept-charset="utf-8">
+  <input type="hidden" name="dil" value={dil} />
+  <label for="iletisim-ad">{t.ad}</label>
+  <input id="iletisim-ad" name="ad" type="text" autocomplete="name" required maxlength="100" />
+  <label for="iletisim-eposta">{t.eposta}</label>
+  <input id="iletisim-eposta" name="eposta" type="email" autocomplete="email" maxlength="200" />
+  <label for="iletisim-mesaj">{t.mesaj}</label>
+  <textarea id="iletisim-mesaj" name="mesaj" rows="6" required minlength="10" maxlength="5000"></textarea>
+  <div hidden>
+    <label for="iletisim-web">{t.balKovasi}</label>
+    <input id="iletisim-web" name="website" type="text" tabindex="-1" autocomplete="off" />
+  </div>
+  <div class="cf-turnstile" data-sitekey={siteAnahtari} data-language={dil}></div>
+  <noscript><p>{t.jsGerekli}</p></noscript>
+  <button type="submit">{t.gonder}</button>
+</form>
+<script is:inline src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>

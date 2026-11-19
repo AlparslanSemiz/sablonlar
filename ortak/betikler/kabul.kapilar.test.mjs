@@ -11,8 +11,11 @@ import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 
 const KOK = fileURLToPath(new URL("../../", import.meta.url));
-const YIGINLAR = ["hono-workers", "python-cli", "vite-react"];
-const TS_YIGINLARI = ["hono-workers", "vite-react"];
+// astro-site yığını yigin/ altına eklendiği anda yığın döngülerine girer; Stryker yalnız STRYKERLI'dedir.
+const ASTRO = existsSync(join(KOK, "yigin", "astro-site")) ? ["astro-site"] : [];
+const YIGINLAR = ["hono-workers", "python-cli", "vite-react", ...ASTRO];
+const TS_YIGINLARI = ["hono-workers", "vite-react", ...ASTRO];
+const STRYKERLI = ["hono-workers", "vite-react"];
 const GECICI = [];
 after(() => {
   for (const d of GECICI) rmSync(d, { recursive: true, force: true });
@@ -74,7 +77,7 @@ test("kabul 1: copier.yml, pyproject, jscpd, stryker ve uzunluk argümanında el
 });
 
 test("kabul 1: stryker break eşiği esikler.toml'dan üretilir (düz sayı yok)", () => {
-  for (const yg of TS_YIGINLARI) assert.ok(!/"break":\s*\d/.test(sablon("yigin", yg, "stryker.config.json")), `${yg}: stryker break düz sayı`);
+  for (const yg of STRYKERLI) assert.ok(!/"break":\s*\d/.test(sablon("yigin", yg, "stryker.config.json")), `${yg}: stryker break düz sayı`);
 });
 
 // --- Ölçüt 2: TS yığınları --------------------------------------------------------------

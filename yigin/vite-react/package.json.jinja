@@ -7,6 +7,11 @@
     "node": ">=22"
   },
   "dependencies": {
+{%- if masaustu %}
+    "@tauri-apps/api": "^2.12.5",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
+{%- endif %}
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
@@ -18,6 +23,9 @@
     "@stryker-mutator/core": "^10.1.1",
     "@stryker-mutator/vitest-runner": "^10.1.1",
     "@tailwindcss/vite": "^4.3.5",
+{%- if masaustu %}
+    "@tauri-apps/cli": "^2.12.6",
+{%- endif %}
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.12",
     "@types/node": "^26.6.6",
@@ -51,8 +59,13 @@
     "kopya": "jscpd --config .jscpd.json",
     "test": "vitest run{% if seviye == 'urun' %} --coverage{% endif %}",
     "mutasyon": "stryker run",
-    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test && npm run build && npm run build:tek",
+    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if masaustu %} && npm run tauri-test && npm run tauri-dogrula{% endif %}{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run test && npm run build && npm run build:tek",
     "e2e": "playwright test",
+{%- if masaustu %}
+    "tauri": "tauri",
+    "tauri-test": "node --test scripts/tauri-dogrula.test.mjs",
+    "tauri-dogrula": "node scripts/tauri-dogrula.mjs",
+{%- endif %}
     "prepare": "lefthook install || true"
   }
 }

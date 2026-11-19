@@ -1,0 +1,42 @@
+"""Belge kullanim durumlari: islem basina bir duz fonksiyon."""
+
+from {{ paket }}.features.belge.core import (
+    GecersizKayitError,
+    Kayit,
+    arama_deseni,
+    baski_kaynagi,
+    kayit_coz,
+    kayitlari_sirala,
+    metni_duzenle,
+)
+from {{ paket }}.features.belge.ports import (
+    BaskiUretici,
+    BelgeAyristirici,
+    KayitDeposu,
+    KayitKaynagi,
+)
+
+
+def turet(kaynak: KayitKaynagi, depo: KayitDeposu) -> int:
+    """Kayitlari dogrular ve turetilmis depoyu bastan kurar; kayit sayisini dondurur."""
+    kayitlar = [kayit_coz(ad, ham) for ad, ham in kaynak.oku_hepsi()]
+    depo.yeniden_kur(kayitlari_sirala(kayitlar))
+    return len(kayitlar)
+
+
+def ara(depo: KayitDeposu, sorgu: str) -> list[Kayit]:
+    """Baslik ya da metinde arar."""
+    return depo.ara(arama_deseni(sorgu))
+
+
+def ayristir(ayristirici: BelgeAyristirici, yol: str) -> str:
+    """Dosyadan metin cikarir ve duzenler."""
+    return metni_duzenle(ayristirici.metin_cikar(yol))
+
+
+def bas(depo: KayitDeposu, baski: BaskiUretici, kimlik: str, hedef: str) -> None:
+    """Kaydi Typst kaynagina cevirir ve PDF olarak yazdirir."""
+    kayit = depo.getir(kimlik)
+    if kayit is None:
+        raise GecersizKayitError(f"Kayit yok: {kimlik} (once `belge turet`).")
+    baski.uret(baski_kaynagi(kayit), hedef)

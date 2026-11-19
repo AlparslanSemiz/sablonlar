@@ -2,7 +2,7 @@
 # Seviye: {{ seviye }}. Kapi adlari uc yigin icin ayni: kontrol kapi lint lint:duzelt tip sinir olu-kod uzunluk test mutasyon (+ karmasiklik, kopya).
 RUN := uv run
 .NOTPARALLEL:
-.PHONY: kurulum kontrol kapi lint lint\:duzelt tip sinir olu-kod uzunluk karmasiklik kopya test mutasyon denetim gizli
+.PHONY: kurulum kontrol kapi lint lint\:duzelt tip sinir olu-kod uzunluk karmasiklik kopya test mutasyon denetim gizli{% if 'llm' in profiller %} eval{% endif %}
 
 kurulum:
 	uv sync --locked
@@ -10,9 +10,9 @@ kurulum:
 	lefthook install
 
 {% if seviye == 'urun' -%}
-kontrol: kapi lint tip sinir olu-kod uzunluk karmasiklik kopya test
+kontrol: kapi lint tip sinir olu-kod uzunluk karmasiklik kopya test{% if 'llm' in profiller %} eval{% endif %}
 {%- else -%}
-kontrol: kapi lint tip sinir uzunluk karmasiklik kopya test
+kontrol: kapi lint tip sinir uzunluk karmasiklik kopya test{% if 'llm' in profiller %} eval{% endif %}
 {%- endif %}
 
 # Kapi uyumu: yapilandirmalar esikler.toml'dan gevsetilmemis, bastirma sayisi tabani asmamis (scripts/check_gates.py)
@@ -53,6 +53,13 @@ test:
 	$(RUN) pytest
 {%- if seviye == 'urun' %}
 	$(RUN) coverage report --include="src/{{ paket }}/features/*/core.py" --fail-under={{ esik_kapsama }}
+{%- endif %}
+
+{%- if 'llm' in profiller %}
+
+# LLM eval kapisi: sahte saglayici, ag yok; dogruluk esigin altindaysa kirmizi (scripts/llm_eval.py)
+eval:
+	$(RUN) python scripts/llm_eval.py --esik {{ esik_llm_eval }}
 {%- endif %}
 
 mutasyon:

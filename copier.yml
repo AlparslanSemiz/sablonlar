@@ -14,6 +14,7 @@ yigin:
     hono-workers: hono-workers
     python-cli: python-cli
     vite-react: vite-react
+    astro-site: astro-site
 
 ad:
   type: str
@@ -28,7 +29,7 @@ ozellik:
   type: str
   help: İlk özelliğin adı (örnek özellik bu adla üretilir)
   default: >-
-    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks'}[yigin] }}
+    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks', 'astro-site': 'iletisim'}[yigin] }}
   validator: >-
     {% if not (ozellik | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
     Özellik adı slug olmalı: küçük harfle başlar; küçük harf, rakam ve tek tire içerir.
@@ -51,18 +52,85 @@ deploy:
 
 alan_adi:
   type: str
-  help: Üretimdeki alan adı (CORS yalnız bu kökene izin verir)
+  help: "Üretimdeki alan adı (hono: CORS yalnız bu kökene izin verir; astro: canonical, hreflang ve sitemap kökü)"
   default: "{{ ad }}.example.com"
-  when: "{{ yigin == 'hono-workers' }}"
+  when: "{{ yigin in ['hono-workers', 'astro-site'] }}"
   validator: >-
     {% if not (alan_adi | regex_search('^([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,}$')) %}
     Geçerli bir alan adı gerekir (ör. urun.example.com).
     {% endif %}
 
+profiller:
+  type: yaml
+  multiselect: true
+  help: >-
+    Profiller (yığına göre; boş olabilir). hono-workers: zamanli, llm. python-cli: llm, belge.
+    Yığın dışı profil reddedilir.
+  choices: >-
+    {{ {'hono-workers': {'zamanli': 'zamanli', 'llm': 'llm'}, 'python-cli': {'llm': 'llm', 'belge': 'belge'}}.get(yigin, {}) | tojson }}
+  default: []
+  when: "{{ yigin in ['hono-workers', 'python-cli'] }}"
+  validator: >-
+    {% set izinli = {'hono-workers': ['zamanli', 'llm'], 'python-cli': ['llm', 'belge']}.get(yigin, []) %}
+    {% for p in profiller %}{% if p not in izinli %}
+    Profil '{{ p }}' {{ yigin }} yığınında yok (izinli: {{ izinli | join(', ') }}).
+    {% endif %}{% endfor %}
+
+moduller:
+  type: yaml
+  multiselect: true
+  help: "Site modülleri (boş olabilir): blog (RSS), waitlist (D1 AB + Turnstile + çift onay), alt-alan"
+  choices:
+    blog: blog
+    waitlist: waitlist
+    alt-alan: alt-alan
+  default: []
+  when: "{{ yigin == 'astro-site' }}"
+
+alt_alan:
+  type: str
+  help: Uygulamanın alt alan adı öneki (alt-alan modülü; örn. app -> app.<alan adı>)
+  default: app
+  when: "{{ yigin == 'astro-site' and 'alt-alan' in moduller }}"
+  validator: >-
+    {% if not (alt_alan | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
+    Alt alan öneki slug olmalı (ör. app).
+    {% endif %}
+
+masaustu:
+  type: bool
+  help: Tauri masaüstü kabuğu (src-tauri, resmî updater, 3 işletim sistemli sürüm iş akışı) üretilsin mi?
+  default: false
+  when: "{{ yigin == 'vite-react' }}"
+
+site_sorumlu:
+  type: str
+  help: >-
+    Impressum/Datenschutz sorumlusu (kişi ya da firma). Şablonda gerçek bilgi yoktur; ‹...› yer
+    tutucusu doldurulana kadar mimari_denetim kırmızıdır.
+  default: "‹Sorumlu kişi veya firma›"
+  when: "{{ yigin == 'astro-site' }}"
+
+site_adres:
+  type: str
+  help: "Impressum/Datenschutz yayın adresi (tek yapılandırma: site.config.json)"
+  default: "‹Sokak No, Posta kodu Şehir, Ülke›"
+  when: "{{ yigin == 'astro-site' }}"
+
+ana_dil:
+  type: str
+  help: Sitenin ana dili (kök yol bu dilde yayınlanır; diller tr, en, de)
+  choices:
+    tr: tr
+    en: en
+    de: de
+  default: en
+  when: "{{ yigin == 'astro-site' }}"
+
 ci_surum:
   type: str
   help: Çağrılan yeniden kullanılır iş akışlarının şablon etiketi (@main kullanılmaz)
-  default: v0.2.0
+  default: v0.3.0
   validator: >-
     {% if not (ci_surum | regex_search('^v[0-9]+\.[0-9]+\.[0-9]+$')) %}
     Etiket vMAJOR.MINOR.PATCH biçiminde olmalı.
@@ -132,3 +200,15 @@ esik_kopya_yuzde:
   type: int
   when: false
   default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('kopya_yuzde') }}"
+esik_llm_eval:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('llm_eval') }}"
+esik_seo_title:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('seo_title') }}"
+esik_seo_aciklama:
+  type: int
+  when: false
+  default: "{% import 'ortak/esik.jinja' as e %}{{ e.esik('seo_aciklama') }}"

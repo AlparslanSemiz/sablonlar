@@ -1,0 +1,14 @@
+---
+import { ceviri } from "../../i18n";
+import Taban from "../../layouts/Taban.astro";
+import { type Dil, dilYollari } from "../../lib/site";
+
+export const getStaticPaths = dilYollari;
+const dil = Astro.params.dil as Dil;
+const t = ceviri(dil);
+---
+<Taban dil={dil} yol="" baslik={t.ana.seoBaslik} aciklama={t.ana.seoAciklama}>
+  <h1>{t.ana.baslik}</h1>
+  <p>{t.ana.giris}</p>
+  <p><a href={`/${dil}/iletisim/`}>{t.ana.iletisimeGit}</a></p>
+</Taban>

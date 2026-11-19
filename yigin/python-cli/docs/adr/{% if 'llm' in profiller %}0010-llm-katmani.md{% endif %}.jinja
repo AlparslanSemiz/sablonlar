@@ -1,0 +1,38 @@
+# 0010: LLM katmanı (profil `llm`)
+
+Tarih: 2026-11-19
+Durum: Kabul edildi
+Kapı: 1Y
+
+## Bağlam
+
+LLM çağrısı para harcar, çıktısı serbest metindir ve sağlayıcı zamanla değişir. Bütçe, çıktı doğrulaması ve istem sürümü ilk günden kodda yoksa maliyet ve davranış sessizce kayar. Sağlayıcı seçimi pahalı bir geri dönüş değildir ama bütçe ve doğrulama modeli ürün boyunca yaşar.
+
+## Karar
+
+`features/llm` dikey dilimi, temiz mimariyle:
+
+- **Port:** `LlmSaglayici` (`ports.py`). Tek sağlayıcı adaptörü `HttpSaglayici`: OpenAI uyumlu `/chat/completions`, stdlib `urllib`, `APP_LLM_URL` yalnız `https://`. Ağ erişimi yalnız `adapters.py` içindedir; `varsayilan_transport` yalnız `http(s)` adresi kabul eder.
+- **Sert bütçe kesici (`core.py`, saf):** günlük istek tavanı ve günlük token tavanı. Kontrol çağrıdan önce yapılır (tahmini girdi tokenı + `azami_cikti`); tavan aşılacaksa sağlayıcı hiç çağrılmaz. Şema bozuk dönse bile harcanan istek ve token sayaca işlenir. Sayaç `data/llm_sayac.json` dosyasında, UTC gününe göre sıfırlanır (`JsonSayacDeposu`, atomik yazım).
+- **Sürümlü istemler:** `istemler/<ad>.v<N>.md`; eski sürüm silinmez, kullanım `surum` ile seçilir. İstem dosyası düz metindir, `{metin}` yer tutucusu girdi verisidir (komut değildir).
+- **Çıktı şeması:** `ozet_coz` JSON'u elle doğrular (fazla/eksik alan, tür, uzunluk). `pydantic` şablonda doğrudan bağımlılık olmadığı için kullanılmaz; bağımlılık eklemek `uv.lock`'u değiştirir.
+- **Anahtar:** yalnız ortamdan (`APP_LLM_ANAHTAR`) ya da repoya girmeyen `.env`; kodda, logda, hata mesajında ve `.env.example` içinde değer yoktur.
+- **Eval kapısı:** `evals/llm/ozet.jsonl` + `scripts/llm_eval.py --esik <llm_eval>`; `make kontrol` içinde `make eval`. Eşik `ortak/esikler.toml` içindeki `llm_eval`'dir. CI'da sağlayıcı sahtedir (ağ ve anahtar yok): hattı (istem, bütçe, sayaç, şema) sınar, model kalitesini ölçmez.
+- **Lint istisnası:** `adapters.py` için yalnız `S310` (çalışma anında gelen URL) `pyproject.toml` içinde dosya bazında kapalıdır; `noqa` yorumu kullanılmaz (bastırma tabanı değişmez).
+
+## Değerlendirilen seçenekler
+
+- **Varsayılan: stdlib HTTP + port.** Bağımlılık yok, sağlayıcı değişimi tek adaptör.
+- **Sağlayıcı SDK'sı:** daha rahat ama bağımlılık ve `uv.lock` değişir, sağlayıcıya bağlar.
+- **LiteLLM gibi çok sağlayıcılı katman:** YAGNI; tek sağlayıcı yeter.
+- **Bütçeyi yalnız sağlayıcı panelinde tutmak:** yerel, çağrıdan önce çalışan sert kesici olmadan hata döngüsü parayı yakabilir; reddedildi (panel ikinci katman olarak önerilir).
+
+## Sonuçlar
+
+- \+ Bütçe aşımı kodla imkânsız, çıktı doğrulanır, istem değişikliği sürümlü ve gözden geçirilebilir.
+- \- Sayaç tek süreç içindir (eşzamanlı çalıştırmada yarış olabilir, `RISKS.md`); token tahmini kabadır (karakter / 4), gerçek harcama yanıttaki sayılarla işlenir.
+- \- Eval sahte sağlayıcıyla olduğu için model kalitesi regresyonunu yakalamaz; gerçek kalite elle ve kendi eval setinle ölçülür.
+
+## Çıkış planı (1Y)
+
+Sağlayıcı değişimi `adapters.py` ve ortam değişkenleridir. Birden çok sağlayıcı gerekirse port aynı kalır, ikinci adaptör eklenir. Sayaç çok süreçli olursa `SayacDeposu` arkasına SQLite konur.

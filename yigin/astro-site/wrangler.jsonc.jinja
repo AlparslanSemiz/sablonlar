@@ -1,0 +1,49 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "{{ ad }}",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  // Worker önce çalışır (güvenlik başlıkları, form ucu); statik varlıklar ASSETS bağlamasından gelir.
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  // Değişkenler sır değildir. SECRET'lar (değer depoda YOK; `wrangler secret put <AD>`, yerelde .dev.vars):
+  //   CONTACT_TO            iletişim mesajlarının gideceği, Email Routing'de DOĞRULANMIŞ adres
+  //   TURNSTILE_SECRET_KEY  Cloudflare Turnstile gizli anahtarı
+  "vars": { "ENVIRONMENT": "production", "ALAN_ADI": "{{ alan_adi }}", "ANA_DIL": "{{ ana_dil }}" },
+  // E-posta: Cloudflare Email Routing `send_email` bağlaması (alıcı CONTACT_TO; gönderen alan adı etkin olmalı).
+  "send_email": [{ "name": "CONTACT_EMAIL" }],
+  // Hız sınırı: IP başına dakikada 5 gönderim. Workers Rate Limiting isolate'lar/konumlar arası kesin
+  // sayaç değildir (best-effort; ADR 0004): asıl koruma Turnstile'dır.
+  "ratelimits": [
+    { "name": "HIZ_SINIRI", "namespace_id": "1001", "simple": { "limit": 5, "period": 60 } }
+  ],
+  "observability": { "enabled": true, "head_sampling_rate": 1 },
+  // Yayın alan adı (site.config.json alanAdi ile aynı). Alan adı Cloudflare'de bu hesapta olmalı.
+{%- if 'alt-alan' in moduller %}
+  "routes": [
+    { "pattern": "{{ alan_adi }}", "custom_domain": true },
+    // alt-alan modülü: aynı Worker bu alt alanı da sunar (içerik aynıdır; canonical ana alanı gösterir).
+    // Alt alanda ayrı bir uygulama çalışacaksa bu satırı o uygulamanın Worker'ına taşı.
+    { "pattern": "{{ alt_alan }}.{{ alan_adi }}", "custom_domain": true }
+  ]
+{%- else %}
+  "routes": [{ "pattern": "{{ alan_adi }}", "custom_domain": true }]
+{%- endif %}{% if 'waitlist' in moduller %},
+  // waitlist modülü: D1 AB jurisdiction'ında; database_id yazılmaz, `wrangler deploy` veritabanını otomatik oluşturur.
+  // Göç: `npx wrangler d1 migrations apply {{ ad }}-bekleme --remote` (README).
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "{{ ad }}-bekleme",
+      "jurisdiction": "eu",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // Onaysız kayıt temizliği: günlük. Workers'ta hesap başına en çok 5 cron tetikleyicisi vardır.
+  "triggers": { "crons": ["17 3 * * *"] }{% endif %}
+}

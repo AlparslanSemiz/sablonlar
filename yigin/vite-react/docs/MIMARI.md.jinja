@@ -19,14 +19,14 @@ Tür: masaüstü/çevrimdışı web uygulaması · Seviye: < seviye > (`docs/adr
 | Kullanıcı kim, ilk yıl kaç kişi? | <KULLANICI>                                              | Dağıtım                      |
 | Sıralı ilk 3 kalite hedefi?      | <KALİTE_1>, <KALİTE_2>, <KALİTE_3>                   | Test çıtası                  |
 | Neler yapılmayacak?              | <YAPILMAYACAKLAR> (şablonda: sunucu, hesap, senkron yok) | Kapsam                       |
-| Web/mobil/masaüstü, SEO?         | Tarayıcı ve tek HTML dosyası; SEO yok                      | Arayüz                       |
+| Web/mobil/masaüstü, SEO?         | Tarayıcı, PWA (kurulabilir){% if masaustu %} ve Tauri masaüstü kabuğu{% endif %}, tek HTML dosyası; SEO yok | Arayüz (ADR 0009{% if masaustu %}, 0010{% endif %}) |
 | Gerçek zamanlı özellik?          | Yok                                                        | —                            |
-| Veri türü ve boyutu?             | <VERİ>; şablonda küçük JSON (localStorage)               | Depo (ADR 0003)              |
+| Veri türü ve boyutu?             | <VERİ>; şablonda küçük JSON (localStorage; büyürse IndexedDB, ADR 0009) | Depo (ADR 0003)              |
 | Uzun süren iş / dosya yükleme?   | <İŞ> / <DOSYA> (dosya içe aktarma varsa zod ile)       | Web Worker gerekir mi        |
 | Giriş / roller?                  | Yok                                                        | —                            |
 | Kişisel veri?                    | <KİŞİSEL_VERİ>; şablonda yok, veri cihazdan çıkmaz       | Gizlilik                     |
 | LLM?                             | Yok                                                        | —                            |
-| Çevrimdışı çalışmalı mı?         | Evet, zorunlu                                              | Yerel-öncelikli              |
+| Çevrimdışı çalışmalı mı?         | Evet, zorunlu (service worker ile ağ kapalı açılış, e2e)   | Yerel-öncelikli              |
 | Aylık bütçe?                     | 0 €                                                        | Barındırma: statik/tek dosya |
 | Haftalık saat, ilk sürüm?        | <SAAT> / <HAFTA>                                       | —                            |
 | Ne kadar yaşayacak?              | <ÖMÜR>                                                   | Kalite çıtası                |
@@ -52,7 +52,7 @@ Tür: masaüstü/çevrimdışı web uygulaması · Seviye: < seviye > (`docs/adr
 | Repo                                                                             | Ürün başına tek repo | Aynı                                                             |
 | Arayüz                                                                           | Vite + React         | Aynı (ADR 0002)                                                  |
 | UI                                                                               | Tailwind + shadcn/ui | Tailwind v4, shadcn yok (ADR 0004)                               |
-| Mobil                                                                            | Responsive web / PWA | Responsive web                                                   |
+| Mobil                                                                            | Responsive web / PWA | PWA: manifest, service worker, güncelleme bildirimi (ADR 0009)   |
 | API, arka uç, ORM, cache, kuyruk, gerçek zamanlı, dosya depolama, e-posta, ödeme | Çeşitli              | Uygulanamaz (sunucu yok)                                         |
 | Analitik                                                                         | Çerezsiz             | Yok (çevrimdışı)                                                 |
 | Doğrulama                                                                        | zod                  | zod, her sınırda: depo okuma, dosya içe aktarma, URL parametresi |
@@ -61,31 +61,32 @@ Tür: masaüstü/çevrimdışı web uygulaması · Seviye: < seviye > (`docs/adr
 
 ## Adım 3: Modüller ve temiz mimari
 
-Kurallar `temiz-mimari.md`'de. Yön: `app/ → features/ → shared/`.
+Kurallar `temiz-mimari.md`'de. Yön: `app/ → platform/ → features/ (yalnız port ve tipler) → shared/`; `features/` platform'u import etmez (ADR 0009).
 
 | Modül                    | Sorumluluk (tek cümle)                                                       | Sahip olduğu veri | Bağımlı olduğu modüller |
 | ------------------------ | ---------------------------------------------------------------------------- | ----------------- | ----------------------- |
 | `app`                    | Özellikleri ve adaptörleri birbirine bağlar, URL parametrelerini okur        | Yok               | features, shared        |
 | `features/tasks` (örnek) | Görev ekleme, tamamlama ve listeleme kurallarını yönetir                     | Görev listesi     | shared                  |
+| `platform/web`{% if masaustu %}, `platform/tauri`{% endif %}   | Portların ortam adaptörleri: IndexedDB + kalıcı depolama, dosyaya yedek, bildirim, service worker{% if masaustu %}; Tauri: yerel depo, resmî updater{% endif %} | Yok (veri portlarla geçer) | features (yalnız port ve tipler), shared |
 | `shared`                 | Özelliklerin ortak, saf yardımcıları (Result, i18n, URL parametresi, kimlik) | Mesaj kataloğu    | Yok                     |
 | <YENİ_ÖZELLİK>         | <SORUMLULUK>                                                               | <VERİ>          | <BAĞIMLILIK>          |
 
 Özellik içi düzen: `core.ts` (saf kurallar, zod şemaları, port), `use-cases.ts` (düz fonksiyonlar), `*-store.ts` (adaptör), `components/` (React), `*.test.ts(x)`.
 
-Sınır denetimi aracı: dependency-cruiser (`npm run sinir`), `.dependency-cruiser.cjs`. Ek olarak Biome core'da `window`, `document`, `localStorage`, `fetch` global'lerini yasaklar. Barrel dosyası yoktur (Biome `noBarrelFile`).
+Sınır denetimi aracı: dependency-cruiser (`npm run sinir`), `.dependency-cruiser.cjs` (ek kurallar: `features ↛ platform`, `platform/web ↛ platform/tauri`, `platform ↛ app`). Ek olarak Biome core'da `window`, `document`, `localStorage`, `fetch` global'lerini yasaklar. Barrel dosyası yoktur (Biome `noBarrelFile`).
 
 ## Adım 4: Kalan alanlar
 
 | Alan                              | Durum                  | Karar / gerekçe                                                                                           |
 | --------------------------------- | ---------------------- | --------------------------------------------------------------------------------------------------------- |
-| Güvenlik ve tehdit modeli         | Karar                  | Sunucu yok; ana risk XSS: React kaçışı, `dangerouslySetInnerHTML` yok, tüm girdi zod'dan geçer, CSP meta etiketi (ADR 0008) |
+| Güvenlik ve tehdit modeli         | Karar                  | Sunucu yok; ana risk XSS: React kaçışı, `dangerouslySetInnerHTML` yok, tüm girdi zod'dan geçer, CSP meta etiketi (ADR 0008, `manifest-src`/`worker-src` ADR 0009){% if masaustu %}; kabukta dar `capabilities` ve imzalı güncelleme (ADR 0010){% endif %} |
 | Yapay zekâ / LLM                  | Uygulanamaz            | LLM yok                                                                                                   |
 | Kalite hedefleri, SLO, performans | Ertelendi (2026-11-18) | Ürün profili gelince; tek dosya boyutu izlenir                                                            |
 | Erişilebilirlik ve çok dillilik   | Karar                  | Biome a11y kuralları kapıda; metinler tr.json/en.json; `lang` özniteliği `setLocale` ile                  |
-| Test stratejisi                   | Karar                  | Core birim (node), bileşen testleri, e2e (duman, CSP, axe); seviye urun: core kapsama ≥ %{{ esik_kapsama }}, haftalık mutasyon ≥ %{{ esik_mutasyon }}            |
-| CI/CD, ortamlar                   | Karar                  | `ci.yml`: şablonun yeniden kullanılır iş akışları (node-kontrol, sir{% if seviye == 'urun' %}, haftalık mutasyon ve denetim{% endif %}); deploy ürüne göre eklenir                                                        |
+| Test stratejisi                   | Karar                  | Core birim (node), bileşen ve platform adaptör testleri{% if masaustu %} (Tauri: `@tauri-apps/api/mocks`){% endif %}, e2e (duman, CSP, axe, çevrimdışı açılış); seviye urun: core kapsama ≥ %{{ esik_kapsama }}, haftalık mutasyon ≥ %{{ esik_mutasyon }}            |
+| CI/CD, ortamlar                   | Karar                  | `ci.yml`: şablonun yeniden kullanılır iş akışları (node-kontrol, sir{% if seviye == 'urun' %}, haftalık mutasyon ve denetim{% endif %}); deploy ürüne göre eklenir{% if masaustu %}; masaüstü sürümü `masaustu-surum.yml` (etiketle, 3 işletim sistemi, ADR 0010){% endif %} |
 | Tedarik zinciri                   | Karar                  | Actions tam SHA ile sabit (şablonda), Dependabot haftalık gruplu, `package-lock.json`, `npm audit` (haftalık denetim)                   |
-| Sırlar ve yapılandırma            | Karar                  | Sır yok; gitleaks kanca ve CI'da; env gerekirse zod ile açılışta                                          |
+| Sırlar ve yapılandırma            | Karar                  | {% if masaustu %}Yalnız masaüstü imza anahtarı (secret `TAURI_SIGNING_PRIVATE_KEY`, parolası) ve genel anahtar değişkeni; gitleaks kanca ve CI'da{% else %}Sır yok; gitleaks kanca ve CI'da; env gerekirse zod ile açılışta{% endif %} |
 | Gözlem ve işletim                 | Ertelendi (2026-11-18) | Sunucu yok; istemci hata takibi ürün yayına çıkarken                                                      |
 | Maliyet ve kota                   | Karar                  | 0 €; statik barındırma                                                                                    |
 | Pipeline türü                     | Uygulanamaz            | Video/veri hattı yok                                                                                      |
@@ -100,19 +101,20 @@ Sınır denetimi aracı: dependency-cruiser (`npm run sinir`), `.dependency-crui
 - [x] Kod kalitesi kapıları, tek `make kontrol`, kanca ve CI
 - [ ] Otomatik deploy: ürüne göre eklenir
 - [x] LICENSE, AGENTS.md, `docs/adr/`
-- [x] Yedek: dışa/içe aktarma paneli (ADR 0008)
+- [x] Yedek: dışa/içe aktarma paneli (ADR 0008), dosyaya kaydetme (File System Access, ADR 0009)
+- [x] Sürüm uyumu: `public/surum.json` `min_version` kontrolü (ADR 0009)
 
 ## Adım 6: Kalite senaryoları
 
 | Kalite              | Uyarı               | Yanıt                                      | Ölçü                                 |
 | ------------------- | ------------------- | ------------------------------------------ | ------------------------------------ |
-| Çevrimdışı çalışma  | Ağ yok              | Uygulama tek HTML'den açılır, veri cihazda | `dist-tek/index.html` ağsız açılır   |
+| Çevrimdışı çalışma  | Ağ yok              | Uygulama tek HTML'den ya da service worker önbelleğinden açılır, veri cihazda | `dist-tek/index.html` ağsız açılır; `e2e/cevrimdisi.spec.ts` |
 | Değiştirilebilirlik | Depo motoru değişir | Yalnız yeni adaptör yazılır                | core ve use-cases dosyaları değişmez |
 | Doğruluk            | Bozuk depo verisi   | Zod reddeder, veri karantinaya alınır, uygulama çökmez | `local-storage-store.test.ts` |
 
 ## Riskler ve açık sorular
 
-Bkz. `RISKS.md`. Açık soru: ürün büyürse IndexedDB'ye ne zaman geçilir?
+Bkz. `RISKS.md`. Açık soru: ürün büyürse IndexedDB'ye ne zaman geçilir? (`VITE_WEB_DEPO=indexeddb`, ADR 0009)
 
 ## İlk PR'lar
 

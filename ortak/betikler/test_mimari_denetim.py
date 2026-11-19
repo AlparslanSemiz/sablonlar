@@ -174,6 +174,103 @@ class DenetimTesti(unittest.TestCase):
         self.assert_bulgu(".copier-answers.yml yok")
 
 
+class SiteVeKimlikTesti(unittest.TestCase):
+    """astro-site yasal yer tutucusu, wrangler kimlikleri ve gerçek e-posta deseni."""
+
+    def setUp(self) -> None:
+        self.repo = Repo()
+        self.addCleanup(self.repo.kapat)
+
+    def bulgular(self) -> list[str]:
+        return md.denetle(self.repo.kok)
+
+    def test_astro_site_yapilandirmasi_yok_kirmizi_diger_yiginda_serbest(self) -> None:
+        self.repo.yaz(".copier-answers.yml", "yigin: astro-site\nseviye: urun\n")
+        self.assertEqual(self.bulgular(), ["site.config.json yok"])
+        self.repo.yaz(".copier-answers.yml", "yigin: hono-workers\n")
+        self.assertEqual(self.bulgular(), [])
+
+    def test_yasal_yer_tutucu_kirmizi_doldurulunca_yesil(self) -> None:
+        self.repo.yaz(".copier-answers.yml", "yigin: astro-site\n")
+        for tutucu in ("‹Sorumlu kişi veya firma›", "TODO", "{" + "{ sorumlu }}"):
+            with self.subTest(tutucu=tutucu):
+                self.repo.yaz("site.config.json", f'{{"sorumlu": "{tutucu}"}}\n')
+                self.assertTrue(
+                    any(b.startswith("site.config.json yer tutucu içeriyor") for b in self.bulgular()),
+                    self.bulgular(),
+                )
+        self.repo.yaz("site.config.json", '{"sorumlu": "Kurgusal Örnek Ltd.", "adres": "Musterstr. 1"}\n')
+        self.assertEqual(self.bulgular(), [])
+
+    def test_wrangler_gercek_kimlik_kirmizi_yer_tutucu_yesil(self) -> None:
+        yer_tutucular = [
+            "00000000-0000-0000-0000-000000000000",
+            "‹account_id›",
+            "<hesap-kimligi>",
+            "",
+            "YOUR_ACCOUNT_ID",
+        ]
+        for anahtar in ("account_id", "database_id"):
+            for deger in yer_tutucular:
+                with self.subTest(anahtar=anahtar, deger=deger):
+                    self.repo.yaz("wrangler.jsonc", f'{{ "{anahtar}": "{deger}" }}\n')
+                    self.assertEqual(self.bulgular(), [])
+        gercek = {
+            "account_id": "0123456789abcdef0123456789abcdef",
+            "database_id": "4f6b2c1e-8a3d-4e5f-9b7c-1d2e3f4a5b6c",
+        }
+        for anahtar, deger in gercek.items():
+            self.repo.yaz("wrangler.jsonc", f'{{\n  "d1": [{{ "{anahtar}": "{deger}" }}]\n}}\n')
+            self.assertEqual(
+                self.bulgular(), [f"wrangler.jsonc: {anahtar} yer tutucu değil (gerçek kimlik olabilir)"]
+            )
+            self.assertNotIn(deger, "".join(self.bulgular()))
+
+    def test_wrangler_toml_ve_alt_dizin_ve_yorum(self) -> None:
+        self.repo.yaz("worker/wrangler.toml", 'account_id = "0123456789abcdef0123456789abcdef"\n')
+        self.assertEqual(
+            self.bulgular(), ["worker/wrangler.toml: account_id yer tutucu değil (gerçek kimlik olabilir)"]
+        )
+        self.repo.sil("worker/wrangler.toml")
+        self.repo.yaz("wrangler.jsonc", '// "account_id": "0123456789abcdef0123456789abcdef"\n{}\n')
+        self.assertEqual(self.bulgular(), [])
+
+    def test_gercek_eposta_kirmizi_kurgusal_yesil(self) -> None:
+        for kurgusal in (
+            "ornek@example.com",
+            "a.b@mail.example.org",
+            "x@sirket.invalid",
+            "y@alan.test",
+            "12345+ad@users.noreply.github.com",
+            "git" + "@" + "github.com",
+            "pkg@1.2.3",
+            "uses: org/repo/x.yml@v0.3.0",
+        ):
+            with self.subTest(kurgusal=kurgusal):
+                self.repo.yaz("docs/not.md", f"iletişim: {kurgusal}\n")
+                self.assertEqual(self.bulgular(), [])
+        # Adresler çalışma anında birleştirilir: depoda gerçek e-posta biçimli düz metin bulunmaz.
+        for gercek in (
+            "ad.soyad" + "@" + "firma.de",
+            "kisi+etiket" + "@" + "gmail.com",
+            "k" + "@" + "alt.alan.com.tr",
+        ):
+            with self.subTest(gercek=gercek):
+                self.repo.yaz("src/a.ts", f'const m = "{gercek}";\n')
+                bulgular = self.bulgular()
+                self.assertEqual(len(bulgular), 1, bulgular)
+                self.assertTrue(bulgular[0].startswith("src/a.ts: gerçek e-posta deseni"))
+                self.assertNotIn(gercek, bulgular[0])
+
+    def test_eposta_taramasi_kilit_bagimlilik_ve_ikili_dosyayi_atlar(self) -> None:
+        adres = "kisi" + "@" + "firma.de"
+        self.repo.yaz("package-lock.json", f'{{"author": "{adres}"}}\n')
+        self.repo.yaz("node_modules/x/package.json", f'{{"author": "{adres}"}}\n')
+        self.repo.yaz(".venv/lib/a.py", f"# {adres}\n")
+        (self.repo.kok / "img.png").write_bytes(b"\x89PNG\xff\xfe " + adres.encode())
+        self.assertEqual(self.bulgular(), [])
+
+
 class KomutSatiriTesti(unittest.TestCase):
     def kos(self, argv: list[str]) -> tuple[int, str]:
         cikti = io.StringIO()

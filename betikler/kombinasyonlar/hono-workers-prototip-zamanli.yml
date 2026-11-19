@@ -1,0 +1,5 @@
+# Kombinasyon: hono-workers prototip, yalnız zamanli profili (seviye prototip: kapı kırma yok).
+yigin: hono-workers
+seviye: prototip
+profiller:
+  - zamanli

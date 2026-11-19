@@ -1,16 +1,22 @@
-# Kök kapılar. Tek komut: `make kontrol` (ortak betik testleri + 3 yığın x 2 seviye üretimi).
-# Üretimler sırayla koşar (RAM). Her üretimde: make kontrol, kapı kırma, copier update denemesi.
+# Kök kapılar. Tek komut: `make kontrol` (ortak betik testleri + betikler/kombinasyonlar/*.yml).
+# Kombinasyon dosyası = yigin + seviye + copier cevapları; yeni kombinasyon eklemek tek dosyadır
+# (kök ci.yml matrisi de bu dizinden okur). Üretimler sırayla koşar (RAM). Her üretimde: make
+# kontrol, kapı kırma (eklentiler dahil), copier update ve eski-cevap denemesi.
 URET := betikler/uret-ve-dene.sh
-YIGINLAR := hono-workers python-cli vite-react
-SEVIYELER := prototip urun
+KOMBINASYONLAR := $(sort $(wildcard betikler/kombinasyonlar/*.yml))
+# e2e: bu kombinasyonlar (varsa) üründe Playwright e2e koşar.
+E2E_KOMBINASYONLARI := $(wildcard betikler/kombinasyonlar/vite-react-urun.yml betikler/kombinasyonlar/astro-site-urun.yml)
 
-.PHONY: kontrol ortak-test uret e2e
+.PHONY: kontrol ortak-test uret e2e kombinasyonlar
 kontrol: ortak-test
-	@set -e; for y in $(YIGINLAR); do for s in $(SEVIYELER); do \
-	  extra=""; \
-	  if [ "$$s" = urun ] && [ "$$y" = hono-workers ]; then extra="--ad ornek-urun --ozellik kisayol"; fi; \
-	  bash $(URET) $$y $$s $$extra; \
-	done; done
+	@set -e; for k in $(KOMBINASYONLAR); do \
+	  y=$$(sed -n 's/^yigin: *//p' $$k | head -n1); s=$$(sed -n 's/^seviye: *//p' $$k | head -n1); \
+	  bash $(URET) $$y $$s --veri-dosyasi $$k; \
+	done
+
+# Kombinasyon adlarını yazdırır (CI matrisi için).
+kombinasyonlar:
+	@for k in $(KOMBINASYONLAR); do basename $$k .yml; done
 
 ortak-test:
 	node --test 'ortak/betikler/*.test.mjs'
@@ -21,6 +27,9 @@ uret:
 	@test -n "$(YIGIN)" -a -n "$(SEVIYE)" -a -n "$(HEDEF)" || { echo "kullanım: make uret YIGIN=... SEVIYE=... HEDEF=..."; exit 2; }
 	bash $(URET) $(YIGIN) $(SEVIYE) $(HEDEF) --adim uret $(EK)
 
-# Playwright e2e: vite-react urun seviyesi geçici dizinde üretilir, kurulur ve e2e koşar.
+# Playwright e2e: vite-react ve astro-site urun kombinasyonları geçici dizinde üretilir, kurulur, e2e koşar.
 e2e:
-	bash $(URET) vite-react urun --adim uret,kur,e2e
+	@set -e; for k in $(E2E_KOMBINASYONLARI); do \
+	  y=$$(sed -n 's/^yigin: *//p' $$k | head -n1); \
+	  bash $(URET) $$y urun --veri-dosyasi $$k --adim uret,kur,e2e; \
+	done

@@ -1,0 +1,12 @@
+---
+import { ceviri } from "../i18n";
+import Taban from "../layouts/Taban.astro";
+import { site } from "../lib/site";
+
+const t = ceviri(site.anaDil).hata404;
+---
+<Taban dil={site.anaDil} noindex baslik={t.seoBaslik} aciklama={t.seoAciklama}>
+  <h1>{t.baslik}</h1>
+  <p>{t.metin}</p>
+  <p><a href={`/${site.anaDil}/`}>{t.anaSayfa}</a></p>
+</Taban>

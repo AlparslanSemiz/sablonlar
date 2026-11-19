@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.config.ts" },
+  "mutate": ["worker/core/**/*.ts", "!worker/core/**/*.test.ts"],
+  "reporters": ["clear-text", "progress", "html"],
+  "thresholds": { "high": {{ esik_mutasyon_yuksek }}, "low": {{ esik_mutasyon_dusuk }}, "break": {{ esik_mutasyon }} },
+  "coverageAnalysis": "perTest"
+}

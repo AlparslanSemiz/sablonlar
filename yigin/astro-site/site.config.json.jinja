@@ -1,0 +1,10 @@
+{
+  "ad": "{{ ad }}",
+  "alanAdi": "{{ alan_adi }}",
+  "anaDil": "{{ ana_dil }}",
+  "diller": ["tr", "en", "de"],
+  "yasal": {
+    "sorumlu": "{{ site_sorumlu | replace('\\', '\\\\') | replace('"', '\\"') }}",
+    "adres": "{{ site_adres | replace('\\', '\\\\') | replace('"', '\\"') }}"
+  }
+}

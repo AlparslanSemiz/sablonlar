@@ -1,0 +1,145 @@
+"""Belge adaptorleri: JSON dizini, SQLite deposu, pdftotext ve Typst (alt surec) adaptorleri."""
+
+import json
+import sqlite3
+import subprocess
+from collections.abc import Callable, Sequence
+from pathlib import Path
+
+from {{ paket }}.features.belge.core import GecersizKayitError, Kayit
+from {{ paket }}.shared.errors import AppError
+
+Komut = Callable[[Sequence[str], str | None], str]
+ZAMAN_ASIMI = 60
+SEMA = (
+    "CREATE TABLE kayit (id TEXT PRIMARY KEY, baslik TEXT NOT NULL, metin TEXT NOT NULL,"
+    " tarih TEXT NOT NULL, etiketler TEXT NOT NULL)"
+)
+
+
+class AracError(AppError):
+    """Harici arac (pdftotext, typst) yok ya da basarisiz."""
+
+
+def alt_surec(komut: Sequence[str], girdi: str | None) -> str:
+    """Araci kabuksuz calistirir; stdout dondurur. Arac yoksa ya da hata verirse `AracError`."""
+    try:
+        sonuc = subprocess.run(
+            list(komut),
+            input=girdi,
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=ZAMAN_ASIMI,
+        )
+    except FileNotFoundError as hata:
+        raise AracError(f"Arac bulunamadi: {komut[0]} (kurulu ve PATH'te olmali).") from hata
+    except subprocess.TimeoutExpired as hata:
+        raise AracError(f"Arac {ZAMAN_ASIMI} sn icinde bitmedi: {komut[0]}") from hata
+    if sonuc.returncode != 0:
+        raise AracError(f"{komut[0]} basarisiz (cikis {sonuc.returncode}): {sonuc.stderr.strip()}")
+    return sonuc.stdout
+
+
+class JsonKayitDizini:
+    """`KayitKaynagi` portunun uygulamasi: dizindeki her `*.json` bir kayittir."""
+
+    def __init__(self, dizin: Path) -> None:
+        self._dizin = dizin
+
+    def oku_hepsi(self) -> list[tuple[str, object]]:
+        if not self._dizin.is_dir():
+            raise GecersizKayitError(f"Kayit dizini yok: {self._dizin}")
+        sonuc: list[tuple[str, object]] = []
+        for yol in sorted(self._dizin.glob("*.json")):
+            try:
+                sonuc.append((yol.name, json.loads(yol.read_text(encoding="utf-8"))))
+            except ValueError as hata:
+                raise GecersizKayitError(f"{yol.name}: gecerli JSON degil.") from hata
+        return sonuc
+
+
+def open_belge_db(yol: Path) -> sqlite3.Connection:
+    """Turetilmis veritabanini acar (gerekirse klasorunu olusturur)."""
+    yol.parent.mkdir(parents=True, exist_ok=True)
+    return sqlite3.connect(yol, isolation_level=None)
+
+
+def _kayda(satir: tuple[object, ...]) -> Kayit:
+    etiketler = tuple(str(e) for e in json.loads(str(satir[4])))
+    return Kayit(
+        id=str(satir[0]),
+        baslik=str(satir[1]),
+        metin=str(satir[2]),
+        tarih=str(satir[3]),
+        etiketler=etiketler,
+    )
+
+
+class SqliteBelgeDeposu:
+    """`KayitDeposu` portunun SQLite uygulamasi; her `turet`te sifirdan kurulur."""
+
+    def __init__(self, conn: sqlite3.Connection) -> None:
+        self._conn = conn
+
+    def yeniden_kur(self, kayitlar: list[Kayit]) -> None:
+        satirlar = [
+            (k.id, k.baslik, k.metin, k.tarih, json.dumps(list(k.etiketler))) for k in kayitlar
+        ]
+        self._conn.execute("BEGIN")
+        try:
+            self._conn.execute("DROP TABLE IF EXISTS kayit")
+            self._conn.execute(SEMA)
+            self._conn.executemany("INSERT INTO kayit VALUES (?, ?, ?, ?, ?)", satirlar)
+        except sqlite3.Error:
+            self._conn.execute("ROLLBACK")
+            raise
+        self._conn.execute("COMMIT")
+
+    def ara(self, desen: str) -> list[Kayit]:
+        try:
+            satirlar = self._conn.execute(
+                "SELECT id, baslik, metin, tarih, etiketler FROM kayit"
+                " WHERE baslik LIKE ? ESCAPE '\\' OR metin LIKE ? ESCAPE '\\'"
+                " ORDER BY tarih DESC, id",
+                (desen, desen),
+            ).fetchall()
+        except sqlite3.OperationalError as hata:
+            raise GecersizKayitError("Veritabani bos: once `belge turet` calistir.") from hata
+        return [_kayda(satir) for satir in satirlar]
+
+    def getir(self, kimlik: str) -> Kayit | None:
+        try:
+            satir = self._conn.execute(
+                "SELECT id, baslik, metin, tarih, etiketler FROM kayit WHERE id = ?", (kimlik,)
+            ).fetchone()
+        except sqlite3.OperationalError as hata:
+            raise GecersizKayitError("Veritabani bos: once `belge turet` calistir.") from hata
+        return None if satir is None else _kayda(satir)
+
+
+class PdftotextAyristirici:
+    """`BelgeAyristirici` portu: PDF icin pdftotext (poppler), digerleri UTF-8 metin dosyasi."""
+
+    def __init__(self, program: str = "pdftotext", calistir: Komut = alt_surec) -> None:
+        self._program = program
+        self._calistir = calistir
+
+    def metin_cikar(self, yol: str) -> str:
+        if Path(yol).suffix.lower() == ".pdf":
+            return self._calistir([self._program, "-layout", yol, "-"], None)
+        try:
+            return Path(yol).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as hata:
+            raise AracError(f"Metin dosyasi okunamadi: {yol}") from hata
+
+
+class TypstBaski:
+    """`BaskiUretici` portu: `typst compile - <hedef>` (kaynak stdin'den)."""
+
+    def __init__(self, program: str = "typst", calistir: Komut = alt_surec) -> None:
+        self._program = program
+        self._calistir = calistir
+
+    def uret(self, kaynak: str, hedef: str) -> None:
+        self._calistir([self._program, "compile", "-", hedef], kaynak)

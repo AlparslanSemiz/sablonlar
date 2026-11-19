@@ -1,0 +1,114 @@
+"""Saf kural testleri (belge): kayit dogrulama, siralama, Typst kaynagi ve altin test."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from {{ paket }}.features.belge.core import (
+    GecersizKayitError,
+    Kayit,
+    arama_deseni,
+    baski_kaynagi,
+    format_kayit,
+    kayit_coz,
+    kayitlari_sirala,
+    metni_duzenle,
+    typst_dizge,
+    typst_kacis,
+)
+
+ALTIN = Path(__file__).resolve().parents[1] / "golden"
+
+
+def ham(**alanlar: object) -> dict[str, object]:
+    temel: dict[str, object] = {
+        "id": "k-1",
+        "baslik": "Baslik",
+        "metin": "Metin",
+        "etiketler": ["b", "a", "b"],
+        "tarih": "2026-02-03",
+    }
+    return {**temel, **alanlar}
+
+
+def kayit(kimlik: str, tarih: str) -> Kayit:
+    return Kayit(id=kimlik, baslik="b", metin="m", etiketler=(), tarih=tarih)
+
+
+def test_kayit_coz_gecerli_kayit_etiketleri_tekil_ve_sirali_tutar() -> None:
+    sonuc = kayit_coz("k.json", ham(metin="  Metin \n"))
+    assert sonuc == Kayit("k-1", "Baslik", "Metin", ("a", "b"), "2026-02-03")
+
+
+@pytest.mark.parametrize(
+    ("kotu", "mesaj"),
+    [
+        (ham(fazla=1), "alanlar"),
+        ({"id": "k"}, "alanlar"),
+        (ham(id=""), "'id'"),
+        (ham(id="Buyuk_Harf"), "'id'"),
+        (ham(baslik=" "), "'baslik'"),
+        (ham(baslik="b" * 201), "en fazla"),
+        (ham(metin=3), "'metin'"),
+        (ham(etiketler="a"), "liste olmali"),
+        (ham(etiketler=["a", ""]), "bos olmayan"),
+        (ham(etiketler=["a", 2]), "bos olmayan"),
+        (ham(tarih="2026-13-40"), "YYYY-AA-GG"),
+        (ham(tarih="dun"), "YYYY-AA-GG"),
+    ],
+)
+def test_kayit_coz_gecersiz_kaydi_dosya_adiyla_reddeder(
+    kotu: dict[str, object], mesaj: str
+) -> None:
+    with pytest.raises(GecersizKayitError, match=mesaj) as hata:
+        kayit_coz("k.json", kotu)
+    assert str(hata.value).startswith("k.json: ")
+
+
+def test_kayit_coz_nesne_olmayan_veriyi_reddeder() -> None:
+    with pytest.raises(GecersizKayitError, match="JSON nesnesi"):
+        kayit_coz("k.json", [1, 2])
+
+
+def test_kayitlari_sirala_yeniden_eskiye_ve_ayni_tarihte_kimlige_gore() -> None:
+    sirali = kayitlari_sirala(
+        [kayit("b", "2026-01-01"), kayit("c", "2026-03-01"), kayit("a", "2026-01-01")]
+    )
+    assert [k.id for k in sirali] == ["c", "a", "b"]
+
+
+def test_kayitlari_sirala_yinelenen_kimligi_reddeder() -> None:
+    with pytest.raises(GecersizKayitError, match="Yinelenen"):
+        kayitlari_sirala([kayit("a", "2026-01-01"), kayit("a", "2026-01-02")])
+
+
+def test_arama_deseni_ozel_karakterleri_kacirir_ve_bos_sorguyu_reddeder() -> None:
+    assert arama_deseni("  yuzde  50% ") == "%yuzde 50\\%%"
+    assert arama_deseni("a_b\\c") == "%a\\_b\\\\c%"
+    with pytest.raises(GecersizKayitError):
+        arama_deseni("   ")
+
+
+def test_metni_duzenle_bosluklari_ve_bos_satirlari_toplar() -> None:
+    assert metni_duzenle("a  \r\n\r\n\r\n\r\nb\n\n") == "a\n\nb\n"
+
+
+def test_typst_kacis_ve_dizge() -> None:
+    assert typst_kacis("#a $b *c* _d_ [e] x/y") == "\\#a \\$b \\*c\\* \\_d\\_ \\[e\\] x\\/y"
+    assert typst_dizge('a"b\\c') == 'a\\"b\\\\c'
+
+
+def test_baski_kaynagi_etiketsiz_kayitta_tire_yazar() -> None:
+    assert "_2026-01-01_ | -\n" in baski_kaynagi(kayit("a", "2026-01-01"))
+
+
+def test_format_kayit_tek_satir() -> None:
+    assert format_kayit(kayit("a", "2026-01-01")) == "a\t2026-01-01\tb"
+
+
+def test_baski_kaynagi_altin_dosyayla_ayni() -> None:
+    """Altin test: beklenen.txt yalniz bilincli bir degisiklikle degisir."""
+    veri = json.loads((ALTIN / "kayitlar" / "ornek.json").read_text(encoding="utf-8"))
+    kaynak = baski_kaynagi(kayit_coz("ornek.json", veri))
+    assert kaynak == (ALTIN / "beklenen.txt").read_text(encoding="utf-8")

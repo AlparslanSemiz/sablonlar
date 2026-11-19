@@ -66,6 +66,12 @@ Tarih: <tarih> · Tür: Web uygulaması / API (şablon) · Kademe: 1 (prototip /
 | Modül              | Sorumluluk (tek cümle)                                                                                        | Sahip olduğu veri | Bağımlı olduğu modüller |
 | ------------------ | ------------------------------------------------------------------------------------------------------------- | ----------------- | ----------------------- |
 | `links` (örnek)    | Kısa bağlantıları oluşturur ve listeler.                                                                      | `links` tablosu   | `shared`                |
+{%- if 'zamanli' in profiller %}
+| `zamanli` (profil) | Cron tetiklerini tek seferlik (idempotent) işler; Telegram/Discord'a bildirir; Telegram `/durum` webhook'u. | `zamanli_isler`   | `shared`                |
+{%- endif %}
+{%- if 'llm' in profiller %}
+| `llm` (profil)     | Tek sağlayıcı portuyla metin özetler; günlük istek/token tavanını sert keser; çıktıyı şemayla doğrular.      | `llm_kullanim`    | `shared`                |
+{%- endif %}
 | `shared`           | Saf yardımcılar: Result, AppError/Problem tipi, UUIDv7/kod üretimi, `authorize()`.                            | Yok               | Yok                     |
 | `platform`         | Hono ara katmanları: istek kimliği, JSON log, güvenlik başlıkları/CORS, hız sınırı, RFC 9457 hata yakalayıcı. | Yok               | `shared`, `env`         |
 | <ürün modülleri> | <doldur>                                                                                                       | <doldur>           | <doldur>                 |
@@ -77,7 +83,11 @@ Sınır denetimi aracı: dependency-cruiser (`.dependency-cruiser.cjs`): core/us
 | Alan                              | Durum             | Karar / gerekçe                                                                                                                      |
 | --------------------------------- | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
 | Güvenlik ve tehdit modeli         | Ürün doldurur     | Şablonda: girdi kenarda zod, sır yok, gitleaks, http(s) dışı adres reddi, güvenlik başlıkları, tek köken CORS, hız sınırı (ADR 0006) |
+{%- if 'llm' in profiller %}
+| Yapay zekâ / LLM                  | Karar             | `llm` profili: tek sağlayıcı portu, sert günlük istek/token tavanı, şemalı çıktı, CI'da eval eşiği (ADR 0009); anahtar yalnız secret |
+{%- else %}
 | Yapay zekâ / LLM                  | Uygulanamaz       | Şablonda LLM yok; eklenirse eval ve bütçe tavanı ADR'si                                                                              |
+{%- endif %}
 | Kalite hedefleri, SLO, performans | Ürün doldurur     | Adım 6                                                                                                                               |
 | Erişilebilirlik ve çok dillilik   | Uygulanamaz       | Şablon yalnız API; hata `title` metinleri Türkçe, istemci kendi dilini seçer                                                         |
 | Test stratejisi                   | Karar             | Çekirdekte birim + sahte store; kenarda gerçek D1; {% if seviye == 'urun' %}core kapsama ≥ %80, haftalık mutasyon ≥ %60{% else %}prototip: kapsama eşiği ve mutasyon kapalı{% endif %} |

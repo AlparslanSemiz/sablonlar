@@ -1,0 +1,238 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { anahtarKullanimBulgulari, dogrula, pubkeyGecerliMi } from "./tauri-dogrula.mjs";
+
+const BETIK = join(dirname(fileURLToPath(import.meta.url)), "tauri-dogrula.mjs");
+const GECICI = [];
+after(() => {
+  for (const d of GECICI) rmSync(d, { recursive: true, force: true });
+});
+
+// Kurgusal anahtar: gerçek bir anahtar değildir, yalnız biçimi (minisign genel anahtar dosyası) taşır.
+const KURGUSAL_ANAHTAR = Buffer.from(
+  "untrusted comment: minisign public key: 0000000000000000\nRWQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\n",
+).toString("base64");
+
+// GitHub Actions ifadesi; düz dizgede `${{` yazmamak için parçalı kurulur.
+const sir = (ad) => ["$", "{{ secrets.", ad, " }}"].join("");
+
+const AKIS = [
+  "jobs:",
+  "  surum:",
+  "    steps:",
+  "      - uses: tauri-apps/tauri-action@0000000000000000000000000000000000000000",
+  "        env:",
+  `          TAURI_SIGNING_PRIVATE_KEY: ${sir("TAURI_SIGNING_PRIVATE_KEY")}`,
+  `          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${sir("TAURI_SIGNING_PRIVATE_KEY_PASSWORD")}`,
+  "",
+].join("\n");
+
+function varsayilanAyar() {
+  return {
+    productName: "urun",
+    version: "../package.json",
+    identifier: "dev.ornek.urun",
+    build: { frontendDist: "../dist" },
+    app: { security: { csp: "default-src 'none'; script-src 'self'; connect-src 'self' ipc:" } },
+    bundle: { active: true, createUpdaterArtifacts: true },
+    plugins: {
+      updater: {
+        pubkey: "‹GENEL_ANAHTAR›",
+        endpoints: ["https://ornek.invalid/‹SAHIP›/urun/latest.json"],
+      },
+    },
+  };
+}
+
+function yaz(kok, yol, icerik) {
+  mkdirSync(dirname(join(kok, yol)), { recursive: true });
+  writeFileSync(join(kok, yol), typeof icerik === "string" ? icerik : JSON.stringify(icerik));
+}
+
+const VARSAYILAN_YETKI = {
+  identifier: "default",
+  windows: ["main"],
+  permissions: ["core:default", "updater:allow-check", "process:allow-restart"],
+};
+
+/** Geçerli bir proje kökü kurar; verilen parça bozulabilir. */
+function kok({
+  ayar = varsayilanAyar(),
+  yetki = VARSAYILAN_YETKI,
+  akis = AKIS,
+  cargo = 'tauri-plugin-updater = "2"',
+} = {}) {
+  const d = mkdtempSync(join(tmpdir(), "tauri-dogrula-"));
+  GECICI.push(d);
+  yaz(d, "src-tauri/tauri.conf.json", ayar);
+  yaz(d, "src-tauri/capabilities/default.json", yetki);
+  yaz(d, "src-tauri/Cargo.toml", cargo);
+  yaz(d, "src-tauri/src/lib.rs", "tauri_plugin_updater::Builder::new()");
+  yaz(d, "package.json", '{"dependencies":{"@tauri-apps/plugin-updater":"^2"}}');
+  yaz(d, ".github/workflows/masaustu-surum.yml", akis);
+  return d;
+}
+
+const bulgu = (d, secenek) => dogrula(d, secenek).join("\n");
+const yetkiOlustur = (ek) => ({ identifier: "d", windows: ["main"], permissions: [], ...ek });
+
+test("geçerli yapılandırma: yer tutucu pubkey kontrol modunda kabul edilir", () => {
+  assert.deepEqual(dogrula(kok()), []);
+});
+
+test("gerçek biçimli pubkey kabul edilir; bozuk pubkey reddedilir", () => {
+  const ayar = varsayilanAyar();
+  ayar.plugins.updater.pubkey = KURGUSAL_ANAHTAR;
+  assert.deepEqual(dogrula(kok({ ayar })), []);
+  assert.ok(pubkeyGecerliMi(KURGUSAL_ANAHTAR));
+  for (const kotu of [
+    "",
+    "yanlis anahtar",
+    "QUJD",
+    5,
+    Buffer.from("untrusted comment: x\nabc").toString("base64"),
+  ]) {
+    assert.ok(!pubkeyGecerliMi(kotu), String(kotu));
+  }
+  ayar.plugins.updater.pubkey = "yanlis anahtar";
+  assert.match(bulgu(kok({ ayar })), /updater\.pubkey geçersiz/);
+});
+
+test("yayın modunda yer tutucu pubkey kırmızı; ortamdan gelen gerçek biçimli anahtar geçerli sayılır", () => {
+  assert.match(bulgu(kok(), { yayin: true }), /updater\.pubkey yer tutucu/);
+  assert.doesNotMatch(bulgu(kok(), { yayin: true, ortamPubkey: KURGUSAL_ANAHTAR }), /pubkey/);
+  assert.match(bulgu(kok(), { yayin: true, ortamPubkey: "bozuk" }), /updater\.pubkey geçersiz/);
+});
+
+test("yayın modunda örnek identifier reddedilir", () => {
+  const ayar = varsayilanAyar();
+  ayar.identifier = "com.example.urun";
+  assert.deepEqual(dogrula(kok({ ayar })), []);
+  assert.match(
+    bulgu(kok({ ayar }), { yayin: true, ortamPubkey: KURGUSAL_ANAHTAR }),
+    /identifier örnek değer/,
+  );
+});
+
+test("endpoints yalnız https; boş liste reddedilir", () => {
+  const http = varsayilanAyar();
+  http.plugins.updater.endpoints = ["http://ornek.invalid/latest.json"];
+  assert.match(bulgu(kok({ ayar: http })), /endpoints yalnız https/);
+  const karisik = varsayilanAyar();
+  karisik.plugins.updater.endpoints = [
+    "https://ornek.invalid/a.json",
+    "ftp://ornek.invalid/b.json",
+  ];
+  assert.match(bulgu(kok({ ayar: karisik })), /ftp:/);
+  const bos = varsayilanAyar();
+  bos.plugins.updater.endpoints = [];
+  assert.match(bulgu(kok({ ayar: bos })), /endpoints boş/);
+});
+
+test("şema alanları: eksik alan, kimlik biçimi, frontendDist, bundle ve updater yapıtları", () => {
+  const ayar = varsayilanAyar();
+  delete ayar.productName;
+  ayar.identifier = "tek_parca";
+  ayar.build.frontendDist = "../baska";
+  ayar.bundle.createUpdaterArtifacts = false;
+  const sonuc = bulgu(kok({ ayar }));
+  for (const parca of [
+    "productName yok",
+    "identifier ters alan adı",
+    "frontendDist",
+    "createUpdaterArtifacts",
+  ]) {
+    assert.match(sonuc, new RegExp(parca));
+  }
+  const updatersiz = varsayilanAyar();
+  delete updatersiz.plugins;
+  assert.match(bulgu(kok({ ayar: updatersiz })), /plugins\.updater yok/);
+});
+
+test("CSP: unsafe-eval, joker ve script-src unsafe-inline reddedilir; style-src unsafe-inline serbest", () => {
+  for (const kotu of [
+    "script-src 'self' 'unsafe-eval'",
+    "default-src *",
+    "script-src 'unsafe-inline'",
+  ]) {
+    const ayar = varsayilanAyar();
+    ayar.app.security.csp = kotu;
+    assert.match(bulgu(kok({ ayar })), /CSP/, kotu);
+  }
+  const ayar = varsayilanAyar();
+  ayar.app.security.csp = "script-src 'self'; style-src 'self' 'unsafe-inline'";
+  assert.deepEqual(dogrula(kok({ ayar })), []);
+  delete ayar.app;
+  assert.match(bulgu(kok({ ayar })), /app\.security\.csp/);
+});
+
+test("capabilities dar izin listesi: geniş izin, joker pencere, kapsamlı izin ve uzak içerik reddedilir", () => {
+  const genis = yetkiOlustur({
+    permissions: ["core:default", "fs:default", "shell:allow-execute"],
+  });
+  const sonuc = bulgu(kok({ yetki: genis }));
+  assert.match(sonuc, /fs:default/);
+  assert.match(sonuc, /shell:allow-execute/);
+  assert.match(bulgu(kok({ yetki: yetkiOlustur({ windows: ["*"] }) })), /joker/);
+  const kapsamli = yetkiOlustur({
+    permissions: [{ identifier: "fs:scope", allow: [{ path: "/ornek/**" }] }],
+  });
+  assert.match(bulgu(kok({ yetki: kapsamli })), /izin izinli listede değil/);
+  assert.match(
+    bulgu(kok({ yetki: yetkiOlustur({ remote: { urls: ["https://ornek.invalid"] } }) })),
+    /remote/,
+  );
+});
+
+test("imza anahtarı yalnız secrets bağlamından okunur: düz metin, echo, vars ve eksik secret yakalanır", () => {
+  assert.deepEqual(anahtarKullanimBulgulari(AKIS, "a.yml"), []);
+  const duz = AKIS.replace(sir("TAURI_SIGNING_PRIVATE_KEY"), "dW50cnVzdGVk");
+  assert.match(bulgu(kok({ akis: duz })), /yalnız secrets bağlamından/);
+  const yankili = `${AKIS}      - run: echo "$TAURI_SIGNING_PRIVATE_KEY"\n`;
+  assert.match(bulgu(kok({ akis: yankili })), /masaustu-surum\.yml:\d+: TAURI_SIGNING_PRIVATE_KEY/);
+  const vars = AKIS.replace(
+    "secrets.TAURI_SIGNING_PRIVATE_KEY }}",
+    "vars.TAURI_SIGNING_PRIVATE_KEY }}",
+  );
+  assert.match(bulgu(kok({ akis: vars })), /yalnız secrets bağlamından/);
+  assert.match(bulgu(kok({ akis: "jobs: {}\n" })), /secrets'tan okunmuyor/);
+});
+
+test("kaynaklar: updater eklentisi Cargo, lib.rs ve package.json'da aranır; eksik dosya bildirilir", () => {
+  assert.match(bulgu(kok({ cargo: "tauri = '2'" })), /Cargo\.toml: resmî updater/);
+  const bos = mkdtempSync(join(tmpdir(), "tauri-dogrula-"));
+  GECICI.push(bos);
+  const sonuc = bulgu(bos);
+  for (const dosya of [
+    "tauri.conf.json",
+    "capabilities/default.json",
+    "Cargo.toml",
+    "lib.rs",
+    "package.json",
+    "masaustu-surum.yml",
+  ]) {
+    assert.match(sonuc, new RegExp(`${dosya.replace(".", "\\.")} yok`));
+  }
+});
+
+test("komut satırı: geçerli kökte 0, yayın modunda yer tutucuda 1, ortam anahtarıyla 0", () => {
+  const calistir = (d, ek = [], env = {}) =>
+    spawnSync(process.execPath, [BETIK, "--kok", d, ...ek], {
+      encoding: "utf8",
+      timeout: 60_000,
+      env: { ...process.env, ...env },
+    });
+  const iyi = calistir(kok());
+  assert.equal(iyi.status, 0, iyi.stdout + iyi.stderr);
+  assert.match(iyi.stdout, /yapılandırma geçerli/);
+  const yayin = calistir(kok(), ["--yayin"]);
+  assert.equal(yayin.status, 1);
+  assert.match(yayin.stdout, /tauri-dogrula: updater\.pubkey yer tutucu/);
+  const ortamli = calistir(kok(), ["--yayin"], { TAURI_UPDATER_PUBKEY: KURGUSAL_ANAHTAR });
+  assert.equal(ortamli.status, 0, ortamli.stdout);
+});

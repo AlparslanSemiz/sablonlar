@@ -40,9 +40,33 @@ module.exports = {
     {
       name: "shared-imports-nothing-above",
       severity: "error",
-      comment: "shared/ features/ ya da app/ import etmez.",
+      comment: "shared/ features/, platform/ ya da app/ import etmez.",
       from: { path: "^src/shared/" },
-      to: { path: "^src/(features|app)/" },
+      to: { path: "^src/(features|platform|app)/" },
+    },
+    {
+      name: "features-not-to-platform",
+      severity: "error",
+      comment:
+        "features/ platform/ adaptörlerini import etmez; port features/<ad>/portlar.ts içinde, adaptör platform/ altında, bağlama app/compose.ts içinde (docs/adr/0009).",
+      from: { path: "^src/features/" },
+      to: { path: "^src/platform/" },
+    },
+    {
+      name: "platform-web-not-to-tauri",
+      severity: "error",
+      comment:
+        "Web adaptörleri Tauri adaptörlerini import etmez (web üretiminde src/platform/tauri yoktur).",
+      from: { path: "^src/platform/web/" },
+      to: { path: "^src/platform/tauri/" },
+    },
+    {
+      name: "platform-not-to-app",
+      severity: "error",
+      comment:
+        "Yön app -> platform -> features (yalnız tipler/portlar) -> shared; platform app/ import etmez.",
+      from: { path: "^src/platform/" },
+      to: { path: "^src/app/" },
     },
     {
       name: "no-test-imports-from-prod",

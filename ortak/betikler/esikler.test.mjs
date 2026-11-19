@@ -44,6 +44,9 @@ const DEGISKENLER = {
   esik_kopya_min_token: "kopya_min_token",
   esik_kopya_min_satir: "kopya_min_satir",
   esik_kopya_yuzde: "kopya_yuzde",
+  esik_llm_eval: "llm_eval",
+  esik_seo_title: "seo_title",
+  esik_seo_aciklama: "seo_aciklama",
 };
 
 test("esikler.toml: biçim geçerli, anahtarlar benzersiz, beklenen değerler", () => {
@@ -59,6 +62,10 @@ test("esikler.toml: biçim geçerli, anahtarlar benzersiz, beklenen değerler", 
   for (const [k, v] of Object.entries(beklenen)) assert.equal(ESIKLER.get(k), v, `${k}`);
   for (const k of ["dal_sayisi", "kopya_min_token", "kopya_min_satir", "kopya_yuzde"])
     assert.ok(ESIKLER.has(k), `anahtar yok: ${k}`);
+  assert.equal(ESIKLER.get("seo_title"), 60);
+  assert.equal(ESIKLER.get("seo_aciklama"), 160);
+  const llm = ESIKLER.get("llm_eval");
+  assert.ok(llm > 0 && llm <= 100, `llm_eval yüzde olmalı: ${llm}`);
   assert.equal(ESIKLER.get("mutasyon_dusuk"), 60);
   assert.equal(ESIKLER.get("mutasyon_yuksek"), 80);
 });

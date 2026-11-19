@@ -1,0 +1,6 @@
+# Kombinasyon: hono-workers urun. Alanlar copier cevaplarıdır (--data-file); yigin ve seviye zorunludur.
+yigin: hono-workers
+seviye: urun
+# Varsayılandan farklı ad ve özellik değeriyle üretim.
+ad: ornek-urun
+ozellik: kisayol

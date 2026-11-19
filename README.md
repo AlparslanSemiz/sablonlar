@@ -8,7 +8,19 @@ Yeni ürünlerin tek kaynaktan başladığı [copier](https://copier.readthedocs
 |---|---|
 | `hono-workers` | Web uygulaması / API (Hono + Cloudflare Workers + D1) |
 | `python-cli` | CLI, araç, veri hattı |
-| `vite-react` | Çevrimdışı uygulama (tek HTML) |
+| `vite-react` | Çevrimdışı uygulama (tek HTML); `platform` katmanı (IndexedDB, dosya, bildirim), PWA, isteğe bağlı Tauri masaüstü kabuğu (`masaustu`) |
+| `astro-site` | Çok dilli (TR/EN/DE), SEO'lu, çerezsiz içerik sitesi: Astro (statik) + Cloudflare Worker (güvenlik başlıkları, e-postasız iletişim formu); seçmeli modüller `blog`, `waitlist`, `alt-alan` |
+
+Yığına bağlı seçmeli parçalar (`copier` soruları `profiller`, `moduller`, `masaustu`):
+
+| Yığın | Soru | Seçenekler |
+|---|---|---|
+| `hono-workers` | `profiller` | `zamanli` (scheduled handler, Telegram/Discord webhook ucu, idempotency; CPU sınırı ve hesap başına 5 cron notu), `llm` (tek sağlayıcı portu, sürümlü istem dosyaları, CI'da eval seti ve eşiği, sert bütçe kesici, şemayla doğrulanan çıktı) |
+| `python-cli` | `profiller` | `llm` (aynı profil, Python), `belge` (git'te JSON kayıtlar -> türetilmiş SQLite, PDF/metin ayrıştırma portu, altın testler, baskı adaptörü portu) |
+| `astro-site` | `moduller` | `blog` (içerik koleksiyonu, RSS), `waitlist` (Turnstile + D1 AB jurisdiction + çift onay + silme; ödeme yok), `alt-alan` (`alt_alan` öneki, ikinci custom_domain) |
+| `vite-react` | `masaustu` | `evet`: `src-tauri` ince kabuk, resmî `tauri-plugin-updater`, 3 işletim sistemli sürüm iş akışı (etiketle; `SHA256SUMS`, `.sig`, `latest.json`) |
+
+Yığın dışı seçim (ör. `python-cli` + `zamanli`, `hono-workers` + `belge`) `copier` tarafından reddedilir.
 
 ## Yeni ürün açmak
 
@@ -17,20 +29,24 @@ Gerekli: `uv` (copier `uvx` ile gelir; sürüm `copier.yml` içindeki `_min_copi
 ```sh
 uvx copier@9.19.1 copy gh:AlparslanSemiz/sablonlar ~/dev/urunum
 # ya da yerel kopyadan, belirli etiketle:
-uvx copier@9.19.1 copy --vcs-ref v0.2.0 ~/dev/sablonlar ~/dev/urunum
+uvx copier@9.19.1 copy --vcs-ref v0.3.0 ~/dev/sablonlar ~/dev/urunum
 ```
 
 Sorular:
 
 | Soru | Anlamı |
 |---|---|
-| `yigin` | `hono-workers`, `python-cli` ya da `vite-react` |
+| `yigin` | `hono-workers`, `python-cli`, `vite-react` ya da `astro-site` |
 | `ad` | Ürün adı (slug: küçük harf, rakam, tek tire). package.json, pyproject, wrangler adı, depolama anahtarı ve OpenAPI başlığı buradan gelir |
 | `ozellik` | İlk özelliğin adı (örnek özellik `links` / `notes` / `tasks` bu adla üretilir) |
 | `seviye` | `prototip` ya da `urun` (aşağıdaki tablo) |
 | `deploy` | Dağıtım/yayın iş akışları üretilsin mi (hono deploy işi, python `surum.yml`) |
-| `alan_adi` | Yalnız hono: üretim alan adı; CORS yalnız bu kökene izin verir |
-| `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.2.0`; `@main` kullanılmaz) |
+| `alan_adi` | hono ve astro-site: üretim alan adı (hono: CORS yalnız bu kökene izin verir; astro-site: canonical, sitemap, wrangler route) |
+| `profiller` | hono-workers (`zamanli`, `llm`) ve python-cli (`llm`, `belge`): çoklu seçim, öntanım boş |
+| `moduller` | astro-site: `blog`, `waitlist`, `alt-alan` (çoklu seçim, öntanım boş); `alt-alan` seçiliyse `alt_alan` (öntanım `app`) |
+| `masaustu` | vite-react: Tauri masaüstü kabuğu (öntanım hayır) |
+| `ana_dil`, `site_sorumlu`, `site_adres` | astro-site: ana dil (hreflang x-default), Impressum/Datenschutz sorumlusu ve adresi. Öntanım `‹...›` yer tutucusudur; şablonda gerçek kişisel bilgi yoktur ve `mimari_denetim` yer tutucuyu (ve wrangler'daki gerçek `account_id`/`database_id` ile gerçek e-posta desenini) kırmızı sayar |
+| `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.3.0`; `@main` kullanılmaz) |
 
 Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez ya da elle düzenlenmez.
 
@@ -45,7 +61,8 @@ Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez
 | ölü kod (knip / vulture) | yok | var |
 | core kapsama eşiği (%80) | yok | var |
 | mutasyon (puan ≥ 60, haftalık CI) | yok | var |
-| e2e (Playwright + axe, yalnız vite-react) | yok | var |
+| e2e (Playwright + axe; vite-react: ağ kapalı açılış, CSP; astro-site: JS kapalı gezinti, iletişim formu) | yok | var |
+| Lighthouse CI bütçesi ve lychee kırık link (yalnız astro-site; `site-denetim.yml`) | yok (dosyası bile üretilmez) | var |
 | deploy işi (`deploy=evet` ise) | yok | var |
 | haftalık bağımlılık denetimi | yok | var |
 | gitleaks (CI ve commit öncesi) | var | var |
@@ -58,7 +75,7 @@ Eşik sayılarının tek kaynağı `ortak/esikler.toml`'dur; yapılandırmalar b
 
 ```sh
 cd ~/dev/urunum
-uvx copier@9.19.1 update --vcs-ref v0.2.0
+uvx copier@9.19.1 update --vcs-ref v0.3.0
 ```
 
 Şablonun değişen dosyaları üründeki yerel değişikliklerle birleştirilir. Çakışma olursa dosyada `<<<<<<<` işaretleri (ya da `.rej` dosyası) kalır; elle çözülür, işaretler temizlenir, sonra `make kontrol` koşulur ve commit atılır. CI'nin çağırdığı iş akışı etiketi (`ci_surum`) de aynı güncellemeyle yükselir.
@@ -77,21 +94,67 @@ uvx copier@9.19.1 update --vcs-ref v0.2.0
 
 Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents: read` kullanır; eylemler SHA'ya sabittir.
 
+## Kombinasyonlar ve kapı kırma
+
+Üretilen her kombinasyon bir dosyadır: `betikler/kombinasyonlar/<ad>.yml` (`yigin`, `seviye` ve diğer `copier` cevapları;
+`copier --data-file`). Yeni yığın, profil, modül ya da soru eklemek kök kabulü genişletir: yeni kombinasyon dosyası eklenir,
+kök `make kontrol` ve kök CI matrisi (`.github/workflows/ci.yml`, dizini okuyup `fromJSON` ile matris kurar; elle liste yok) onu
+kendiliğinden alır. Mevcut kombinasyonlar: her yığın x iki seviye, hono `zamanli`/`llm`, python `llm`/`belge`, astro `blog,waitlist,alt-alan`,
+vite-react `masaustu`.
+
+`betikler/uret-ve-dene.sh <yigin> <seviye> --veri-dosyasi <dosya>` bir kombinasyonu geçici dizinde üretir, kurar, ürün
+`make kontrol`ünü (ilk adım `check_gates`) koşar ve (urun seviyesinde) kapıları **bilerek kırar**; sonda `copier update`
+(yalnız `DUZELTME.md` ve answers gelmeli) ve eski-cevap denemesi (yeni soru anahtarları silinmiş answers ile update yeni profil/modül
+dosyası eklemez, `site.config.json` kullanıcı değerlerini ezmez) koşar.
+
+Kapı kırma protokolü (`betikler/kir/`):
+
+- `betikler/kir/<yigin>.sh` ana betik; `betikler/kir/<yigin>.<ek>.sh` eklenti (profil, modül ya da özellik başına).
+- `<betik> liste [<urun>]` her satırda `ad|komut|regex` basar; üç alan da zorunludur. Kapı **yalnız** regex'le eşleşen çıktıyla
+  kırmızıysa geçerlidir (başka nedenle kırmızı sayılmaz); `<betik> uygula <ad> <urun>` bozmayı üründe uygular, geri almayı
+  çağıran yapar (git); geri alınınca kapı yeşile dönmelidir.
+- Eklentinin `liste <urun>` çıktısı ürünün `.copier-answers.yml` dosyasına bakar: profil/modül seçili değilse **boş** basar.
+- `ortak/betikler/kombinasyon.test.mjs` kombinasyon dosyalarını ve kir betiklerini yapısal denetler (biçim, geçerli regex,
+  eklenti boş/dolu davranışı); geçersiz yığın/profil kombinasyonunun `copier` tarafından reddedildiğini sınar.
+
 ## Bu repoda geliştirme
 
 ```sh
 make ortak-test   # node ve Python (unittest) ortak betik testleri
-make kontrol      # ortak-test + 3 yığın x 2 seviye üret, kontrol et, kapıları kır, copier update dene
-make e2e       # vite-react urun: Playwright (axe, CSP)
+make kontrol      # ortak-test + betikler/kombinasyonlar/*.yml: üret, kontrol et, kapıları kır, copier update ve eski-cevap dene
+make e2e          # vite-react urun ve astro-site urun: Playwright (axe, CSP; ağ kapalı / JS kapalı)
+make kombinasyonlar   # kombinasyon adlarını yazdırır (CI matrisi bunun karşılığını okur)
 make uret YIGIN=vite-react SEVIYE=urun HEDEF=/tmp/urunum
+# tek kombinasyon:
+bash betikler/uret-ve-dene.sh astro-site urun --veri-dosyasi betikler/kombinasyonlar/astro-site-urun.yml
 ```
 
-Üretimler sırayla koşar (RAM). Kök CI aynısını matrisle yapar, ayrıca `node --test ortak/betikler`, `python3 -m unittest discover -s ortak/betikler`, actionlint ve `sir.yml` çalışır. Commit öncesi gitleaks için `lefthook install`.
+Üretimler sırayla koşar (RAM). Kök CI aynısını dizinden okunan matrisle yapar, ayrıca `node --test ortak/betikler`, `python3 -m unittest discover -s ortak/betikler`, actionlint, `sir.yml` ve e2e işi çalışır. Commit öncesi gitleaks için `lefthook install`.
+Tauri'nin yerel derlemesi (Rust araç zinciri) ağır olduğu için kök kabulde yoktur: `masaustu=evet` için yalnız TypeScript tarafı ve
+yapılandırma doğrulaması (`tauri-dogrula.mjs`) koşar; `tauri build` etiketli sürüm iş akışında koşar (ürünün ADR 0010'u).
+
+## Secret ve değişken adları
+
+Hiçbir değer şablonda ya da üründe yazılı değildir; yalnız adlar. Gerçek değerler Alp'in hesaplarında tutulur.
+
+| Ad | Yığın | Nerede | Ne için |
+|---|---|---|---|
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` | hono-workers, astro-site | GitHub Secret | `wrangler deploy` (deploy işi `CF_ENABLED=true` olana dek kapalı) |
+| `CF_ENABLED` | hono-workers, astro-site | GitHub Variable | `true` değilse deploy işi atlanır |
+| `CONTACT_TO` | astro-site | Worker secret | İletişim formunun e-postasının gideceği Email Routing'de doğrulanmış adres |
+| `TURNSTILE_SECRET_KEY` | astro-site | Worker secret | Turnstile sunucu doğrulaması (site anahtarı `PUBLIC_TURNSTILE_SITEKEY` herkese açık derleme değişkenidir) |
+| `PUBLIC_CF_ANALYTICS_TOKEN` | astro-site | `.env.production` (sır değil) | İsteğe bağlı çerezsiz analitik; boşsa yüklenmez |
+| LLM sağlayıcı anahtarı (`llm` profili; ad ürünün README'sinde) | hono-workers, python-cli | Worker secret / ortam | Yalnız secret olarak verilir; testte sahte sağlayıcı kullanılır, ağ yoktur |
+| Zamanlı iş webhook sırları (`zamanli` profili; adlar `.dev.vars.example`'da) | hono-workers | Worker secret | Telegram ve/veya Discord bildirimi |
+| `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | vite-react (`masaustu`) | GitHub Secret | Updater imzası; iş akışında yalnız `secrets`'tan okunur |
+| `TAURI_UPDATER_PUBKEY` | vite-react (`masaustu`) | GitHub Variable | Updater genel anahtarı (sır değil) |
 
 ## Alp'in elle yapacağı adımlar
 
-1. İlk etiketi atmak: `git tag v0.1.0 && git push origin v0.1.0`. Etiket yokken ürünlerin CI'si `@v0.1.0` iş akışını çözemez; etiket atılana dek ürün CI'si kırmızı kalır. Sonraki sürümlerde `ci_surum` cevabı `copier update` ile yükseltilir.
+1. Yeni etiketi atmak: `git tag v0.3.0 && git push origin v0.3.0` (bu sürüm astro-site, profiller, modüller ve masaüstü kabuğunu getirir). Etiket yokken yeni ürünlerin CI'si `ci_surum` olan `@v0.3.0` iş akışını çözemez; etiket atılana dek ürün CI'si kırmızı kalır (ilk sürüm etiketi `v0.1.0`, sonrası `v0.2.0` aynı biçimde atılmıştı). Sonraki sürümlerde `ci_surum` cevabı `copier update` ile yükseltilir.
 2. Bu repo özelse: GitHub > Settings > Actions > General > Access bölümünde "Accessible from repositories owned by the user" seçilir; yoksa başka repoların bu iş akışlarını çağırması reddedilir.
+3. Yeni bir astro-site ürününde: Cloudflare'de alan adını ekle, Email Routing'de alıcı adresi doğrula ve `CONTACT_TO`, `TURNSTILE_SECRET_KEY` secret'larını `wrangler secret put` ile ver; Impressum/Datenschutz bilgilerini (`site.config.json`) doldur; `waitlist` seçildiyse göçü uygula (`wrangler d1 migrations apply <ad>-bekleme --remote`) ve gönderen alan adını Email Sending'de doğrula.
+4. `masaustu=evet` bir üründe: imza anahtarını üret, `TAURI_SIGNING_PRIVATE_KEY` ve `..._PASSWORD` secret'larını ve `TAURI_UPDATER_PUBKEY` değişkenini ver. **İmzasız sürüm uyarısı:** sürümler işletim sistemi kod imzası taşımaz (SmartScreen/Gatekeeper uyarır); bu, updater imzasından ayrıdır. Ayrıntı: ürünün README'si ve ADR 0010.
 
 ## Lisans
 

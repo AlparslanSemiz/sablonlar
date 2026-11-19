@@ -18,9 +18,18 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from kapi_python import py_yorumlari, python_denetle
-from kapi_ts import URUN_DIZINLERI, Esikler, disla_kaynak, json_oku, strings, ts_denetle
+from kapi_ts import (
+    URUN_DIZINLERI,
+    Esikler,
+    biome_denetle,
+    disla_kaynak,
+    json_oku,
+    strings,
+    ts_denetle,
+    uzunluk_denetle,
+)
 
-YIGINLAR = ("hono-workers", "vite-react", "python-cli")
+YIGINLAR = ("hono-workers", "vite-react", "python-cli", "astro-site")
 SEVIYELER = ("prototip", "urun")
 GEREKLI = (
     "dosya_satir",
@@ -229,8 +238,13 @@ def yigin_oku(repo: Path, bulgu: list[str]) -> tuple[str, str] | None:
 
 
 def yigin_denetle(repo: Path, e: Esikler, yigin: str, seviye: str) -> list[str]:
-    """Yigina ozgu denetimler (a-e)."""
-    ozgu = python_denetle(repo, e, seviye) if yigin == "python-cli" else ts_denetle(repo, e, seviye)
+    """Yigina ozgu denetimler (a-e). astro-site'ta mutasyon yok: stryker denetimi atlanir."""
+    if yigin == "python-cli":
+        ozgu = python_denetle(repo, e, seviye)
+    elif yigin == "astro-site":
+        ozgu = biome_denetle(repo, e) + uzunluk_denetle(repo, e)
+    else:
+        ozgu = ts_denetle(repo, e, seviye)
     return ozgu + jscpd_denetle(repo, e, yigin)
 
 

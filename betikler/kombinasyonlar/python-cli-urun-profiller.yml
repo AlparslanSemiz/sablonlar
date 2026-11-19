@@ -1,0 +1,4 @@
+# Kombinasyon: python-cli urun, profiller llm + belge. Alanlar copier cevaplarıdır (--data-file); yigin ve seviye zorunludur.
+yigin: python-cli
+seviye: urun
+profiller: [llm, belge]

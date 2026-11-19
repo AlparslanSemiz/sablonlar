@@ -1,0 +1,21 @@
+{%- if 'blog' in moduller -%}
+// İçerik koleksiyonu: blog (src/content/blog/<dil>/<slug>.md). Kimlik "<dil>/<slug>" olur.
+
+import { defineCollection } from "astro:content";
+import { glob } from "astro/loaders";
+import { z } from "astro/zod";
+
+const blog = defineCollection({
+  loader: glob({ base: "./src/content/blog", pattern: "**/*.md" }),
+  schema: z.object({
+    baslik: z.string().min(3).max(45),
+    aciklama: z.string().min(10).max(160),
+    tarih: z.coerce.date(),
+  }),
+});
+
+export const collections = { blog };
+{%- else -%}
+// blog modülü seçilmedi: içerik koleksiyonu yok.
+export const collections = {};
+{%- endif %}

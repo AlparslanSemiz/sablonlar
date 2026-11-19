@@ -1,0 +1,8 @@
+# Kombinasyon: astro-site prototip, modülsüz. Alanlar copier cevaplarıdır (--data-file); yigin ve seviye zorunludur.
+# Yasal alanlar kurgusal örnektir (gerçek kişi/adres değil); yer tutucu ‹...› doldurulduğunda kapılar yeşildir.
+yigin: astro-site
+seviye: prototip
+ad: ornek-site
+alan_adi: ornek-site.example.com
+site_sorumlu: Kurgusal Ornek Sirketi
+site_adres: Ornek Sokak 1, 00000 Ornek Sehir, Ornekland

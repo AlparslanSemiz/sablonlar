@@ -1,0 +1,12 @@
+-- Bekleme listesi (waitlist modülü). Veritabanı AB jurisdiction'ında oluşturulur (wrangler.jsonc).
+-- Yalnız e-posta adresi ve dil saklanır; onaysız kayıtlar 48 saat sonra scheduled ile silinir.
+CREATE TABLE IF NOT EXISTS bekleme (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  eposta TEXT NOT NULL UNIQUE,
+  dil TEXT NOT NULL,
+  durum TEXT NOT NULL CHECK (durum IN ('onay-bekliyor', 'onayli')),
+  onay_belirteci TEXT NOT NULL UNIQUE,
+  cikis_belirteci TEXT NOT NULL UNIQUE,
+  olusturma INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS bekleme_durum_olusturma ON bekleme (durum, olusturma);

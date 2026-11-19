@@ -12,3 +12,5 @@ data/
 dist/
 node_modules/
 .complexipy_cache/
+# belge profili: PDF/baski ciktilari (turetilmis veritabani data/ ve *.db ile zaten disarida)
+baski/
