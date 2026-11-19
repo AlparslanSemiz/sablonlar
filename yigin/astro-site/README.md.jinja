@@ -82,11 +82,11 @@ Gerçek değerler repoya yazılmaz; yalnız adlar. Yerelde `.dev.vars` (git'e gi
 | `CONTACT_TO`             | Worker secret           | İletişim formunun yönlendirileceği e-posta (Email Routing hedefi); kodda ve repoda yok |
 | `TURNSTILE_SECRET_KEY`   | Worker secret           | Cloudflare Turnstile sunucu tarafı doğrulama (site anahtarı herkese açıktır) |
 
-{%- if 'waitlist' in moduller %}
-waitlist modülü ek sır istemez: onay e-postası `send_email` bağlamasıyla, veritabanı D1 bağlamasıyla (`DB`) çalışır; Turnstile gizli
+
+{% if 'waitlist' in moduller %}waitlist modülü ek sır istemez: onay e-postası `send_email` bağlamasıyla, veritabanı D1 bağlamasıyla (`DB`) çalışır; Turnstile gizli
 anahtarı iletişim formuyla ortaktır.
-{% endif %}
-Worker secret: `npx wrangler secret put CONTACT_TO`. Secret yenileme: aynı komut yeniden çalıştırılır; deploy gerekmez.
+
+{% endif %}Worker secret: `npx wrangler secret put CONTACT_TO`. Secret yenileme: aynı komut yeniden çalıştırılır; deploy gerekmez.
 
 ## Belgeler
 
