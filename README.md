@@ -29,7 +29,7 @@ Gerekli: `uv` (copier `uvx` ile gelir; sürüm `copier.yml` içindeki `_min_copi
 ```sh
 uvx copier@9.19.1 copy gh:AlparslanSemiz/sablonlar ~/dev/urunum
 # ya da yerel kopyadan, belirli etiketle:
-uvx copier@9.19.1 copy --vcs-ref v0.2.0 ~/dev/sablonlar ~/dev/urunum
+uvx copier@9.19.1 copy --vcs-ref v0.3.0 ~/dev/sablonlar ~/dev/urunum
 ```
 
 Sorular:
@@ -75,7 +75,7 @@ Eşik sayılarının tek kaynağı `ortak/esikler.toml`'dur; yapılandırmalar b
 
 ```sh
 cd ~/dev/urunum
-uvx copier@9.19.1 update --vcs-ref v0.2.0
+uvx copier@9.19.1 update --vcs-ref v0.3.0
 ```
 
 Şablonun değişen dosyaları üründeki yerel değişikliklerle birleştirilir. Çakışma olursa dosyada `<<<<<<<` işaretleri (ya da `.rej` dosyası) kalır; elle çözülür, işaretler temizlenir, sonra `make kontrol` koşulur ve commit atılır. CI'nin çağırdığı iş akışı etiketi (`ci_surum`) de aynı güncellemeyle yükselir.
