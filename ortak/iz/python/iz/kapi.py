@@ -7,7 +7,7 @@ import sys
 from collections.abc import Callable, Sequence
 from pathlib import Path
 
-from .adim import adim, uuid7
+from .adim import adim, kosu_dogrula, uuid7
 
 
 class KapiHatasi(Exception):
@@ -32,7 +32,7 @@ def _kos(kapilar: Sequence[str], kos: Callable[[str], int], kosu: str, kok: Path
 
 def kapilari_kos(kapilar: Sequence[str], kos: Callable[[str], int], kosu: str | None = None,
                  kok: str | Path | None = None, nitelikler: dict[str, object] | None = None) -> int:
-    kosu = kosu or os.environ.get("IZ_KOSU") or uuid7()
+    kosu = kosu_dogrula(kosu or os.environ.get("IZ_KOSU") or uuid7())
     kok_yolu = Path(kok or os.environ.get("IZ_DIZIN") or ".iz")
     onceki = os.environ.get("IZ_KOSU")
     os.environ["IZ_KOSU"] = kosu

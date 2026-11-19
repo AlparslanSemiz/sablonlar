@@ -3,6 +3,16 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## v0.6.1 (etiket bekliyor)
+
+`ortak/iz` sertleştirme (şeytanın avukatı paneli 2026-11-19, C10-C12); Python ve TS aynı davranış, her madde iki dilde testli.
+
+- Adım günlüğü `json.dumps(default=str)` / TS `guvenliJson`: serileştirilemeyen nitelik (Path, set, bigint, döngü, Date) günlüğü ve asıl istisnayı çökertmez.
+- Günlük yazımı hata verirse ve adımda asıl istisna varsa asıl istisna yükselir, günlük hatası stderr'e yazılır; asıl hata yoksa günlük hatası yükselir.
+- Koşu kimliği (`kosu` ve `IZ_KOSU`) `^[A-Za-z0-9_-]{1,64}$` ile doğrulanır (`../`, `/`, boş, boşluk reddedilir); `adim`, `kapilari_kos`, `eksik_adimlar`/`eksikAdimlar` hepsinde.
+- Maskeleme: telefon yalnız `+` ya da `0` ile başlar ve tarihleri (`2026-11-19`, `19.11.2026`) ile uzun sayıları yakalamaz; `ghp_`/`gho_`..., `github_pat_`, `sk-`, `AKIA`, JWT (`eyJ`), `Bearer ` desenleri eklendi; girdi/çıktı yolu ve hata alanı da maskelenir; ortak `testdata/maskele.json` vakaları genişledi.
+- Karar defteri: `ekle()` önce `dogrula()` çağırır (bozuk zincire ekleme reddedilir); son kaydın hash'i `iz/defter.son` çapa dosyasında, kesilmiş defter `dogrula` ile kırmızı ("çapa uyuşmuyor"). Çapa yazım çökmesinde defterin en çok bir kayıt ilerisini tolere eder. Mevcut çapasız defterler çalışmaya devam eder, çapa ilk `ekle`de oluşur.
+
 ## v0.6.0 (etiket bekliyor)
 
 Shell sıfır (K36) ve iz ürünlere bağlı (K37). Aşağıdaki maddeler ve altındaki daha önce yayınlanmamış yığınlar (godot-oyun, ts-kutuphane, hono-ssr, veritabani) bu sürümle çıkar.

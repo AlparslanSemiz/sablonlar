@@ -163,3 +163,75 @@ def test_kapilari_kos_iz_kosu_ortami(tmp_path, monkeypatch):
     gorulen = []
     iz.kapilari_kos(["a"], lambda k: gorulen.append(os.environ["IZ_KOSU"]) or 0, kosu="KO", kok=tmp_path / ".iz")
     assert gorulen == ["KO"] and "IZ_KOSU" not in os.environ
+
+
+def test_nitelikte_serilestirilemeyen_deger_asil_istisnayi_ezmez(tmp_path):
+    kok = tmp_path / ".iz"
+    with pytest.raises(ValueError, match="asil"):
+        with iz.adim("x", nitelikler={"p": Path("a/b"), "k": {1, 2}}, kok=kok, kosu="K2"):
+            raise ValueError("asil")
+    kay = json.loads((kok / "kosular/K2.jsonl").read_text())
+    assert kay["hata"] == "ValueError" and kay["nitelikler"]["p"] == "a/b"
+
+
+def test_gunluk_yazim_hatasi_asil_istisnayi_ezmez(tmp_path, capsys):
+    kok = tmp_path / ".iz"
+    kok.write_text("dosya, dizin degil")
+    with pytest.raises(ValueError, match="asil"):
+        with iz.adim("x", kok=kok, kosu="K3"):
+            raise ValueError("asil")
+    assert "günlük yazılamadı" in capsys.readouterr().err
+    with pytest.raises(OSError):  # asıl hata yoksa günlük hatası yükselir
+        with iz.adim("x", kok=kok, kosu="K3"):
+            pass
+
+
+@pytest.mark.parametrize("kosu", ["", "../x", "a/b", "..", "a b", "x" * 65, "a\n", "é"])
+def test_kosu_yol_kacisi_reddedilir(tmp_path, kosu):
+    with pytest.raises(ValueError, match="koşu"):
+        iz.adim("x", kok=tmp_path, kosu=kosu)
+    with pytest.raises(ValueError, match="koşu"):
+        iz.eksik_adimlar(tmp_path, kosu, ["x"])
+
+
+def test_iz_kosu_ortami_dogrulanir(tmp_path, monkeypatch):
+    monkeypatch.setenv("IZ_KOSU", "../../etc/x")
+    with pytest.raises(ValueError, match="koşu"):
+        iz.adim("x", kok=tmp_path)
+
+
+def test_yol_ve_hata_alani_maskelenir(tmp_path):
+    kok = tmp_path / ".iz"
+    g = tmp_path / "alp@example.com.txt"
+    g.write_text("x")
+    with iz.adim("x", girdiler=[g], kok=kok, kosu="K4"):
+        pass
+    kay = json.loads((kok / "kosular/K4.jsonl").read_text())
+    assert "alp@example.com" not in json.dumps(kay) and "***" in kay["girdi"][0]["yol"]
+
+
+def test_ekle_bozuk_zincire_eklemez(tmp_path):
+    p = tmp_path / "d.jsonl"
+    uret(p)
+    s = p.read_text().split("\n")
+    del s[1]
+    p.write_text("\n".join(s))
+    with pytest.raises(defter.DefterHatasi, match="bozuk"):
+        defter.ekle(p, "t", "o", "k", "g", "kim", "yeni")
+    p.write_text("{yarim\n")
+    with pytest.raises(defter.DefterHatasi, match="JSON değil"):
+        defter.ekle(p, "t", "o", "k", "g", "kim", "yeni")
+
+
+def test_capa_kuyruk_kesmeyi_yakalar(tmp_path):
+    p = tmp_path / "d.jsonl"
+    uret(p)
+    assert (tmp_path / "d.son").read_text().strip() == json.loads(p.read_text().splitlines()[-1])["hash"]
+    assert defter.dogrula(p) == []
+    s = p.read_text().splitlines()
+    p.write_text("\n".join(s[:-1]) + "\n")
+    assert "çapa" in defter.dogrula(p)[0]
+    with pytest.raises(defter.DefterHatasi, match="çapa"):
+        defter.ekle(p, "t", "o", "k", "g", "kim", "yeni")
+    p.write_text("")
+    assert "çapa" in defter.dogrula(p)[0]

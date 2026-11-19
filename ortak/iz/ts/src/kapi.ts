@@ -1,5 +1,5 @@
 // Kapı koşucusu: her kapı bir adım olarak günlüklenir, sonunda eksik adım aranır (Python: kapi.py).
-import { adim, uuid7 } from "./adim.ts";
+import { adim, kosuDogrula, uuid7 } from "./adim.ts";
 import { eksikAdimlar } from "./kontrol.ts";
 import type { Json } from "./maske.ts";
 
@@ -37,7 +37,7 @@ async function sirayla(kapilar: string[], sec: KapiSecenek, kosu: string, kok: s
 }
 
 export async function kapilariKos(kapilar: string[], sec: KapiSecenek): Promise<number> {
-  const kosu = sec.kosu ?? process.env.IZ_KOSU ?? uuid7();
+  const kosu = kosuDogrula(sec.kosu ?? (process.env.IZ_KOSU || uuid7()));
   const kok = sec.kok ?? process.env.IZ_DIZIN ?? ".iz";
   const yaz = sec.yaz ?? ((s: string) => void process.stderr.write(s));
   const onceki = process.env.IZ_KOSU;

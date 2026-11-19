@@ -4,7 +4,26 @@ import { AsyncLocalStorage } from "node:async_hooks";
 import { execFileSync } from "node:child_process";
 import { appendFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { type Json, maskele } from "./maske.ts";
+import { maskele, maskeleMetin } from "./maske.ts";
+
+const KOSU_DESEN = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Koşu kimliği dosya adı olur: yol kaçışına (../, /, boş) izin yok. */
+export function kosuDogrula(kosu: string): string {
+  if (typeof kosu !== "string" || !KOSU_DESEN.test(kosu)) {
+    throw new Error("geçersiz koşu kimliği (izinli: A-Z a-z 0-9 _ -, 1-64 karakter): " + JSON.stringify(kosu));
+  }
+  return kosu;
+}
+
+// Serileştirilemeyen değer (bigint, döngü) günlüğü çökertmesin (Python: default=str).
+export function guvenliJson(v: unknown): string {
+  try {
+    return JSON.stringify(v, (_k, x: unknown) => (typeof x === "bigint" ? x.toString() : x));
+  } catch {
+    return JSON.stringify({ hata: "serileştirilemedi" });
+  }
+}
 
 const ust = new AsyncLocalStorage<string>();
 
@@ -36,7 +55,7 @@ function aracSurumu(): string | null {
 
 export interface AdimSecenek {
   girdiler?: string[];
-  nitelikler?: Json;
+  nitelikler?: unknown;
   kok?: string;
   kosu?: string;
 }
@@ -52,7 +71,7 @@ const iso = (t: number) => new Date(t).toISOString();
 
 export async function adim<T>(ad: string, sec: AdimSecenek, f: (a: AdimBaglami) => Promise<T> | T): Promise<T> {
   const kok = sec.kok ?? process.env.IZ_DIZIN ?? ".iz";
-  const kosu = sec.kosu ?? process.env.IZ_KOSU ?? uuid7();
+  const kosu = kosuDogrula(sec.kosu ?? (process.env.IZ_KOSU || uuid7()));
   const id = randomBytes(8).toString("hex");
   const ustId = ust.getStore() ?? null;
   const a = new AdimBaglami();
@@ -64,15 +83,28 @@ export async function adim<T>(ad: string, sec: AdimSecenek, f: (a: AdimBaglami) 
     hata = e instanceof Error ? e.constructor.name : "Error";
     throw e;
   } finally {
-    const t1 = Date.now();
-    const kayit = {
-      kosu, adim: id, ust: ustId, ad, baslangic: iso(t0), bitis: iso(t1), sure_ms: t1 - t0,
-      sonuc: hata ? "hata" : "tamam", hata,
-      girdi: (sec.girdiler ?? []).map((yol) => ({ yol, sha256: dosyaSha256(yol) })),
-      cikti: a.ciktilar.map((yol) => ({ yol, sha256: dosyaSha256(yol) })),
-      arac_surumu: aracSurumu(), nitelikler: maskele(sec.nitelikler ?? {}),
-    };
-    mkdirSync(join(kok, "kosular"), { recursive: true });
-    appendFileSync(join(kok, "kosular", `${kosu}.jsonl`), JSON.stringify(kayit) + "\n", "utf8");
+    try {
+      yaz(kok, kosu, id, ustId, ad, t0, a, sec, hata);
+    } catch (e) {
+      // Asıl hata varsa günlük hatası ikincil (stderr); yoksa yükselir.
+      if (hata === null) throw e; // eslint-disable-line no-unsafe-finally
+      process.stderr.write(`iz: günlük yazılamadı (${e instanceof Error ? e.message : String(e)}); asıl hata korunuyor\n`);
+    }
   }
+}
+
+function yaz(
+  kok: string, kosu: string, id: string, ustId: string | null, ad: string, t0: number,
+  a: AdimBaglami, sec: AdimSecenek, hata: string | null,
+): void {
+  const t1 = Date.now();
+  const kayit = {
+    kosu, adim: id, ust: ustId, ad, baslangic: iso(t0), bitis: iso(t1), sure_ms: t1 - t0,
+    sonuc: hata ? "hata" : "tamam", hata: hata === null ? null : maskeleMetin(hata),
+    girdi: (sec.girdiler ?? []).map((yol) => ({ yol: maskeleMetin(yol), sha256: dosyaSha256(yol) })),
+    cikti: a.ciktilar.map((yol) => ({ yol: maskeleMetin(yol), sha256: dosyaSha256(yol) })),
+    arac_surumu: aracSurumu(), nitelikler: maskele(sec.nitelikler ?? {}),
+  };
+  mkdirSync(join(kok, "kosular"), { recursive: true });
+  appendFileSync(join(kok, "kosular", `${kosu}.jsonl`), guvenliJson(kayit) + "\n", "utf8");
 }

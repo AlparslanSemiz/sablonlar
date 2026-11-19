@@ -1,5 +1,12 @@
 [
- {"girdi": {"api_key": "abc", "Şifre": "x", "ad": "alp@example.com", "n": {"secret_x": 1, "tel": "+49 721 1234567"}, "l": ["a.b@example.org", "düz"]},
-  "beklenen": {"api_key": "***", "Şifre": "***", "ad": "***", "n": {"secret_x": "***", "tel": "***"}, "l": ["***", "düz"]}},
- {"girdi": "iletişim: x@example.net ya da 0721-1234567 sürüm 1.2.3", "beklenen": "iletişim: *** ya da *** sürüm 1.2.3"}
+ {"girdi": {"api_key": "abc", "Şifre": "x", "ad": "alp@example.com", "n": {"secret_x": 1, "tel": "+49 721 1234567"}, "l": ["a.b@example.org", "düz"]}, "beklenen": {"api_key": "***", "Şifre": "***", "ad": "***", "n": {"secret_x": "***", "tel": "***"}, "l": ["***", "düz"]}},
+ {"girdi": "iletişim: x@example.net ya da 0721-1234567 sürüm 1.2.3", "beklenen": "iletişim: *** ya da *** sürüm 1.2.3"},
+ {"girdi": "zaman 2026-11-19 12:00:00 sha 20261119120000 tarih 19.11.2026 ve 01-02-2026", "beklenen": "zaman 2026-11-19 12:00:00 sha 20261119120000 tarih 19.11.2026 ve 01-02-2026"},
+ {"girdi": "t ghp_abcdefghijklmnopqrstuvwxyz0123456789 x", "beklenen": "t *** x"},
+ {"girdi": "github_pat_11ABCDEFG0abcdefghij_klmnopqrstuvwxyz0123", "beklenen": "***"},
+ {"girdi": "anahtar sk-proj-abcdefghijklmnop1234", "beklenen": "anahtar ***"},
+ {"girdi": "aws AKIAIOSFODNN7EXAMPLE son", "beklenen": "aws *** son"},
+ {"girdi": "jwt eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0In0.abcDEF123 bitti", "beklenen": "jwt *** bitti"},
+ {"girdi": "Authorization: Bearer abc123def456ghi", "beklenen": "Authorization: ***"},
+ {"girdi": "ara +49 721 1234567 ve 0721-1234567", "beklenen": "ara *** ve ***"}
 ]
