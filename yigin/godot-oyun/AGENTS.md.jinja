@@ -1,0 +1,36 @@
+# AGENTS.md
+
+{{ ad }}: Godot 4.7 masaüstü oyunu (Linux + Windows), statik tipli GDScript. Görüntüleyici: **{{ godot_render }}**. Seviye: **{{ seviye }}**{% if seviye == 'prototip' %} (dışa aktarım `kontrol`ün parçası değil){% endif %}. Ajan ve insan aynı çıtayı görür.
+
+## Komutlar
+
+- `uv run python -m scripts.gorev kurulum`: `uv sync --locked`, GUT 9.7.1 (sha256 sabit, `addons/gut/` git dışı), lefthook. Godot 4.7 PATH'te (`godot`/`godot4`) ya da `GODOT=yol`; yoksa `uv run python -m scripts.gorev godot-kur [--sablonlar]` resmî SHA512 ile `.arac/` altına indirir.
+- `uv run python -m scripts.gorev kontrol`: tek kapı. Sırayla `kapi`, `bicim`, `lint`, `olcum`, `pytest`, `iz`, `test`, `duman`{% if seviye == 'urun' %}, `export`{% endif %}. Her değişiklikten sonra çalıştır; kırmızıysa merge yok.
+- `kapi`: `scripts/kapi.py`; gdlintrc eşikleri `.kapi-esikler.toml`dan gevşek değil, `untyped_declaration=2` (tipsiz bildirim derleme hatası) açık, sürüm yalnız `project.godot`ta.
+- `bicim` / `bicim:duzelt`: gdformat; `lint`: gdlint + ruff (görev betikleri); `olcum`: `scripts/gd_olcum.py` (fonksiyon ≤ {{ esik_fonksiyon }} satır, iç içe blok ≤ {{ esik_ic_ice }}, döngüsel karmaşıklık ≤ {{ esik_karmasiklik }}).
+- `test`: `godot --headless --audio-driver Dummy --import`, sonra GUT (`tests/unit/`, `.gutconfig.json`, JUnit `build/gut.xml`). `duman`: ana sahne başsız 60 kare; `SCRIPT ERROR`/`ERROR:` kırmızı.
+- `export [linux] [windows]`: başsız dışa aktarım `build/<kanal>/`; çıktılar sha256 ile iz adım günlüğüne yazılır (`python -m iz koken build/linux/{{ ad }}.x86_64`).
+- `yayinla`: itch.io butler komutlarını (`{{ itch_hedef }}:linux|windows`, `--userversion` = `project.godot` sürümü) **yalnız yazdırır**. Yayın geri alınamaz: `yayinla --onayla` yalnız insan elle koşar; CI ve ajan koşmaz.
+- Godot gerektiren görevler Godot yoksa kırmızıdır; yalnız `GODOT_YOKSA_ATLA=1` iken açık `atlandi: godot yok` mesajıyla atlanır (sessiz geçiş yok).
+
+{% include 'ortak/kurallar.md.jinja' %}
+
+## Godot eşleşmeleri
+
+| Eşik | Araç |
+|---|---|
+| Dosya ≤ {{ esik_dosya }} satır, parametre ≤ {{ esik_parametre }} | gdlint (`gdlintrc`) |
+| Fonksiyon ≤ {{ esik_fonksiyon }} satır, iç içe blok ≤ {{ esik_ic_ice }}, karmaşıklık ≤ {{ esik_karmasiklik }} (döngüsel, gdradon) | `scripts/gd_olcum.py` |
+| Statik tip | `project.godot` `untyped_declaration=2`, `unsafe_*` hata; `kapi` kapatılmasını kırar |
+| Kapı gevşetilmesi | `scripts/kapi.py` (`uv run python -m scripts.gorev kapi`) |
+
+## Çalışma kuralları
+
+- Önce test, sonra kod. Oyun kuralları sahneden bağımsız `RefCounted` sınıflarda (`src/<ozellik>/`), GUT birim testiyle; sahne betikleri ince kabuk.
+- Her değişken, parametre ve dönüş tipli (`var x: int`, `-> void`); `Variant` yalnız motor API'si zorunlu kılınca.
+- Sürüm yalnız `project.godot` `config/version`; `export_presets.cfg`ye sürüm yazılmaz.
+- `.uid` ve `.import` dosyaları commit'lenir; `.godot/`, `build/`, `addons/gut/` git dışı.
+- Ekran açan komut yok: Godot hep `--headless --audio-driver Dummy`.
+- Karar ve istisna `iz/defter.jsonl`a (`iz.ekle`), makine sonuçları `.iz/` adım günlüğüne [K37].
+- Sır (BUTLER_API_KEY dahil) repoya ve loga girmez. Actions tam commit SHA ile sabitlenir.
+- Şablondan gelen dosyalar (`.copier-answers.yml`, ortak kurallar, lefthook, `iz/`) elle bölünmez; düzeltme şablona yapılır, `copier update` ile alınır.

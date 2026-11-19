@@ -1,0 +1,40 @@
+extends GutTest
+
+var _{{ ozellik_py }}: {{ ozellik_sinif }}
+
+
+func before_each() -> void:
+	_{{ ozellik_py }} = {{ ozellik_sinif }}.new()
+
+
+func test_baslangic_sifir() -> void:
+	assert_eq(_{{ ozellik_py }}.deger(), 0)
+
+
+func test_ekle_toplar() -> void:
+	_{{ ozellik_py }}.ekle(2)
+	_{{ ozellik_py }}.ekle(3)
+	assert_eq(_{{ ozellik_py }}.deger(), 5)
+
+
+func test_negatif_puan_reddedilir() -> void:
+	assert_false(_{{ ozellik_py }}.ekle(-1))
+	assert_eq(_{{ ozellik_py }}.deger(), 0)
+
+
+func test_ust_sinir() -> void:
+	_{{ ozellik_py }}.ekle({{ ozellik_sinif }}.EN_COK)
+	_{{ ozellik_py }}.ekle(5)
+	assert_eq(_{{ ozellik_py }}.deger(), {{ ozellik_sinif }}.EN_COK)
+
+
+func test_degisti_sinyali() -> void:
+	watch_signals(_{{ ozellik_py }})
+	_{{ ozellik_py }}.ekle(4)
+	assert_signal_emitted_with_parameters(_{{ ozellik_py }}, "degisti", [4])
+
+
+func test_sifirla() -> void:
+	_{{ ozellik_py }}.ekle(7)
+	_{{ ozellik_py }}.sifirla()
+	assert_eq(_{{ ozellik_py }}.deger(), 0)

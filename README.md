@@ -10,6 +10,7 @@ Yeni ürünlerin tek kaynaktan başladığı [copier](https://copier.readthedocs
 | `python-cli` | CLI, araç, veri hattı |
 | `vite-react` | Çevrimdışı uygulama (tek HTML); `platform` katmanı (IndexedDB, dosya, bildirim), PWA, isteğe bağlı Tauri masaüstü kabuğu (`masaustu`) |
 | `astro-site` | Çok dilli (TR/EN/DE), SEO'lu, çerezsiz içerik sitesi: Astro (statik) + Cloudflare Worker (güvenlik başlıkları, e-postasız iletişim formu); seçmeli modüller `blog`, `waitlist`, `alt-alan` |
+| `godot-oyun` | Küçük kişisel masaüstü oyunu: Godot 4.7, statik tipli GDScript (tipsiz bildirim derleme hatası), GUT 9.7.1 başsız test, gdformat/gdlint + `scripts/gd_olcum.py` kapıları, başsız Linux + Windows dışa aktarım, itch.io butler komutu (yalnız `yayinla --onayla` ile elle; CI'da yayın yok). İlham ve kaynaklar: `docs/ilham/godot-oyun.md` |
 
 Yığına bağlı seçmeli parçalar (`copier` soruları `profiller`, `moduller`, `masaustu`):
 
@@ -36,7 +37,7 @@ Sorular:
 
 | Soru | Anlamı |
 |---|---|
-| `yigin` | `hono-workers`, `python-cli`, `vite-react` ya da `astro-site` |
+| `yigin` | `hono-workers`, `python-cli`, `vite-react`, `astro-site` ya da `godot-oyun` |
 | `ad` | Ürün adı (slug: küçük harf, rakam, tek tire). package.json, pyproject, wrangler adı, depolama anahtarı ve OpenAPI başlığı buradan gelir |
 | `ozellik` | İlk özelliğin adı (örnek özellik `links` / `notes` / `tasks` bu adla üretilir) |
 | `seviye` | `prototip` ya da `urun` (aşağıdaki tablo) |
@@ -45,6 +46,8 @@ Sorular:
 | `profiller` | hono-workers (`zamanli`, `llm`) ve python-cli (`llm`, `belge`): çoklu seçim, öntanım boş |
 | `moduller` | astro-site: `blog`, `waitlist`, `alt-alan` (çoklu seçim, öntanım boş); `alt-alan` seçiliyse `alt_alan` (öntanım `app`) |
 | `masaustu` | vite-react: Tauri masaüstü kabuğu (öntanım hayır) |
+| `godot_render` | godot-oyun: `mobile` (öntanım; küçük oyun, düşük GPU isteği) ya da `forward_plus` (gelişmiş 3D ışık) |
+| `itch_hedef` | godot-oyun: butler hedefi `kullanici/oyun`; öntanım `‹itch-kullanici›/<ad>` yer tutucusu, doldurulana kadar `yayinla` reddeder |
 | `ana_dil`, `site_sorumlu`, `site_adres` | astro-site: ana dil (hreflang x-default), Impressum/Datenschutz sorumlusu ve adresi. Öntanım `‹...›` yer tutucusudur; şablonda gerçek kişisel bilgi yoktur ve `mimari_denetim` yer tutucuyu (ve wrangler'daki gerçek `account_id`/`database_id` ile gerçek e-posta desenini) kırmızı sayar |
 | `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.4.0`; `@main` kullanılmaz) |
 
@@ -124,7 +127,8 @@ Hepsi `ubuntu-24.04`, `timeout-minutes`, `persist-credentials: false`, `contents
 `copier --data-file`). Yeni yığın, profil, modül ya da soru eklemek kök kabulü genişletir: yeni kombinasyon dosyası eklenir,
 kök `python3 betikler/gorev.py kontrol` ve kök CI matrisi (`.github/workflows/ci.yml`, dizini okuyup `fromJSON` ile matris kurar; elle liste yok) onu
 kendiliğinden alır. Mevcut kombinasyonlar: her yığın x iki seviye, hono `zamanli`/`llm`, python `llm`/`belge`, astro `blog,waitlist,alt-alan`,
-vite-react `masaustu`.
+vite-react `masaustu`, `godot-oyun-prototip` (Godot gerektiren test, duman ve dışa aktarım makinede `godot`/`godot4` ya da `GODOT` yoksa
+açık `atlandı: godot yok` mesajıyla atlanır; varsa gerçekten koşar, Linux + Windows dışa aktarılır ve `yayinla`nın yer tutucu hedefi reddettiği sınanır).
 
 `python3 betikler/gorev.py dene <yigin> <seviye> --veri-dosyasi <dosya>` bir kombinasyonu geçici dizinde üretir, kurar, ürün
 kontrol görevini (`npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`)) (ilk adım `check_gates`) koşar ve (urun seviyesinde) kapıları **bilerek kırar**; sonda `copier update`

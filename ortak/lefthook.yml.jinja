@@ -1,8 +1,15 @@
-# Commit öncesi: hızlı kapılar (saniyeler). Tam kontrol: `{% if yigin == 'python-cli' %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}`.
+# Commit öncesi: hızlı kapılar (saniyeler). Tam kontrol: `{% if yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}`.
 pre-commit:
   parallel: true
   commands:
 {%- if yigin == 'python-cli' %}
+    ruff:
+      glob: "*.py"
+      run: uv run ruff format --check {staged_files} && uv run ruff check {staged_files}
+{%- elif yigin == 'godot-oyun' %}
+    gdscript:
+      glob: "*.gd"
+      run: uv run gdformat --check {staged_files} && uv run gdlint {staged_files}
     ruff:
       glob: "*.py"
       run: uv run ruff format --check {staged_files} && uv run ruff check {staged_files}

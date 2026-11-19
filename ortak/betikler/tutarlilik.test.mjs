@@ -194,7 +194,7 @@ test("denetim kendini sınar: ihlalli iş akışı yakalanır", () => {
 const PYTHON_ONBELLEK_SATIRLARI = ["__pycache__/", "*.pyc", ".pytest_cache/", ".ruff_cache/", ".complexipy_cache/"];
 
 test("her yığının .gitignore'u Python önbellek satırlarının hepsini içerir", () => {
-  const yiginlar = ["python-cli", "hono-workers", "vite-react"];
+  const yiginlar = ["python-cli", "hono-workers", "vite-react", "godot-oyun"];
   if (existsSync(join(KOK, "yigin", "astro-site"))) yiginlar.push("astro-site");
   for (const yigin of yiginlar) {
     const satirlar = new Set(oku(`yigin/${yigin}/.gitignore`).split("\n").map((s) => s.trim()));

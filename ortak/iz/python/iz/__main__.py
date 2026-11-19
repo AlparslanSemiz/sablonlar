@@ -4,7 +4,9 @@ import argparse
 import json
 import sys
 
-from . import defter, koken, kontrol
+from .defter import dogrula
+from .koken import koken, markdown
+from .kontrol import eksik_adimlar
 
 
 def main(argv=None) -> int:
@@ -22,20 +24,20 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     if a.komut == "koken":
         try:
-            agac = koken.koken(a.dosya, a.kok)
+            agac = koken(a.dosya, a.kok)
         except FileNotFoundError:
             print(f"dosya yok: {a.dosya}", file=sys.stderr)
             return 2
-        print(json.dumps(agac, ensure_ascii=False, indent=2) if a.bicim == "json" else koken.markdown(agac), end="")
+        print(json.dumps(agac, ensure_ascii=False, indent=2) if a.bicim == "json" else markdown(agac), end="")
         return 0
     if a.komut == "kontrol":
-        eksik = kontrol.eksik_adimlar(a.kok, a.kosu, [x for x in a.gerekli.split(",") if x])
+        eksik = eksik_adimlar(a.kok, a.kosu, [x for x in a.gerekli.split(",") if x])
         if eksik:
             print("eksik adım: " + ", ".join(eksik), file=sys.stderr)
             return 1
         print("tamam")
         return 0
-    hatalar = defter.dogrula(a.yol)
+    hatalar = dogrula(a.yol)
     for h in hatalar:
         print(h, file=sys.stderr)
     return 1 if hatalar else 0

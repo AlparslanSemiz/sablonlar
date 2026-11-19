@@ -1,0 +1,33 @@
+name: ci
+
+# Tek kapi: `uv run python -m scripts.gorev kontrol` (ajan ve CI ayni komut). Godot ve GUT surum/ozet sabit indirilir.
+# Yayin (itch.io butler) burada YOK: geri alinamaz, yalniz elle `gorev yayinla --onayla`.
+# Seviye: {{ seviye }}.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  kontrol:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      UV_LOCKED: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+      - name: Kurulum
+        run: uv sync --locked
+      - name: Godot{% if seviye == 'urun' %} ve disa aktarim sablonlari{% endif %} (resmi SHA512) ve GUT (sha256)
+        run: uv run python -m scripts.gorev godot-kur{% if seviye == 'urun' %} --sablonlar{% endif %} && uv run python -m scripts.gorev gut-kur
+      - name: Kontrol
+        run: uv run python -m scripts.gorev kontrol
+
+  sir:
+    uses: AlparslanSemiz/sablonlar/.github/workflows/sir.yml@{{ ci_surum }} # zizmor: ignore[unpinned-uses] kendi şablon deposu, sabit etiket (SHA her sürümde değişir)

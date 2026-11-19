@@ -9,7 +9,7 @@ _answers_file: .copier-answers.yml
 
 # Güncellemeden (copier update) sonra gösterilir: kapıları çalıştır, üretilen anlık görüntüleri yenile.
 _message_after_update: >-
-  Güncelleme bitti. Önce `{% if yigin == 'python-cli' %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır; tip ya da openapi farkında
+  Güncelleme bitti. Önce `{% if yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır; tip ya da openapi farkında
   `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.
   Çakışma kaldıysa `git diff --name-only --diff-filter=U` ve `*.rej` dosyalarına bak.
 
@@ -30,6 +30,7 @@ yigin:
     python-cli: python-cli
     vite-react: vite-react
     astro-site: astro-site
+    godot-oyun: godot-oyun
 
 ad:
   type: str
@@ -44,7 +45,7 @@ ozellik:
   type: str
   help: İlk özelliğin adı (örnek özellik bu adla üretilir)
   default: >-
-    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks', 'astro-site': 'iletisim'}[yigin] }}
+    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks', 'astro-site': 'iletisim', 'godot-oyun': 'skor'}[yigin] }}
   validator: >-
     {% if not (ozellik | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
     Özellik adı slug olmalı: küçük harfle başlar; küçük harf, rakam ve tek tire içerir.
@@ -142,6 +143,29 @@ ana_dil:
   default: en
   when: "{{ yigin == 'astro-site' }}"
 
+godot_render:
+  type: str
+  help: >-
+    Godot görüntüleyicisi. mobile: küçük 2D/3D oyunlar, düşük GPU isteği, hızlı açılış (öntanım);
+    forward_plus: gelişmiş 3D ışık ve efekt gerektiğinde
+  choices:
+    mobile: mobile
+    forward_plus: forward_plus
+  default: mobile
+  when: "{{ yigin == 'godot-oyun' }}"
+
+itch_hedef:
+  type: str
+  help: >-
+    itch.io butler hedefi (kullanici/oyun, küçük harf). Öntanım ‹...› yer tutucusudur; doldurulana kadar
+    `gorev yayinla` reddeder (yayın geri alınamaz, yalnız elle ve --onayla ile koşar)
+  default: "‹itch-kullanici›/{{ ad }}"
+  when: "{{ yigin == 'godot-oyun' }}"
+  validator: >-
+    {% if not (itch_hedef | regex_search('^(‹itch-kullanici›|[a-z0-9_-]+)/[a-z0-9_-]+$')) %}
+    itch_hedef kullanici/oyun biçiminde olmalı (küçük harf, rakam, - ve _).
+    {% endif %}
+
 ci_surum:
   type: str
   help: Çağrılan yeniden kullanılır iş akışlarının şablon etiketi (@main kullanılmaz)
@@ -162,6 +186,12 @@ ozellik_py:
   type: str
   when: false
   default: "{{ ozellik | replace('-', '_') }}"
+
+# GDScript sınıf adı (PascalCase): skor -> Skor, can-bar -> CanBar
+ozellik_sinif:
+  type: str
+  when: false
+  default: "{{ ozellik.split('-') | map('capitalize') | join('') }}"
 
 esik_dosya:
   type: int

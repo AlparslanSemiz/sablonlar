@@ -1,0 +1,16 @@
+# Godot
+.godot/
+build/
+addons/gut/
+*.tmp
+# Araclar (gorev.py godot-kur indirmeleri)
+.arac/
+# iz adim gunlugu (git disi; karar defteri iz/defter.jsonl git'te)
+.iz/
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.complexipy_cache/

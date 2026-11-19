@@ -25,7 +25,7 @@ const kos = (komut, args, secenek = {}) => spawnSync(komut, args, { encoding: "u
 const COPIER = oku("copier.yml");
 const SEVIYELER = ["prototip", "urun"];
 // copier.yml'deki seçenekler (yığın adları) ve yığına göre profil/modül sözlüğü.
-const YIGINLAR = ["hono-workers", "python-cli", "vite-react", "astro-site"];
+const YIGINLAR = ["hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun"];
 const PROFILLER = { "hono-workers": ["zamanli", "llm"], "python-cli": ["llm", "belge"] };
 const MODULLER = { "astro-site": ["blog", "waitlist", "alt-alan"] };
 const MIN_KOMBINASYON = 6;

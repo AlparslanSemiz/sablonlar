@@ -1,0 +1,24 @@
+# 0001: Godot 4.7, statik tipli GDScript, GUT ve gdtoolkit
+
+- Durum: kabul
+- Tarih: 2026-11-19
+
+## Bağlam
+
+Kişisel, küçük masaüstü oyunları; hızlı başlangıç, ekran açmayan test, Linux + Windows dağıtımı, itch.io.
+
+## Karar
+
+- Godot 4.7 (sürüm `scripts/godot.py` `GODOT_SURUM`; CI resmî SHA512 ile indirir). Görüntüleyici `{{ godot_render }}`
+  (mobile: düşük GPU isteği, küçük oyunlar; forward_plus: gelişmiş 3D ışık).
+- GDScript statik tipli; tipsiz bildirim derleme hatası. C# yok (dışa aktarım ve CI ağırlaşır).
+- GUT 9.7.1 (Godot 4.7 dalı), depoya gömülmez: sha256 sabit etiket arşivinden `addons/gut/`.
+  gdUnit4 düşünüldü; tek eklentili, bağımlılıksız GUT daha hafif.
+- gdtoolkit 4.5.0: gdformat + gdlint; gdlint'te olmayan fonksiyon uzunluğu, iç içe blok ve karmaşıklık `scripts/gd_olcum.py`.
+- Görev girişi Python (`scripts/gorev.py`), Make/shell yok [K36].
+- Yayın (butler) geri alınamaz: komut hazırlanır, `--onayla` olmadan koşmaz; CI'da yayın işi yok.
+
+## Sonuç
+
+Kapılar ajan ve CI için aynı tek komut (`kontrol`). Bilişsel karmaşıklık yerine döngüsel (gdradon) ölçülür;
+kopya kod kapısı GDScript için yok (açık).
