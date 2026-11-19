@@ -294,7 +294,7 @@ class BoyutTest(unittest.TestCase):
         esik = self.repo / "e.toml"
         esik.write_text(
             "dosya_satir = 300\nfonksiyon_satir = 50\nbilissel_karmasiklik = 15\nparametre = 4\n"
-            "ic_ice_blok = 3\nkapsama = 80\nmutasyon = 60\nkopya_min_token = 60\n"
+            "ic_ice_blok = 3\nkapsama = 80\nmutasyon = 60\ndal_sayisi = 12\nkopya_min_token = 60\n"
             "kopya_min_satir = 6\nkopya_yuzde = 0\npaket_kb = 120\nworker_kb = 200\n",
             encoding="utf-8",
         )
@@ -355,7 +355,7 @@ class CheckGatesBaglantiTest(unittest.TestCase):
         esik = repo / "e.toml"
         esik.write_text(
             "dosya_satir = 300\nfonksiyon_satir = 50\nbilissel_karmasiklik = 15\nparametre = 4\n"
-            "ic_ice_blok = 3\nkapsama = 80\nmutasyon = 60\nkopya_min_token = 60\n"
+            "ic_ice_blok = 3\nkapsama = 80\nmutasyon = 60\ndal_sayisi = 12\nkopya_min_token = 60\n"
             "kopya_min_satir = 6\nkopya_yuzde = 0\n",
             encoding="utf-8",
         )

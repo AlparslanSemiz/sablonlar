@@ -1,10 +1,13 @@
 """Kapi uyumu denetimi: urundeki kapi yapilandirmalari esiklerden gevsetilmemis olmali.
 
 Kullanim: python3 scripts/check_gates.py [--repo .] [--esikler .kapi-esikler.toml]
-          [--onceki-taban <json>] [--sayim]
+          [--onceki-taban <json>] [--kanonik <toml>] [--sayim]
 Yigin ve seviye .copier-answers.yml'den okunur. Her ihlal bir satirdir; sonda
 'KAPI UYUMU KIRMIZI' ve cikis 1. Bastirma yorumlari (tokenize/yorum bazli sayim)
-.kapi-taban.json'daki sayiyi asamaz; --onceki-taban ile taban degerleri artamaz.
+.kapi-taban.json'daki sayiyi asamaz. Taban degerleri artamaz: --onceki-taban verilmezse
+git'teki onceki taban (HEAD, @{upstream}, origin/main) kullanilir; git yoksa bu adim atlanir.
+Yerel .kapi-esikler.toml kanonik esiklerden (scripts/kanonik-esikler.toml; sablonda
+ortak/esikler.toml) gevsek olamaz.
 Bu betik ortak/ altinda tek kaynaktir; urune copier ile gelir, elle duzenlenmez.
 """
 
@@ -18,6 +21,16 @@ from collections.abc import Iterator
 from pathlib import Path
 
 from kapi_ek import ek_denetle
+from kapi_esik import (
+    TABAN_DOSYASI,
+    TURLER,
+    git_onceki_denetle,
+    kanonik_denetle,
+    kanonik_oku,
+    onceki_denetle,
+    taban_denetle,
+    taban_oku,
+)
 from kapi_python import py_yorumlari, python_denetle
 from kapi_ts import (
     URUN_DIZINLERI,
@@ -43,8 +56,8 @@ GEREKLI = (
     "kopya_min_token",
     "kopya_min_satir",
     "kopya_yuzde",
+    "dal_sayisi",
 )
-TURLER = ("noqa", "type_ignore", "biome_ignore", "ts_ignore", "complexipy_noqa")
 TS_UZANTILARI = frozenset({".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".mts", ".cts"})
 PY_DESENLER = {
     "complexipy_noqa": re.compile(r"\bnoqa\b[^#]*\bcomplexipy\b", re.IGNORECASE),
@@ -140,39 +153,6 @@ def bastirma_say(repo: Path) -> tuple[dict[str, int], list[str]]:
     return sayac, bulgu
 
 
-def taban_oku(yol: Path, bulgu: list[str]) -> dict[str, int] | None:
-    """.kapi-taban.json: tur -> sayi (eksik tur 0 sayilir); yok ya da gecersizse ihlal."""
-    veri = json_oku(yol, yol.name, bulgu)
-    if veri is None:
-        return None
-    sonuc: dict[str, int] = {}
-    for tur in TURLER:
-        deger = veri.get(tur, 0)
-        if not isinstance(deger, int) or isinstance(deger, bool) or deger < 0:
-            bulgu.append(f"{yol.name}: {tur} gecersiz ({deger!r})")
-        else:
-            sonuc[tur] = deger
-    return sonuc
-
-
-def taban_denetle(sayac: dict[str, int], taban: dict[str, int]) -> list[str]:
-    """Bir tur tabandan fazlaysa ihlal: yeni bastirma yorumu eklenmis."""
-    return [
-        f".kapi-taban.json: {tur} bastirma sayisi {sayac[tur]} > taban {taban[tur]}"
-        for tur in TURLER
-        if tur in taban and sayac[tur] > taban[tur]
-    ]
-
-
-def onceki_denetle(taban: dict[str, int], onceki: dict[str, int]) -> list[str]:
-    """(g) Onceki tabana gore herhangi bir tur artmissa ihlal."""
-    return [
-        f".kapi-taban.json: {tur} tabani {onceki.get(tur, 0)} -> {taban[tur]} artmis"
-        for tur in TURLER
-        if tur in taban and taban[tur] > onceki.get(tur, 0)
-    ]
-
-
 def jscpd_denetle(repo: Path, e: Esikler, yigin: str) -> list[str]:
     """(d) .jscpd.json: esikler, deterministik mod, kapsam ve ignore listesi."""
     bulgu: list[str] = []
@@ -249,23 +229,28 @@ def yigin_denetle(repo: Path, e: Esikler, yigin: str, seviye: str) -> list[str]:
     return ozgu + jscpd_denetle(repo, e, yigin)
 
 
-def calistir(repo: Path, esikler: Path | None, onceki: Path | None) -> list[str]:
+def calistir(
+    repo: Path, esikler: Path | None, onceki: Path | None, kanonik: Path | None = None
+) -> list[str]:
     """Butun denetimleri kosar; ihlal satirlarini verir (bos = uyumlu)."""
     bulgu: list[str] = []
     e = esikleri_oku(esikler or repo / ".kapi-esikler.toml", bulgu)
+    kanonik_esik = kanonik_oku(kanonik, bulgu)
+    if e is not None and kanonik_esik is not None:
+        bulgu += kanonik_denetle(e, kanonik_esik)
     kimlik = yigin_oku(repo, bulgu)
     if e is not None and kimlik is not None:
         bulgu += yigin_denetle(repo, e, *kimlik)
         bulgu += ek_denetle(repo, e, *kimlik)
     sayac, sayim_bulgu = bastirma_say(repo)
     bulgu += sayim_bulgu
-    taban = taban_oku(repo / ".kapi-taban.json", bulgu)
-    if taban is not None:
-        bulgu += taban_denetle(sayac, taban)
-    if taban is not None and onceki is not None:
-        onceki_taban = taban_oku(onceki, bulgu)
-        bulgu += onceki_denetle(taban, onceki_taban or {})
-    return bulgu
+    taban = taban_oku(repo / TABAN_DOSYASI, bulgu)
+    if taban is None:
+        return bulgu
+    bulgu += taban_denetle(sayac, taban)
+    if onceki is None:
+        return bulgu + git_onceki_denetle(repo, taban)
+    return bulgu + onceki_denetle(taban, taban_oku(onceki, bulgu) or {})
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -274,6 +259,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--repo", type=Path, default=Path())
     ap.add_argument("--esikler", type=Path, default=None)
     ap.add_argument("--onceki-taban", type=Path, default=None)
+    ap.add_argument("--kanonik", type=Path, default=None, help="kanonik esik dosyasi (TOML)")
     ap.add_argument(
         "--sayim", action="store_true", help="bastirma sayilarini JSON basar (taban uretmek icin)"
     )
@@ -281,7 +267,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.sayim:
         sys.stdout.write(json.dumps(bastirma_say(args.repo)[0], indent=2) + "\n")
         return 0
-    bulgu = calistir(args.repo, args.esikler, args.onceki_taban)
+    bulgu = calistir(args.repo, args.esikler, args.onceki_taban, args.kanonik)
     sys.stdout.write("".join(f"{b}\n" for b in bulgu) + (KIRMIZI if bulgu else YESIL) + "\n")
     return 1 if bulgu else 0
 

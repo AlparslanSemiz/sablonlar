@@ -203,7 +203,9 @@ test("üretim: profil dosyalarında bastırma yorumu yok; yalnız adaptör ve ar
   assert.match(pj, /"scripts\/gorev\.py" = \["S603"\]/);
   assert.match(pj, /"scripts\/arac\.py" = \["S310", "S606"\]/);
   assert.match(pj, /"scripts\/ci_adim\.py" = \["S603", "S607"\]/);
-  assert.deepEqual(istisnalar.sort(), ["scripts/arac.py", "scripts/ci_adim.py", "scripts/gorev.py", "src/urun/features/belge/adapters.py", "src/urun/features/llm/adapters.py", "tests/**"]);
+  assert.match(pj, /"scripts\/kapi_esik\.py" = \["S603", "S607"\]/);
+  assert.match(pj, /"scripts\/yerel_kontrol\.py" = \["S603", "S607"\]/);
+  assert.deepEqual(istisnalar.sort(), ["scripts/arac.py", "scripts/ci_adim.py", "scripts/gorev.py", "scripts/kapi_esik.py", "scripts/yerel_kontrol.py", "src/urun/features/belge/adapters.py", "src/urun/features/llm/adapters.py", "tests/**"]);
   const kaynakIstisnalari = [...pj.matchAll(/^"(src\/[^"]+)" = \[([^\]]*)\]/gm)].map((m) => m[2]);
   assert.ok(kaynakIstisnalari.length === 2 && kaynakIstisnalari.every((k) => !/PLR/.test(k)), "kaynak istisnası PLR kuralı kapatıyor");
 });
@@ -257,6 +259,6 @@ test("üretim: pyproject'te yeni araç yok, mutmut kapsamı notes'ta kalır; eva
   const pj = u.oku("pyproject.toml");
   const mutmut = /\[tool\.mutmut\][\s\S]*?source_paths = \[([^\]]*)\]/.exec(pj)[1];
   assert.ok(/features\/notes\/core\.py/.test(mutmut) && !/llm|belge/.test(mutmut));
-  const r = kos("python3", [join(u.hedef, "scripts", "check_gates.py"), "--repo", u.hedef]);
-  assert.equal(r.status, 0, `check_gates profilli üründe kırmızı: ${r.stdout}${r.stderr}`);
+  const r = kos("python3", [join(u.hedef, "scripts", "kapi_esik.py"), "--repo", u.hedef]);
+  assert.equal(r.status, 0, `kapi_esik profilli üründe kırmızı: ${r.stdout}${r.stderr}`);
 });

@@ -6,7 +6,7 @@
 | 2026-11-19 | Yalnız ESM (ADR 0002) | Node < 22.12'de CJS tüketici `require` edemez | Gerekirse tsdown ile ikili çıktı (minor) |
 | 2026-11-19 | TypeScript 6'da sabit; 7 (Go) araç uyumu doğrulanmadı | Derleyici major güncellemesi gecikir | Dependabot yalnız TS major'ı yok sayar; sınır betiği 0 modülde kırmızı |
 | 2026-11-19 | `nursery/noExcessiveNestedBlocks` nursery kuralı | Biome güncellemesinde sessizce değişebilir | Biome tam sürüme sabit (2.6.8) |
-| 2026-11-19 | Eşikler ve `check_gates` ürüne kopyalanır | Ürün sahibi yerelde gevşetebilir | Ortak CI adımı yakalar; `copier update` yeniler |
+| 2026-11-19 | Eşikler ve `check_gates` ürüne kopyalanır | Ürün sahibi yerelde gevşetebilir | `check_gates` yerel eşikleri `scripts/kanonik-esikler.toml` ile karşılaştırır (gevşek değer kırmızı; iki dosya ve betik birlikte değişirse geçer); `copier update` yeniler |
 | 2026-11-19 | CHANGELOG elle tutulur | Sürüm notu eksik kalabilir | Yayın öncesi `yayin:dene` ile birlikte gözden geçir; ekip büyürse changesets |
 {%- if 'mcp' in profiller %}
 | 2026-11-19 | **İstem enjeksiyonu (dolaylı):** araç girdisi ve araç çıktısındaki metin model bağlamına girer; kötü niyetli metin modele talimat gibi görünebilir | Model, kullanıcının istemediği başka araçları çağırabilir | Araç çıktısı veri olarak döner (`structuredContent` + aynı JSON metni), sunucu çıktıya talimat eklemez; girdiler zod ile sınırlı (uzunluk, tür); dış kaynaktan metin getiren araç eklenirse kaynağı işaretle ve ADR yaz |

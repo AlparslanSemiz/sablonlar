@@ -8,6 +8,7 @@ import contextlib
 import io
 import json
 import shutil
+import subprocess
 import tempfile
 import tomllib
 import unittest
@@ -15,6 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import check_gates
+import kapi_esik
 import kapi_python
 import kapi_ts
 
@@ -38,8 +40,9 @@ exclude = [".venv"]
 [tool.ruff.lint]
 preview = true
 explicit-preview-rules = true
-select = ["E", "F", "PL", "PLR0917", "PLR1702"]
+select = ["E", "F", "PL", "PLR0912", "PLR0917", "PLR1702"]
 [tool.ruff.lint.pylint]
+max-branches = 12
 max-args = 4
 max-positional-args = 4
 max-nested-blocks = 3
@@ -396,6 +399,10 @@ class PythonTesti(Temel):
 
     def test_pyproject_degisiklikleri_kirar(self) -> None:
         vakalar = [
+            ('"PL", "PLR0912", ', "", "PLR0912 secili degil"),
+            ("max-branches = 12\n", "", "max-branches verilmemis"),
+            ("max-branches = 12", "max-branches = 13", "max-branches=13"),
+            ('[tool.ruff.lint.per-file-ignores]\n', '[tool.ruff.lint.per-file-ignores]\n"src/**" = ["PLR0912"]\n', "per-file-ignores 'src/**' PLR0912"),
             ('"PLR0917", ', "", "PLR0917 secili degil"),
             (', "PLR1702"', "", "PLR1702 secili degil"),
             ('select = ["E", "F", "PL", ', 'select = ["E", "F", ', "PLR0913 secili degil"),
@@ -635,7 +642,7 @@ class BastirmaTesti(Temel):
         self.kirmizi("yorumlar ayristirilamadi")
 
     def test_betigin_kendi_kaynagi_sayima_takilmaz(self) -> None:
-        for ad in ("check_gates.py", "kapi_ts.py", "kapi_python.py"):
+        for ad in ("check_gates.py", "kapi_esik.py", "kapi_ts.py", "kapi_python.py"):
             shutil.copy(HERE / ad, self.kok / ad)
         self.assertEqual(self.sayim(), dict.fromkeys(check_gates.TURLER, 0))
 
@@ -662,6 +669,131 @@ class BastirmaTesti(Temel):
                 for b in check_gates.calistir(self.kok, None, self.kok / "yok.json")
             )
         )
+
+
+class KanonikEsikTesti(Temel):
+    def kanonik(self, metin: str = ESIKLER) -> Path:
+        yol = self.kok.parent / f"{self.kok.name}-kanonik.toml"
+        self.addCleanup(yol.unlink, missing_ok=True)
+        yol.write_text(metin, encoding="utf-8")
+        return yol
+
+    def bulgu_kanonik(self, yol: Path) -> list[str]:
+        return check_gates.calistir(self.kok, None, None, yol)
+
+    def test_esit_ve_siki_yesil(self) -> None:
+        self.py()
+        self.assertEqual(self.bulgu_kanonik(self.kanonik()), [])
+        yaz(self.kok, ".kapi-esikler.toml", ESIKLER.replace("mutasyon = 60", "mutasyon = 70"))
+        self.assertEqual(self.bulgu_kanonik(self.kanonik()), [])
+
+    def test_ust_sinir_gevsetme_kirar(self) -> None:
+        for anahtar, eski, yeni in [
+            ("dosya_satir", "dosya_satir = 300", "dosya_satir = 301"),
+            ("parametre", "parametre = 4", "parametre = 5"),
+            ("dal_sayisi", "dal_sayisi = 12", "dal_sayisi = 13"),
+            ("kopya_yuzde", "kopya_yuzde = 0", "kopya_yuzde = 1"),
+        ]:
+            with self.subTest(anahtar=anahtar):
+                self.py()
+                yaz(self.kok, ".kapi-esikler.toml", ESIKLER.replace(eski, yeni))
+                bulgu = self.bulgu_kanonik(self.kanonik())
+                self.assertTrue(any(f"{anahtar}=" in b and "gevsek" in b for b in bulgu), bulgu)
+
+    def test_alt_sinir_dusurme_kirar_yukseltme_yesil(self) -> None:
+        self.py()
+        yaz(self.kok, ".kapi-esikler.toml", ESIKLER.replace("kapsama = 80", "kapsama = 70"))
+        bulgu = self.bulgu_kanonik(self.kanonik())
+        self.assertTrue(any("kapsama=70" in b and "gevsek" in b for b in bulgu), bulgu)
+        yaz(self.kok, ".kapi-esikler.toml", ESIKLER.replace("mutasyon = 60", "mutasyon = 90"))
+        self.assertEqual(self.bulgu_kanonik(self.kanonik()), [])
+
+    def test_dal_sayisi_gerekli_anahtar(self) -> None:
+        self.py()
+        yaz(self.kok, ".kapi-esikler.toml", ESIKLER.replace("dal_sayisi = 12\n", ""))
+        self.assertTrue(any("dal_sayisi" in b for b in self.bulgu_kanonik(self.kanonik())))
+
+    def test_rapor_anahtarlari_kapi_degil(self) -> None:
+        self.py()
+        yaz(self.kok, ".kapi-esikler.toml", ESIKLER + "mutasyon_dusuk = 10\n")
+        self.assertEqual(self.bulgu_kanonik(self.kanonik(ESIKLER + "mutasyon_dusuk = 60\n")), [])
+
+    def test_kanonik_dosya_yok_ya_da_bozuk_kirar(self) -> None:
+        self.py()
+        bulgu = self.bulgu_kanonik(self.kok / "yok.toml")
+        self.assertTrue(any("kanonik esik dosyasi yok" in b for b in bulgu), bulgu)
+        bulgu = self.bulgu_kanonik(self.kanonik("a = ["))
+        self.assertTrue(any("kanonik-esikler.toml: okunamadi" in b for b in bulgu), bulgu)
+
+    def test_varsayilan_kanonik_sablondaki_esikler_toml(self) -> None:
+        self.py()
+        self.assertEqual(self.bulgu(), [])
+        yaz(self.kok, ".kapi-esikler.toml", ESIKLER.replace("dosya_satir = 300", "dosya_satir = 999"))
+        self.assertTrue(any("dosya_satir=999" in b for b in self.bulgu()))
+
+    def test_sablonun_kendi_esikleri_fixture_ile_ayni(self) -> None:
+        kanonik = tomllib.loads((HERE.parent / "esikler.toml").read_text(encoding="utf-8"))
+        for anahtar, deger in tomllib.loads(ESIKLER).items():
+            self.assertEqual(kanonik[anahtar], deger, anahtar)
+
+
+class GitTabaniTesti(Temel):
+    def git(self, *argv: str) -> None:
+        subprocess.run(
+            ["git", "-C", str(self.kok), "-c", "user.name=t", "-c", "user.email=t@example.invalid", *argv],
+            check=True,
+            capture_output=True,
+        )
+
+    def depo(self) -> None:
+        self.py()
+        self.git("init", "-q", "-b", "main")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "ilk")
+
+    def test_calisma_agacinda_taban_artisi_bayraksiz_kirar(self) -> None:
+        self.depo()
+        yaz(self.kok, "src/pkg/b.py", "X = 1  # noqa\n")
+        degistir(self.kok, ".kapi-taban.json", ("noqa",), 1)
+        self.assertIn(".kapi-taban.json: noqa tabani 0 -> 1 artmis (HEAD)", self.bulgu())
+
+    def test_degismemis_ve_dusen_taban_yesil(self) -> None:
+        self.depo()
+        self.temiz()
+        yaz(self.kok, "src/pkg/b.py", "X = 1  # noqa\n")
+        degistir(self.kok, ".kapi-taban.json", ("noqa",), 1)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "artis")
+        self.temiz()
+        degistir(self.kok, ".kapi-taban.json", ("noqa",), 0)
+        (self.kok / "src/pkg/b.py").unlink()
+        self.temiz()
+
+    def test_commitlenmis_artis_origin_main_ile_yakalanir(self) -> None:
+        self.depo()
+        self.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        yaz(self.kok, "src/pkg/b.py", "X = 1  # noqa\n")
+        degistir(self.kok, ".kapi-taban.json", ("noqa",), 1)
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "artis")
+        self.assertIn(".kapi-taban.json: noqa tabani 0 -> 1 artmis (origin/main)", self.bulgu())
+
+    def test_acik_onceki_taban_git_yerine_gecer(self) -> None:
+        self.depo()
+        yaz(self.kok, "src/pkg/b.py", "X = 1  # noqa\n")
+        degistir(self.kok, ".kapi-taban.json", ("noqa",), 1)
+        onceki = self.kok.parent / f"{self.kok.name}-onceki.json"
+        self.addCleanup(onceki.unlink, missing_ok=True)
+        yaz_json(onceki.parent, onceki.name, {"noqa": 1})
+        self.assertEqual(check_gates.calistir(self.kok, None, onceki), [])
+
+    def test_git_deposu_degilse_ya_da_dosya_yoksa_atlanir(self) -> None:
+        self.py()
+        self.assertIsNone(kapi_esik.git_tabani(self.kok, "HEAD"))
+        self.temiz()
+        self.depo()
+        self.assertIsNone(kapi_esik.git_tabani(self.kok, "@{upstream}"))
+        self.assertEqual(kapi_esik.git_tabani(self.kok, "HEAD"), dict.fromkeys(check_gates.TURLER, 0))
 
 
 class GirisTesti(Temel):

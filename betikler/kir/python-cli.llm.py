@@ -27,7 +27,7 @@ def profil_secili(urun: str, profil: str) -> bool:
     if not cevap.is_file():
         return False
     akis = re.compile(r"^profiller: *\[")
-    ayrac = re.compile("[[ ,]" + re.escape(profil) + "[],]")
+    ayrac = re.compile(r"[\[ ,]" + re.escape(profil) + "[],]")
     bulundu = False
     blok = False
     with cevap.open(encoding="utf-8", errors="surrogateescape", newline="") as f:

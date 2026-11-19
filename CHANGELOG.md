@@ -3,7 +3,7 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
-## v0.6.1 (etiket bekliyor)
+## v0.6.1 (2026-11-19)
 
 `ortak/iz` sertleştirme (şeytanın avukatı paneli 2026-11-19, C10-C12); Python ve TS aynı davranış, her madde iki dilde testli.
 
@@ -13,7 +13,16 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 - Maskeleme: telefon yalnız `+` ya da `0` ile başlar ve tarihleri (`2026-11-19`, `19.11.2026`) ile uzun sayıları yakalamaz; `ghp_`/`gho_`..., `github_pat_`, `sk-`, `AKIA`, JWT (`eyJ`), `Bearer ` desenleri eklendi; girdi/çıktı yolu ve hata alanı da maskelenir; ortak `testdata/maskele.json` vakaları genişledi.
 - Karar defteri: `ekle()` önce `dogrula()` çağırır (bozuk zincire ekleme reddedilir); son kaydın hash'i `iz/defter.son` çapa dosyasında, kesilmiş defter `dogrula` ile kırmızı ("çapa uyuşmuyor"). Çapa yazım çökmesinde defterin en çok bir kayıt ilerisini tolere eder. Mevcut çapasız defterler çalışmaya devam eder, çapa ilk `ekle`de oluşur.
 
-## v0.6.0 (etiket bekliyor)
+CI dakikası bitince kapılar yerelde de koşar (panel bulguları C4-C7, C16, C28, C29).
+
+- `mimari_denetim.py` ürünlerde `kontrol` görevinin içinde (python-cli `gorev.py`, TS yığınları `npm run mimari`; sıra `kapi`, `iz`, `mimari`, ...) ve lefthook `pre-push`'ta (`check_gates` ile birlikte; godot-oyun hariç). CI yokken `--ci-yok` ya da `CI_YOK=1` yalnız `ci.yml` etiket denetimini atlar, kalan kurallar koşar. AGENTS.md'deki "CI ayrıca koşar" cümlesi "kontrol içinde koşar" oldu.
+- `check_gates`: yerel `.kapi-esikler.toml` ürüne gelen `scripts/kanonik-esikler.toml` (kaynak `ortak/esikler.toml`) ile karşılaştırılır; kanonikten gevşek her değer ihlaldir (üst sınırlarda büyük, `kapsama`/`mutasyon`/`llm_eval` gibi alt sınırlarda küçük; `mutasyon_dusuk/yuksek` rapor rengi olduğu için hariç). RISKS.md'deki "CI adımı yakalar" ifadesi gerçeğe çevrildi: iki dosya ve betik birlikte değişirse yine geçer.
+- `check_gates`: `dal_sayisi` GEREKLI; ruff `PLR0912` seçili olmalı ve `max-branches` verilmiş, `dal_sayisi`'nı aşmamış olmalı (python-cli `pyproject.toml` `PLR0912`'yi açıkça seçer).
+- `check_gates`: taban artışı bayraksız da yakalanır: `git show HEAD:.kapi-taban.json`, `@{upstream}` ve `origin/main` tabanlarından artan tür ihlaldir (git ya da dosya yoksa adım atlanır; `--onceki-taban` verilirse yalnız o). Taban ve kanonik karşılaştırması yeni `scripts/kapi_esik.py` modülünde (uzunluk sınırı); ruff `S603/S607` istisnası alır.
+- Yeni `scripts/yerel_kontrol.py` (her yığın, `ortak/betikler/yerel_kontrol.py`): `is-akisi` (`arac.py` ile actionlint ve zizmor `--offline`; indirme/ağ yoksa "ATLANDI" mesajı, sha256 uyuşmazlığı kırmızı) ve `araclar` (kurulu gitleaks `arac.py`'deki sabit sürümle aynı değilse kırmızı; lefthook kancası kurulu değilse yalnız UYARI). Python yığınlarında `gorev is-akisi|araclar`, TS yığınlarında `npm run is-akisi|araclar`; ikisi de `kontrol`'da.
+- Testler: `test_yerel_kontrol.py`, `test_baglama.py`, `test_check_gates.py` (kanonik eşik, git tabanı), `test_mimari_denetim.py` (`--ci-yok`).
+
+## v0.6.0 (2026-11-19)
 
 Shell sıfır (K36) ve iz ürünlere bağlı (K37). Aşağıdaki maddeler ve altındaki daha önce yayınlanmamış yığınlar (godot-oyun, ts-kutuphane, hono-ssr, veritabani) bu sürümle çıkar.
 

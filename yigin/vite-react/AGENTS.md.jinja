@@ -6,7 +6,7 @@
 
 - `npm run kontrol` (ya da `npm run kontrol`): kapı uyumu (`npm run kapi`, ilk adım), biome (karmaşıklık, parametre, fonksiyon/dosya uzunluğu, iç içe blok), tsc, dosya uzunluğu, kopya kod (jscpd), sınır (depcruise){% if seviye == 'urun' %}, ölü kod (knip){% endif %}, vitest{% if seviye == 'urun' %} + kapsama{% endif %}, build, build:tek. Her değişiklikten sonra çalıştır; CI aynısını çalıştırır.
 - `npm run lint:duzelt`: biçim ve otomatik düzeltmeler.
-- `npm run kapi`: `scripts/check_gates.py`; kapıyı gevşeten ya da bastırma tabanını aşan değişiklik kırmızı olur. CI ayrıca `scripts/mimari_denetim.py` koşar (MIMARI.md, ADR biçimi, AGENTS/CLAUDE eşliği, `ci.yml` etiketi). Kural gevşetilmez; kod düzeltilir.
+- `npm run kapi`: `scripts/check_gates.py`; kapıyı gevşeten ya da bastırma tabanını aşan değişiklik kırmızı olur. `kontrol` içinde `scripts/mimari_denetim.py` de koşar (MIMARI.md, ADR biçimi, AGENTS/CLAUDE eşliği, `ci.yml` etiketi); pre-push'ta da koşar, CI yoksa `CI_YOK=1` yalnız `ci.yml` etiketini atlar. Kural gevşetilmez; kod düzeltilir.
 - İz [K37]: `npm run kontrol` her kapıyı `.iz/kosular/<koşu>.jsonl` adım günlüğüne yazar (`scripts/kontrol.ts`), sonda kayıtsız kapı kırmızıdır; `npm run iz` karar defterinin (`iz/defter.jsonl`) hash zincirini doğrular. Karar ve istisna deftere (`iz/defter.ts` `ekle`), makine sonuçları günlüğe; `iz/` şablondan gelir, elle değiştirilmez.
 {%- if seviye == 'urun' %}
 - `npm run e2e`: Playwright duman, CSP ve axe testleri (CI'da da çalışır).

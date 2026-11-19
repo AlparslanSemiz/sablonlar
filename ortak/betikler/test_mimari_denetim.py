@@ -2,9 +2,11 @@
 
 import contextlib
 import io
+import os
 import re
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import mimari_denetim as md
@@ -291,6 +293,28 @@ class KomutSatiriTesti(unittest.TestCase):
         kod, cikti = self.kos(["--repo", str(repo.kok)])
         self.assertEqual(kod, 1)
         self.assertEqual(cikti.splitlines(), ["docs/MIMARI.md yok", ".copier-answers.yml yok"])
+
+    def test_ci_yok_bayragi_yalniz_etiket_denetimini_atlar(self) -> None:
+        repo = Repo()
+        self.addCleanup(repo.kapat)
+        yol = "AlparslanSemiz/sablonlar/.github/workflows/"
+        repo.yaz(".github/workflows/ci.yml", CI + f"  sir:\n    uses: {yol}python-kontrol.yml@main\n")
+        kod, cikti = self.kos(["--repo", str(repo.kok)])
+        self.assertEqual(kod, 1)
+        self.assertIn("etiketsiz ya da değişebilir", cikti)
+        self.assertEqual(self.kos(["--repo", str(repo.kok), "--ci-yok"]), (0, ""))
+        repo.sil("docs/MIMARI.md")
+        kod, cikti = self.kos(["--repo", str(repo.kok), "--ci-yok"])
+        self.assertEqual((kod, cikti), (1, "docs/MIMARI.md yok\n"))
+
+    def test_ci_yok_ortam_degiskeni_bayrak_gibi_calisir(self) -> None:
+        repo = Repo()
+        self.addCleanup(repo.kapat)
+        repo.yaz(".github/workflows/ci.yml", CI + "  sir:\n    uses: AlparslanSemiz/sablonlar/.github/workflows/x.yml@main\n")
+        with mock.patch.dict(os.environ, {"CI_YOK": "1"}):
+            self.assertEqual(self.kos(["--repo", str(repo.kok)]), (0, ""))
+        with mock.patch.dict(os.environ, {"CI_YOK": "0"}):
+            self.assertEqual(self.kos(["--repo", str(repo.kok)])[0], 1)
 
     def test_olmayan_repo(self) -> None:
         kod, cikti = self.kos(["--repo", "/olmayan/yol/xyz"])

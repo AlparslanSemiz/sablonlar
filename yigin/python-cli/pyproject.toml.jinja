@@ -52,12 +52,12 @@ extend-exclude = ["iz"]
 [tool.ruff.lint]
 preview = true
 explicit-preview-rules = true
-# Karmasiklik icin complexipy (bilissel) calisir. PLR0913/PLR0917/PLR1702 acikca secilir;
+# Karmasiklik icin complexipy (bilissel) calisir. PLR0912/PLR0913/PLR0917/PLR1702 acikca secilir;
 # PLR0917 ve PLR1702 preview kurali, explicit-preview-rules ile yalniz bu kodlar acilir.
 select = [
     "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "DTZ", "ARG", "PTH",
     "PT", "RET", "RUF", "S", "SIM", "T20", "TID", "ANN", "PGH", "PL", "ERA",
-    "PLR0913", "PLR0917", "PLR1702",
+    "PLR0912", "PLR0913", "PLR0917", "PLR1702",
 ]
 
 [tool.ruff.lint.pylint]
@@ -82,6 +82,10 @@ known-local-folder = ["tests", "scripts"]
 "scripts/arac.py" = ["S310", "S606"]
 # CI adimlari: sabit araclar (git, python), kabuk yok, argv listesi (ortak/betikler/ci_adim.py)
 "scripts/ci_adim.py" = ["S603", "S607"]
+# Taban artisi: git show ile onceki .kapi-taban.json (sabit arac, kabuk yok; ortak/betikler/kapi_esik.py)
+"scripts/kapi_esik.py" = ["S603", "S607"]
+# Yerel kontrol: arac.py ve git cagrilari argv listesi, kabuk yok (ortak/betikler/yerel_kontrol.py)
+"scripts/yerel_kontrol.py" = ["S603", "S607"]
 {%- if 'llm' in profiller %}
 # Saglayici adaptoru URL'yi calisma aninda alir; yalniz http(s) kabul edilir (ADR 0010)
 "src/{{ paket }}/features/llm/adapters.py" = ["S310"]
@@ -181,7 +185,7 @@ broken_contract_guidance = "_ile baslayan modul yalniz ust paketi ve onun alt mo
 [tool.deptry]
 # Kaynak src/ (uv_build); testler ve scripts da taranir. Bastirma yok: yalniz asagidaki gerekceli istisna.
 # scripts/ icindeki betikler birbirini kardes modul olarak import eder (kapi_*).
-known_first_party = ["{{ paket }}", "scripts", "tests", "kapi_ek", "kapi_python", "kapi_ts"]
+known_first_party = ["{{ paket }}", "scripts", "tests", "kapi_ek", "kapi_python", "kapi_ts", "kapi_esik", "arac"]
 
 [tool.deptry.per_rule_ignores]
 # pydantic, pydantic-settings'in zorunlu bagimliligi; cli dogrudan ValidationError'i yakalar.
