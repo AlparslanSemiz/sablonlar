@@ -11,7 +11,7 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "wrangler dev --local",
-    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run build && npm run test",
+    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run tipler:kontrol && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %} && npm run build && npm run test && npm run kuru",
     "kapi": "python3 scripts/check_gates.py",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
@@ -22,6 +22,9 @@
     "kopya": "jscpd --config .jscpd.json src worker",
     "test": "vitest run{% if seviye == 'urun' %} --coverage{% endif %}",
     "mutasyon": "stryker run",
+    "tipler": "WRANGLER_SEND_METRICS=false wrangler types --include-runtime=false --strict-vars=false",
+    "tipler:kontrol": "t=$(mktemp); cp worker-configuration.d.ts \"$t\"; npm run --silent tipler >/dev/null || { rm -f \"$t\"; exit 1; }; if cmp -s \"$t\" worker-configuration.d.ts; then rm -f \"$t\"; else cp \"$t\" worker-configuration.d.ts; rm -f \"$t\"; echo 'worker-configuration.d.ts eski (wrangler.jsonc değişti): npm run tipler ile yeniden üret ve commit et' >&2; exit 1; fi",
+    "kuru": "WRANGLER_SEND_METRICS=false wrangler deploy --dry-run --outdir .wrangler/kuru",
     "e2e": "npm run build && playwright test",
     "prepare": "lefthook install || true"
   },

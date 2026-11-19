@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "scripts": {
     "dev": "wrangler dev",
-    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %}{% if 'llm' in profiller %} && npm run eval{% endif %} && npm run test",
+    "kontrol": "npm run kapi && npm run lint && npm run tip && npm run tipler:kontrol && npm run uzunluk && npm run kopya && npm run sinir{% if seviye == 'urun' %} && npm run olu-kod{% endif %}{% if 'llm' in profiller %} && npm run eval{% endif %} && npm run test && npm run boyut",
     "kapi": "python3 scripts/check_gates.py",
     "lint": "biome check .",
     "lint:duzelt": "biome check --write .",
@@ -13,6 +13,10 @@
     "test": "vitest run{% if 'llm' in profiller %} --project birim --project kenar{% endif %}{% if seviye == 'urun' %} --coverage{% endif %}",{% if 'llm' in profiller %}
     "eval": "vitest run --project eval",{% endif %}
     "mutasyon": "stryker run",
+    "tipler": "WRANGLER_SEND_METRICS=false wrangler types --include-runtime=false --strict-vars=false",
+    "tipler:kontrol": "t=$(mktemp); cp worker-configuration.d.ts \"$t\"; npm run --silent tipler >/dev/null || { rm -f \"$t\"; exit 1; }; if cmp -s \"$t\" worker-configuration.d.ts; then rm -f \"$t\"; else cp \"$t\" worker-configuration.d.ts; rm -f \"$t\"; echo 'worker-configuration.d.ts eski (wrangler.jsonc değişti): npm run tipler ile yeniden üret ve commit et' >&2; exit 1; fi",
+    "openapi:yaz": "node scripts/openapi-yaz.mjs",
+    "boyut": "node scripts/worker-boyutu.mjs --sinir {{ esik_worker_kb }}",
     "db:yerel": "wrangler d1 migrations apply DB --local",
     "prepare": "lefthook install",
     "uzunluk": "node scripts/dosya-uzunlugu.mjs --kok src --uzanti .ts --sinir {{ esik_dosya }}",

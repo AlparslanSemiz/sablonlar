@@ -23,7 +23,9 @@ ilk commit'ten hazırdır. Bu repo `sablonlar` şablonunun `astro-site` yığın
 
 | Komut                                | Ne yapar                                                                                      |
 | ------------------------------------ | --------------------------------------------------------------------------------------------- |
-| `make kontrol` (= `npm run kontrol`) | kapı uyumu, biome, `astro check`, dosya uzunluğu, jscpd, dependency-cruiser (0 modül kırmızı){% if seviye == 'urun' %}, knip{% endif %}, derleme, vitest (birim, kenar, SEO){% if seviye == 'urun' %} + kapsama{% endif %} |
+| `make kontrol` (= `npm run kontrol`) | kapı uyumu, biome, `astro check`, Worker tipi kayması, dosya uzunluğu, jscpd, dependency-cruiser (0 modül kırmızı){% if seviye == 'urun' %}, knip{% endif %}, derleme, `wrangler deploy --dry-run`, vitest (birim, kenar, SEO){% if seviye == 'urun' %} + kapsama{% endif %} |
+| `npm run tipler`                     | `worker-configuration.d.ts` yeniden üretilir (`wrangler types`); `wrangler.jsonc` değişince çalıştır ve commit et |
+| `npm run kuru`                       | `wrangler deploy --dry-run --outdir .wrangler/kuru` (önce `npm run build`; ağsız, hesapsız)    |
 | `npm run dev`                        | Astro geliştirme sunucusu                                                                     |
 | `npm run preview`                    | derlenmiş site + Worker, yerelde (`wrangler dev --local`)                                     |
 | `npm run e2e`                        | derler, Playwright testlerini koşar: JS kapalı gezinti (3 dil), axe, iletişim formu, CSP{% if seviye == 'urun' %} (CI'da da){% else %} (prototipte yalnız elle){% endif %} |
@@ -34,6 +36,9 @@ ilk commit'ten hazırdır. Bu repo `sablonlar` şablonunun `astro-site` yığın
 - `src/`: Astro sayfaları (statik çıktı `dist/`). `worker/index.ts`: Worker bağlama noktası; `worker/core/`: saf mantık.
 - `site.config.json`: alan adı, ana dil (`{{ ana_dil }}`), diller ve yasal bilgiler: tek yapılandırma.
 - Satır içi script/stil yok; CSP ve güvenlik başlıkları Worker'dan gelir.
+- `worker-configuration.d.ts`: `wrangler types --include-runtime=false --strict-vars=false` çıktısı, commit'lidir; `make kontrol` yeniden üretip karşılaştırır,
+  `wrangler.jsonc`'e bağlama ya da değişken eklenince `npm run tipler` ve commit gerekir. TypeScript derlemesine katılmaz (elle yazılmış `worker/env.ts` asıl tiptir;
+  gerekçe `docs/adr/0007-worker-tipleri.md`). Telemetri kapalıdır (`WRANGLER_SEND_METRICS=false`).
 - Derleme `lastmod` için git geçmişi ister: CI'da `fetch-depth: 0`; sığ klonda `CI=true` iken derleme açık mesajla kırılır.
 
 ## SEO, diller ve yasal sayfalar
