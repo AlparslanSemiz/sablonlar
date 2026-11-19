@@ -1,0 +1,29 @@
+// MCP bağlama noktası (kural 8): araçlar ve kaynaklar yalnız burada sunucuya bağlanır.
+// Taşıma (stdio, HTTP) ayrı dosyalarda; bu fabrika her istekte yeni örnek üretebilir (durumsuz).
+import { McpServer } from "@modelcontextprotocol/server";
+import { araclariKaydet } from "./araclar.js";
+
+export const SUNUCU_ADI = "{{ ad }}";
+/** package.json `version` ile aynı olmalı (sozlesme.test.ts denetler). */
+export const SURUM = "0.1.0";
+export const HAKKINDA_URI = "{{ ad }}://hakkinda";
+
+export function sunucuOlustur(): McpServer {
+  const sunucu = new McpServer({ name: SUNUCU_ADI, version: SURUM });
+  araclariKaydet(sunucu);
+  sunucu.registerResource(
+    "hakkinda",
+    HAKKINDA_URI,
+    { title: "Sunucu hakkında", mimeType: "application/json" },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: "application/json",
+          text: JSON.stringify({ ad: SUNUCU_ADI, surum: SURUM }),
+        },
+      ],
+    }),
+  );
+  return sunucu;
+}

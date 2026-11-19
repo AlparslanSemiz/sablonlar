@@ -1,0 +1,2 @@
+{#- Biome (html.experimentalFullSupportEnabled) YAML'ı da biçimler: liste öğeleri anahtarın altında iki boşlukla girintili olmalı. -#}
+{{ _copier_answers | to_nice_yaml | regex_replace('(?m)^- ', '  - ') -}}

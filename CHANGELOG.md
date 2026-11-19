@@ -12,6 +12,9 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
   sürüm tek kaynak `project.godot` `config/version`, iz adım günlüğü her görevde ve dışa aktarım çıktılarında. Sorular `godot_render`, `itch_hedef`.
   Kombinasyon `godot-oyun-prototip`; Godot yoksa Godot adımları açık mesajla atlanır. İlham: `docs/ilham/godot-oyun.md`.
 - `ortak/iz`: `python -m iz koken` düzeltildi (paket `koken` fonksiyonu modülü gölgeliyordu); CLI testi eklendi.
+- Yeni yığın `ts-kutuphane` (npm paketi): yalnız ESM, düz `tsc` derleme (`tsconfig.build.json`), vitest, `npm run paket` = derleme + `publint --strict` + `attw --pack . --profile esm-only` (`npm run kontrol`'ün son adımı), `npm version` + elle CHANGELOG, `deploy` seçiliyse yalnız elle tetiklenen `yayin.yml` (npm trusted publishing/OIDC, provenance; token yok). Kararlar ürünün ADR 0002-0003'ünde.
+- `ts-kutuphane` `mcp` profili: resmî MCP TypeScript SDK v2 (`@modelcontextprotocol/server`), zod şemalı araç + kaynak, stdio `bin`, isteğe bağlı yerel durumsuz Streamable HTTP (Host/Origin denetimi, yalnız 127.0.0.1), `docs/mcp-araclar.json` araç sözleşmesi anlık görüntüsü ve bellek içi istemciyle sözleşme testleri, MCP Inspector komutları (`mcp:inspector`, `mcp:araclar`), RISKS.md'de istem enjeksiyonu / araç zehirleme / izin notları (ADR 0004).
+- Kombinasyonlar `ts-kutuphane-prototip`, `ts-kutuphane-prototip-mcp`; kabul testi `ortak/betikler/kabul.ts-kutuphane.test.mjs`; ilham araştırması `docs/ilham/ts-kutuphane-mcp.md`.
 
 ## v0.5.0 (2026-11-19)
 

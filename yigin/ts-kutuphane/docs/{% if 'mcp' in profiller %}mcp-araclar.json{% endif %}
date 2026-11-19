@@ -1,0 +1,48 @@
+{
+  "tools": [
+    {
+      "name": "slugla",
+      "title": "Slug üret",
+      "description": "Metni URL'de kullanılabilir slug'a çevirir (küçük harf, ASCII, tire). Yan etkisi yoktur.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "metin": {
+            "type": "string",
+            "maxLength": 10000,
+            "description": "Slug'a çevrilecek metin"
+          },
+          "enUzun": {
+            "description": "Slug'ın en çok karakter sayısı (öntanım 80)",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "metin"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug"
+        ],
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "additionalProperties": false
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false
+      }
+    }
+  ]
+}

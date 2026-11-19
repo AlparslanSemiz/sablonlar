@@ -1,0 +1,18 @@
+# Riskler ve bilinçli kestirmeler
+
+| Tarih      | Risk / kestirme | Etki | Önlem / gözden geçirme |
+| ---------- | --------------- | ---- | ---------------------- |
+| 2026-11-19 | Yayın geri alınamaz (`npm unpublish` kısıtlı, sürüm numarası tekrar kullanılamaz) | Hatalı paket tüketicilere ulaşır | Yalnız elle `yayin.yml`, onay girdisi, önce bütün kapılar; publint + attw her kontrolde |
+| 2026-11-19 | Yalnız ESM (ADR 0002) | Node < 22.12'de CJS tüketici `require` edemez | Gerekirse tsdown ile ikili çıktı (minor) |
+| 2026-11-19 | TypeScript 6'da sabit; 7 (Go) araç uyumu doğrulanmadı | Derleyici major güncellemesi gecikir | Dependabot yalnız TS major'ı yok sayar; sınır betiği 0 modülde kırmızı |
+| 2026-11-19 | `nursery/noExcessiveNestedBlocks` nursery kuralı | Biome güncellemesinde sessizce değişebilir | Biome tam sürüme sabit (2.6.8) |
+| 2026-11-19 | Eşikler ve `check_gates` ürüne kopyalanır | Ürün sahibi yerelde gevşetebilir | Ortak CI adımı yakalar; `copier update` yeniler |
+| 2026-11-19 | CHANGELOG elle tutulur | Sürüm notu eksik kalabilir | Yayın öncesi `yayin:dene` ile birlikte gözden geçir; ekip büyürse changesets |
+{%- if 'mcp' in profiller %}
+| 2026-11-19 | **İstem enjeksiyonu (dolaylı):** araç girdisi ve araç çıktısındaki metin model bağlamına girer; kötü niyetli metin modele talimat gibi görünebilir | Model, kullanıcının istemediği başka araçları çağırabilir | Araç çıktısı veri olarak döner (`structuredContent` + aynı JSON metni), sunucu çıktıya talimat eklemez; girdiler zod ile sınırlı (uzunluk, tür); dış kaynaktan metin getiren araç eklenirse kaynağı işaretle ve ADR yaz |
+| 2026-11-19 | **Araç zehirleme / sessiz değişiklik:** açıklama ya da şema sonradan değişirse istemci farkı göstermeyebilir | Gizli yönerge modele ulaşır | `tools/list` anlık görüntüsü (`docs/mcp-araclar.json`) testte birebir karşılaştırılır; açıklamalara talimat yazılmaz; fark PR'da gözden geçirilir |
+| 2026-11-19 | **İzinler:** `annotations` (`readOnlyHint` vb.) yalnız ipucudur; istemciler güvenilmeyen sunucunun ipucuna güvenmemelidir | Yanlış ipucu, onaysız yıkıcı işleme yol açabilir | Şablondaki araçlar salt okunur ve yan etkisiz; test her araçta `readOnlyHint: true`, `destructiveHint: false` ister. Yazan/silen araç: ADR, `destructiveHint: true`, istemci onayı, en az yetki |
+| 2026-11-19 | HTTP taşımasında kimlik doğrulama yok | Ağdaki herkes araçları çağırabilir | Yalnız `127.0.0.1`'e bağlanır, Host/Origin yerel adlarla sınırlı (DNS rebinding); uzak yayın öncesi belirtimdeki yetkilendirme (OAuth) eklenir; gelen token'lar başka hizmete aktarılmaz (token passthrough yasak) |
+| 2026-11-19 | Kaynak tüketimi: araç çağrısı sayısı sınırsız | Döngüye giren istemci CPU harcar | Girdi uzunluğu sınırlı (`EN_UZUN_GIRDI`); pahalı araç eklenirse hız sınırı ve zaman aşımı |
+| 2026-11-19 | MCP Inspector `npx` ile indirilir (sürüm sabit) ve yerelde sır saklayabilir | Tedarik zinciri; `~/.mcp-inspector` altında şifresiz sır | Sürüm sabit (`@2.16.0`); Inspector'a gerçek sır verme |
+{%- endif %}

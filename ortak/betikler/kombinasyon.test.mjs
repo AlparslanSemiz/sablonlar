@@ -25,8 +25,8 @@ const kos = (komut, args, secenek = {}) => spawnSync(komut, args, { encoding: "u
 const COPIER = oku("copier.yml");
 const SEVIYELER = ["prototip", "urun"];
 // copier.yml'deki seçenekler (yığın adları) ve yığına göre profil/modül sözlüğü.
-const YIGINLAR = ["hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun"];
-const PROFILLER = { "hono-workers": ["zamanli", "llm"], "python-cli": ["llm", "belge"] };
+const YIGINLAR = ["hono-workers", "python-cli", "vite-react", "astro-site", "godot-oyun", "ts-kutuphane"];
+const PROFILLER = { "hono-workers": ["zamanli", "llm"], "python-cli": ["llm", "belge"], "ts-kutuphane": ["mcp"] };
 const MODULLER = { "astro-site": ["blog", "waitlist", "alt-alan"] };
 const MIN_KOMBINASYON = 6;
 
@@ -335,6 +335,8 @@ test("copier: yığın dışı profil reddedilir (python-cli + zamanli, hono-wor
     "yigin: hono-workers\nprofiller: [belge]\n",
     "yigin: hono-workers\nprofiller: [llm, bilinmeyen]\n",
     "yigin: python-cli\nprofiller: [zamanli, llm]\n",
+    "yigin: ts-kutuphane\nprofiller: [llm]\n",
+    "yigin: hono-workers\nprofiller: [mcp]\n",
   ]) {
     const r = uret(k);
     assert.notEqual(r.status, 0, `reddedilmedi: ${k}`);
@@ -355,6 +357,9 @@ test("copier: geçerli profiller, modüller ve masaüstü kabul edilir; answers 
   assert.deepEqual(listeOku(astro.answers, "moduller"), ["alt-alan", "blog", "waitlist"]);
   assert.match(astro.answers, /^alt_alan: panel$/m);
   assert.match(astro.answers, /^ana_dil: tr$/m);
+  const ts = uret("yigin: ts-kutuphane\nprofiller: [mcp]\n");
+  assert.equal(ts.status, 0, ts.cikti);
+  assert.deepEqual(listeOku(ts.answers, "profiller"), ["mcp"]);
   const vite = uret("yigin: vite-react\nmasaustu: true\n");
   assert.equal(vite.status, 0, vite.cikti);
   assert.match(vite.answers, /^masaustu: true$/m);

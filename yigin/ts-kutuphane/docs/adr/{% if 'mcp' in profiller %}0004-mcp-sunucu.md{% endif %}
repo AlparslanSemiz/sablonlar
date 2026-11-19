@@ -1,0 +1,46 @@
+# 0004: MCP sunucusu (resmî TypeScript SDK v2, stdio + isteğe bağlı durumsuz HTTP)
+
+Tarih: 2026-11-19
+Durum: Kabul edildi
+Kapı: 1Y
+
+## Bağlam
+
+Kütüphanenin yetenekleri LLM istemcilerine (Claude Desktop, Claude Code, IDE'ler) Model Context Protocol ile
+açılır. Araç adları, açıklamaları ve şemaları istemcinin modele gösterdiği sözleşmedir; değişmesi hem
+uyumluluk hem güvenlik (araç zehirleme) konusudur.
+
+## Karar
+
+- SDK: resmî `@modelcontextprotocol/server` (v2, kararlı hat; 2026-07-28 belirtimi). Testte
+  `@modelcontextprotocol/client` (geliştirme bağımlılığı), Node HTTP köprüsü `@modelcontextprotocol/node`.
+  v1 paketi (`@modelcontextprotocol/sdk`) yalnız bakımda olduğu için kullanılmaz.
+- Şemalar zod 4 ile (`z.object`); her araçta `inputSchema`, `outputSchema` ve `annotations`
+  (`readOnlyHint`, `destructiveHint`, `idempotentHint`, `openWorldHint`). Araç yapılı çıktı
+  (`structuredContent`) ve aynı JSON'u metin olarak döner; çekirdek hatası `isError: true` ile döner.
+- Katman: `src/mcp/` kenar adaptörüdür; çekirdek SDK'yı bilmez, genel API (`src/index.ts`) MCP'yi import
+  etmez (dependency-cruiser `mcp-yalniz-kendi-icinden`). Bağlama tek yer `src/mcp/sunucu.ts`.
+- Taşıma: **stdio** (paketin `bin`'i; yerel sunucular için belirtimin önerisi). İsteğe bağlı **Streamable
+  HTTP** durumsuz `createMcpHandler` ile; Host ve Origin yalnız yerel adlar, yalnız `127.0.0.1`'e bağlanır,
+  kimlik doğrulama yoktur.
+- Sözleşme testi: `tools/list` çıktısı `docs/mcp-araclar.json` ile birebir karşılaştırılır; bilinçli
+  değişiklik `npm run mcp:sozlesme:yaz` ile yazılır ve PR'da gözden geçirilir.
+- Yerel deneme: `npm run mcp:inspector` (MCP Inspector, sürüm sabit) ve `npm run mcp:araclar`
+  (Inspector CLI, etkileşimsiz `tools/list`).
+
+## Değerlendirilen seçenekler
+
+- **`@modelcontextprotocol/sdk` v1:** yaygın örneklerin çoğu bunu kullanır; bakım modunda, seçilmedi.
+- **FastMCP gibi çatı:** daha az kod; ek soyutlama ve resmî SDK'nın gerisinde kalma riski.
+- **Cloudflare Workers üzerinde uzak sunucu:** kimlik doğrulama (OAuth) ve barındırma gerektirir; ayrı
+  karar (hono-workers yığını).
+- **Resmî SDK v2, stdio öncelikli:** seçildi.
+
+## Sonuçlar
+
+- \+ Araç sözleşmesi testle sabit; MCP'siz kullanıcılar SDK'yı import etmez (yalnız `./mcp` alt yolu).
+- − HTTP'de yetki yok: uzak yayın için önce yetki (OAuth, belirtimdeki yetkilendirme) eklenmelidir (RISKS.md).
+
+## Çıkış planı
+
+Yeni taşıma ya da yetki eklemek `src/mcp/` ile sınırlıdır; araç sözleşmesi değişmez.
