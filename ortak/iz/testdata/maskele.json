@@ -1,0 +1,5 @@
+[
+ {"girdi": {"api_key": "abc", "Şifre": "x", "ad": "alp@example.com", "n": {"secret_x": 1, "tel": "+49 721 1234567"}, "l": ["a.b@c.de", "düz"]},
+  "beklenen": {"api_key": "***", "Şifre": "***", "ad": "***", "n": {"secret_x": "***", "tel": "***"}, "l": ["***", "düz"]}},
+ {"girdi": "iletişim: x@y.org ya da 0721-1234567 sürüm 1.2.3", "beklenen": "iletişim: *** ya da *** sürüm 1.2.3"}
+]

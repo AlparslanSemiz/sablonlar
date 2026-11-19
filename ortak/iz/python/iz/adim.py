@@ -1,0 +1,87 @@
+"""Adım günlüğü: .iz/kosular/<kosu>.jsonl (git dışı)."""
+from __future__ import annotations
+
+import contextvars
+import hashlib
+import json
+import os
+import secrets
+import subprocess
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+from .maske import maskele
+
+_ust: contextvars.ContextVar[str | None] = contextvars.ContextVar("iz_ust", default=None)
+
+
+def uuid7() -> str:
+    ms = int(time.time() * 1000)
+    b = bytearray(ms.to_bytes(6, "big") + secrets.token_bytes(10))
+    b[6] = (b[6] & 0x0F) | 0x70
+    b[8] = (b[8] & 0x3F) | 0x80
+    h = b.hex()
+    return f"{h[:8]}-{h[8:12]}-{h[12:16]}-{h[16:20]}-{h[20:]}"
+
+
+def dosya_sha256(yol) -> str | None:
+    p = Path(yol)
+    if not p.is_file():
+        return None
+    h = hashlib.sha256()
+    with p.open("rb") as f:
+        for blok in iter(lambda: f.read(1 << 20), b""):
+            h.update(blok)
+    return h.hexdigest()
+
+
+def arac_surumu() -> str | None:
+    try:
+        r = subprocess.run(["git", "rev-parse", "--short=12", "HEAD"], capture_output=True, text=True, timeout=5)
+        return (r.stdout.strip() or None) if r.returncode == 0 else None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def kosu_kimligi() -> str:
+    return os.environ.get("IZ_KOSU") or uuid7()
+
+
+def _iso(t: float) -> str:
+    return datetime.fromtimestamp(t, timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%f")[:-3] + "Z"
+
+
+class adim:
+    def __init__(self, ad, girdiler=(), nitelikler=None, kok=None, kosu=None):
+        self.ad, self.girdiler, self.nitelikler = ad, list(girdiler), nitelikler or {}
+        self.kok = Path(kok or os.environ.get("IZ_DIZIN") or ".iz")
+        self.kosu = kosu or kosu_kimligi()
+        self.id = secrets.token_hex(8)
+        self.ciktilar: list = []
+
+    def cikti(self, yol):
+        self.ciktilar.append(yol)
+
+    def __enter__(self):
+        self.ust = _ust.get()
+        self._tok = _ust.set(self.id)
+        self.t0 = time.time()
+        return self
+
+    def __exit__(self, tur, deger, tb):
+        _ust.reset(self._tok)
+        t1 = time.time()
+        kayit = {
+            "kosu": self.kosu, "adim": self.id, "ust": self.ust, "ad": self.ad,
+            "baslangic": _iso(self.t0), "bitis": _iso(t1), "sure_ms": round((t1 - self.t0) * 1000),
+            "sonuc": "hata" if tur else "tamam", "hata": tur.__name__ if tur else None,
+            "girdi": [{"yol": str(y), "sha256": dosya_sha256(y)} for y in self.girdiler],
+            "cikti": [{"yol": str(y), "sha256": dosya_sha256(y)} for y in self.ciktilar],
+            "arac_surumu": arac_surumu(), "nitelikler": maskele(self.nitelikler),
+        }
+        d = self.kok / "kosular"
+        d.mkdir(parents=True, exist_ok=True)
+        with (d / f"{self.kosu}.jsonl").open("a", encoding="utf-8") as f:
+            f.write(json.dumps(kayit, ensure_ascii=False) + "\n")
+        return False

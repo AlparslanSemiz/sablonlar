@@ -3,6 +3,8 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+- `ortak/iz/` (K37): bağımlılıksız iz kütüphanesi, Python + TypeScript eş uygulama; adım günlüğü, hash zincirli karar defteri, köken kartı, maskeleme, altın dosyalı çapraz test.
+
 ## v0.4.0 (2026-11-19)
 
 GitHub araştırmasından çıkan kapılar. Her kapı `betikler/kir/` senaryosuyla bilerek kırılıp kırmızı görülür.
