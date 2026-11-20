@@ -1,0 +1,10 @@
+"""Saf cekirdek: G/S yok. Gercek ozelligin yerine gecen iskelet kurali."""
+
+
+def selamla(ad: str) -> str:
+    """`ad` icin selam metni; bos ad ValueError."""
+    temiz = ad.strip()
+    if not temiz:
+        msg = "ad bos olamaz"
+        raise ValueError(msg)
+    return f"Merhaba, {temiz}!"

@@ -1,0 +1,113 @@
+"""Gorev girisi: `python betikler/gorev.py <hedef>` (stdlib; Makefile ve kabuk betigi yok).
+
+Gorev ve kapi adlarinin kaynagi atolyedir (sablonlar `ortak/adlar.toml` eslestirir; test denetler).
+Ilk kurulum: `python3 betikler/gorev.py kur`;
+sonra `.venv/bin/python betikler/gorev.py kontrol`.
+`kontrol` her kapiyi iz adim gunlugune (.iz/) yazar; kayitsiz adim kirmizidir [K37].
+Bir adimin araci yoksa adim kosmaz: `HATA: arac yok: <ad>`, cikis 127.
+Cikis: 0 tamam, ilk basarisiz adimin kodu, 2 kullanim, 127 arac yok.
+"""
+
+import importlib.util
+import os
+import shutil
+import sys
+from collections.abc import Callable, Sequence
+from pathlib import Path
+from subprocess import run
+
+KOK = Path(__file__).resolve().parent.parent
+PY = sys.executable
+RUFF = ".venv/bin/ruff"
+KONTROL = [
+    "lint",
+    "ruff-taban",
+    "sinir",
+    "uzunluk",
+    "karmasiklik",
+    "kisisel-veri",
+    "gitleaks",
+    "iz",
+    "test",
+]
+UZUNLUK = "betikler/uzunluk.py --kok src --kok betikler --fonksiyon {{ esik_fonksiyon }} --dosya {{ esik_dosya }}"
+PYTEST_EKLENTILERI = ("pytest", "pytest_cov")
+
+Adim = tuple[list[str], dict[str, str]]
+Kos = Callable[[Sequence[str], dict[str, str]], int]
+
+
+def hedefler() -> dict[str, list[Adim]]:
+    return {
+        "kur": [(["uv", "sync", "--locked"], {})],
+        "test": [([PY, "-m", "pytest"], {})],
+        "test-hizli": [([PY, "-m", "pytest", "testler/birim", "--no-cov"], {})],
+        "lint": [([RUFF, "format", "--check", "."], {}), ([RUFF, "check", "."], {})],
+        "format": [([RUFF, "format", "."], {}), ([RUFF, "check", "--fix", "."], {})],
+        "ruff-taban": [([PY, "betikler/ruff_taban.py"], {})],
+        "sinir": [([PY, "betikler/sinir.py"], {})],
+        "uzunluk": [([PY, *UZUNLUK.split()], {})],
+        "karmasiklik": [([".venv/bin/complexipy"], {})],
+        "kisisel-veri": [([PY, "betikler/kisisel_veri.py"], {})],
+        "gitleaks": [(["gitleaks", "dir", "--redact", "-v", "."], {})],
+        "iz": [([PY, "-m", "iz", "defter-dogrula", "iz/defter.jsonl"], {})],
+        "kontrol": [],  # KONTROL sirasiyla birlesir
+    }
+
+
+def adimlar(hedef: str) -> list[Adim] | None:
+    tablo = hedefler()
+    if hedef == "kontrol":
+        return [adim for ad in KONTROL for adim in tablo[ad]]
+    return tablo.get(hedef)
+
+
+def eksik_arac(argv: Sequence[str]) -> str | None:
+    """Adimin araci yoksa adi (`PY -m modul`: modul; yol: dosya; yalin ad: PATH); varsa None."""
+    modul = list(argv[2:3])
+    if list(argv[:2]) == [PY, "-m"] and modul:
+        gerekli = PYTEST_EKLENTILERI if modul == ["pytest"] else modul
+        return next((m for m in gerekli if importlib.util.find_spec(m) is None), None)
+    arac = argv[0]
+    var = Path(arac).is_file() if "/" in arac else shutil.which(arac) is not None
+    return None if var else arac
+
+
+def _kos(argv: Sequence[str], env: dict[str, str]) -> int:
+    eksik = eksik_arac(argv)
+    if eksik is not None:
+        sys.stderr.write(f"HATA: arac yok: {eksik} (kurulum: python3 betikler/gorev.py kur)\n")
+        return 127
+    return run(list(argv), env={**os.environ, **env}, check=False).returncode
+
+
+def _kapilari_kos(kos: Kos) -> int:
+    """`kontrol`: her kapi iz adim gunlugune yazilir, sonda kayitsiz adim denetlenir."""
+    sys.path.insert(0, str(KOK))
+    import iz  # noqa: PLC0415 - kur'dan once iz gerekmez
+
+    def gorev(ad: str) -> int:
+        return main([ad], kos)
+
+    return iz.kapilari_kos(KONTROL, gorev)
+
+
+def main(argv: list[str] | None = None, kos: Kos = _kos) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    hedef = argv[0] if argv else ""
+    liste = adimlar(hedef)
+    if liste is None or len(argv) > 1:
+        sys.stderr.write("kullanim: gorev.py <hedef>; hedefler: " + ", ".join(hedefler()) + "\n")
+        return 2
+    if hedef == "kontrol" and kos is _kos:
+        return _kapilari_kos(kos)
+    for komut, env in liste:
+        sys.stderr.write("+ " + " ".join(komut) + "\n")
+        kod = kos(komut, env)
+        if kod:
+            return kod
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

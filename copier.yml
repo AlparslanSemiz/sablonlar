@@ -3,7 +3,8 @@
 # dosyalarından `{% include 'ortak/...' %}` ile alınır (kopya elle tutulmaz).
 # Kullanım: README.md.
 _min_copier_version: "9.19.1"
-_subdirectory: "yigin/{{ yigin }}"
+# seviye cekirdek: python-cli yığınının budanmış tek kaynağı yigin/cekirdek/ (G2.1); diğer seviyeler yığın dizinini kullanır.
+_subdirectory: "yigin/{{ 'cekirdek' if seviye == 'cekirdek' else yigin }}"
 _templates_suffix: .jinja
 _answers_file: .copier-answers.yml
 # Karar defteri ürünündür (K37): boş başlar, copier update onu ezmez.
@@ -12,7 +13,7 @@ _skip_if_exists:
 
 # Güncellemeden (copier update) sonra gösterilir: kapıları çalıştır, üretilen anlık görüntüleri yenile.
 _message_after_update: >-
-  Güncelleme bitti. Önce `{% if yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır; tip ya da openapi farkında
+  Güncelleme bitti. Önce `{% if seviye == 'cekirdek' %}.venv/bin/python betikler/gorev.py kontrol{% elif yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır; tip ya da openapi farkında
   `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.
   Çakışma kaldıysa `git diff --name-only --diff-filter=U` ve `*.rej` dosyalarına bak.
 
@@ -59,12 +60,19 @@ ozellik:
 seviye:
   type: str
   help: >-
-    Seviye. prototip: knip/vulture, kapsama eşiği, mutasyon, e2e ve deploy kapalı;
-    urun: hepsi açık
+    Seviye. cekirdek: yalnız python-cli; budanmış tek kaynak (uv, gorev.py, kapılar, iz, CLI iskeleti,
+    walking skeleton; profil yok); prototip: knip/vulture, kapsama eşiği, mutasyon, e2e ve deploy kapalı;
+    urun: hepsi açık. cekirdek, python-cli'nin bundan sonraki biçimidir: prototip/urun eski python-cli
+    ağacını (dondurulmuş) kullanır
   choices:
+    cekirdek: cekirdek
     prototip: prototip
     urun: urun
   default: urun
+  validator: >-
+    {% if seviye == 'cekirdek' and yigin != 'python-cli' %}
+    cekirdek seviyesi yalnız python-cli yığınıyla kullanılır (şimdilik tek çekirdek: Python + uv).
+    {% endif %}
 
 deploy:
   type: bool
@@ -94,6 +102,9 @@ profiller:
   when: "{{ yigin in ['hono-workers', 'python-cli', 'ts-kutuphane'] }}"
   validator: >-
     {% set izinli = {'hono-workers': ['zamanli', 'llm', 'veritabani'], 'python-cli': ['llm', 'belge', 'veritabani'], 'ts-kutuphane': ['mcp']}.get(yigin, []) %}
+    {% if seviye == 'cekirdek' and profiller %}
+    cekirdek seviyesinde profil yoktur (llm, belge, veritabani dondurulmuş python-cli ağacındadır).
+    {% endif %}
     {% for p in profiller %}{% if p not in izinli %}
     Profil '{{ p }}' {{ yigin }} yığınında yok (izinli: {{ izinli | join(', ') }}).
     {% endif %}{% endfor %}

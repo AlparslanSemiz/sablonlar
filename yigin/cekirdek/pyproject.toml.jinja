@@ -1,0 +1,83 @@
+[project]
+name = "{{ ad }}"
+version = "0.1.0"
+description = "{{ ad }}: Python CLI (cekirdek seviyesi)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "complexipy==9.0.0",
+    "import-linter==2.17",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.17.5",
+]
+
+[project.scripts]
+{{ ad }} = "{{ paket }}.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.13.9,<0.14"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "{{ paket }}"
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "."]
+# iz/: ortak iz kutuphanesi (sablondan kopya; kaynagi ve testleri sablonlar ortak/iz)
+extend-exclude = ["iz"]
+
+[tool.ruff.lint]
+preview = true
+explicit-preview-rules = true
+select = [
+    "E", "W", "F", "I", "N", "UP", "B", "A", "C4", "DTZ", "ARG", "PTH",
+    "PT", "RET", "RUF", "S", "SIM", "T20", "TID", "ANN", "PGH", "PL", "ERA",
+    "PLR0912", "PLR0913", "PLR0917", "PLR1702",
+]
+
+[tool.ruff.lint.pylint]
+max-args = {{ esik_parametre }}
+max-positional-args = {{ esik_parametre }}
+max-branches = {{ esik_dal }}
+max-statements = {{ esik_fonksiyon }}
+max-nested-blocks = {{ esik_ic_ice }}
+
+[tool.ruff.lint.flake8-tidy-imports]
+ban-relative-imports = "all"
+
+[tool.ruff.lint.isort]
+known-local-folder = ["testler", "betikler"]
+
+[tool.ruff.lint.per-file-ignores]
+"testler/**" = ["S101", "S603", "PLR2004", "ARG001"]
+# Gorev ve kapi betikleri: sabit arac adlari, kabuk yok, argv listesi
+"betikler/*.py" = ["S603", "S607"]
+
+[tool.complexipy]
+paths = ["src", "betikler"]
+max-complexity-allowed = {{ esik_karmasiklik }}
+
+[tool.pytest.ini_options]
+testpaths = ["testler"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --cov={{ paket }} --cov-report=term-missing:skip-covered"
+
+[tool.coverage.run]
+source = ["src/{{ paket }}"]
+branch = true
+
+[tool.importlinter]
+root_package = "{{ paket }}"
+
+[[tool.importlinter.contracts]]
+name = "Katmanlar: cli > selam"
+type = "layers"
+layers = ["{{ paket }}.cli", "{{ paket }}.selam"]

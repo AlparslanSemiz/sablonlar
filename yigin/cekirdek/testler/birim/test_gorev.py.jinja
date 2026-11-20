@@ -1,0 +1,30 @@
+"""Gorev girisinin testleri: kontrol sirasi, ilk kirmizida durma, bilinmeyen hedef."""
+
+import pytest
+
+from betikler import gorev
+
+
+def test_kontrol_kapilari_tanimli_hedeflerdir() -> None:
+    assert set(gorev.KONTROL) <= set(gorev.hedefler())
+
+
+def test_kontrol_adimlari_kapi_sirasiyla() -> None:
+    tablo = gorev.hedefler()
+    assert gorev.adimlar("kontrol") == [adim for ad in gorev.KONTROL for adim in tablo[ad]]
+
+
+def test_ilk_kirmizida_durur() -> None:
+    kosulan: list[list[str]] = []
+
+    def sahte(argv: list[str], _env: dict[str, str]) -> int:
+        kosulan.append(list(argv))
+        return 3
+
+    assert gorev.main(["lint"], sahte) == 3
+    assert len(kosulan) == 1
+
+
+def test_bilinmeyen_hedef_kullanim_hatasi(capsys: pytest.CaptureFixture[str]) -> None:
+    assert gorev.main(["yok"]) == 2
+    assert "kullanim" in capsys.readouterr().err
