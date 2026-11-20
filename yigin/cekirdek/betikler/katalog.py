@@ -5,6 +5,7 @@ Dogrulama: 8 alan dolu, ad tekil, bagimlilar tanimli, dongu yok, test ve belge d
 Cikis: 0 tamam, 1 katalog hatali, 2 kullanim.
 """
 
+import ast
 import json
 import sys
 import tomllib
@@ -20,9 +21,20 @@ DURUM_GEZILIYOR, DURUM_BITTI = 1, 2
 ARGUMANLI = 2  # `adim <ad>`
 
 
+class KatalogError(ValueError):
+    """Katalog okunamadi (dosya yok ya da TOML bozuk)."""
+
+
 def yukle(kok: Path = KOK) -> list[Adim]:
-    with (kok / KATALOG).open("rb") as f:
-        return list(tomllib.load(f).get("adim", []))
+    try:
+        with (kok / KATALOG).open("rb") as f:
+            return list(tomllib.load(f).get("adim", []))
+    except tomllib.TOMLDecodeError as hata:  # mesajda satir ve sutun var
+        msg = f"{KATALOG}: TOML bozuk: {hata}"
+        raise KatalogError(msg) from hata
+    except OSError as hata:
+        msg = f"{KATALOG}: okunamadi: {hata}"
+        raise KatalogError(msg) from hata
 
 
 def _alan_hatalari(adim: Adim) -> list[str]:
@@ -37,14 +49,37 @@ def _alan_hatalari(adim: Adim) -> list[str]:
     return hatalar
 
 
+def test_islevleri(yol: Path) -> set[str] | None:
+    """Dosyadaki tum islev ve metot adlari (ast; yorum ve metin sayilmaz); okunamazsa None."""
+    try:
+        agac = ast.parse(yol.read_text(encoding="utf-8"))
+    except (SyntaxError, UnicodeDecodeError):
+        return None
+    return {n.name for n in ast.walk(agac) if isinstance(n, ast.FunctionDef | ast.AsyncFunctionDef)}
+
+
+def _test_hatalari(ad: object, test: str, kok: Path) -> list[str]:
+    yol, _, islev = test.partition("::")
+    if not (
+        yol.startswith("testler/") and Path(yol).name.startswith("test_") and yol.endswith(".py")
+    ):
+        return [f"{ad}: test testler/ altinda test_*.py olmali: {yol}"]
+    if not (kok / yol).is_file():
+        return [f"{ad}: test dosyasi yok: {yol}"]
+    islevler = test_islevleri(kok / yol)
+    if islevler is None:
+        return [f"{ad}: test dosyasi ayristirilamadi: {yol}"]
+    if islev:
+        return [] if islev in islevler else [f"{ad}: test islevi yok: {yol}::{islev}"]
+    if not any(i.startswith("test") for i in islevler):
+        return [f"{ad}: test dosyasinda test islevi yok: {yol}"]
+    return []
+
+
 def _dosya_hatalari(adim: Adim, kok: Path) -> list[str]:
     ad = adim.get("ad", "?")
-    yol, _, islev = str(adim.get("test", "")).partition("::")
-    hatalar: list[str] = []
-    if yol and not (kok / yol).is_file():
-        hatalar.append(f"{ad}: test dosyasi yok: {yol}")
-    elif islev and f"def {islev}" not in (kok / yol).read_text(encoding="utf-8"):
-        hatalar.append(f"{ad}: test islevi yok: {yol}::{islev}")
+    test = str(adim.get("test", ""))
+    hatalar = _test_hatalari(ad, test, kok) if test.strip() else []
     belge = str(adim.get("belge", ""))
     if belge and not (kok / belge).exists():
         hatalar.append(f"{ad}: belge yok: {belge}")
@@ -110,7 +145,11 @@ def adim_metni(ad: str, kok: Path = KOK) -> str | None:
 def main(argv: Sequence[str] | None = None, kok: Path = KOK) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv[:1] == ["adim"] and len(argv) == ARGUMANLI:
-        metin = adim_metni(argv[1], kok)
+        try:
+            metin = adim_metni(argv[1], kok)
+        except KatalogError as hata:
+            sys.stderr.write(f"HATA: {hata}\n")
+            return 1
         if metin is None:
             sys.stderr.write(f"HATA: katalogda adim yok: {argv[1]}\n")
             return 1
@@ -119,7 +158,10 @@ def main(argv: Sequence[str] | None = None, kok: Path = KOK) -> int:
     if argv not in ([], ["katalog"]):
         sys.stderr.write("kullanim: katalog.py [katalog | adim <ad>]\n")
         return 2
-    hatalar = dogrula(yukle(kok), kok)
+    try:
+        hatalar = dogrula(yukle(kok), kok)
+    except KatalogError as hata:
+        hatalar = [str(hata)]
     for h in hatalar:
         sys.stderr.write(f"HATA: {h}\n")
     return 1 if hatalar else 0

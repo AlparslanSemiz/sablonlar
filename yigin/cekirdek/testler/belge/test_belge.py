@@ -8,22 +8,49 @@ import pytest
 from betikler import belge, gorev
 
 KOK = Path(__file__).resolve().parents[2]
-BELGELER = [KOK / yol for yol in gorev.BELGELER]
-GOREV_KOMUT = re.compile(r"`gorev\.py ([a-z][a-z-]*)")
+BELGELER = [KOK / "README.md", *sorted((KOK / "docs" / "rehber").glob("*.md"))]
+GOREV_KOMUT = re.compile(r"gorev\.py ([a-z][a-z-]*)")  # `gorev.py x`, `uv run gorev.py x`, ...
 YOL = re.compile(r"`((?:betikler|kayit|docs|testler|iz|src)/[\w./-]+)`")
+BAGLANTI = re.compile(r"\[[^\]]*\]\(([^)\s#]+)(?:#[^)\s]*)?\)")
+DIS_BAGLANTI = ("http://", "https://", "mailto:")
+
+
+def anilan_komutlar(metin: str) -> set[str]:
+    return set(GOREV_KOMUT.findall(metin))
+
+
+def eksik_yollar(metin: str, belge_dizini: Path, kok: Path = KOK) -> set[str]:
+    """Kod yollari (kokten) ve markdown baglantilari (belgeye gore) icinde olmayanlar."""
+    yok = {y for y in YOL.findall(metin) if "<" not in y and not (kok / y.rstrip("/")).exists()}
+    baglar = [b for b in BAGLANTI.findall(metin) if not b.startswith(DIS_BAGLANTI)]
+    return yok | {b for b in baglar if not (belge_dizini / b).exists()}
+
+
+def test_belgeler_rehber_dosyalarini_kapsar() -> None:
+    assert KOK / "docs" / "rehber" / "yeni-adim.md" in BELGELER
 
 
 @pytest.mark.parametrize("belge_yolu", BELGELER, ids=lambda p: p.name)
 def test_anilan_gorev_komutlari_var(belge_yolu: Path) -> None:
-    anilan = set(GOREV_KOMUT.findall(belge_yolu.read_text(encoding="utf-8")))
+    anilan = anilan_komutlar(belge_yolu.read_text(encoding="utf-8"))
     assert anilan <= set(gorev.hedefler()), anilan - set(gorev.hedefler())
 
 
 @pytest.mark.parametrize("belge_yolu", BELGELER, ids=lambda p: p.name)
-def test_anilan_yollar_var(belge_yolu: Path) -> None:
-    yollar = set(YOL.findall(belge_yolu.read_text(encoding="utf-8")))
-    yok = {y for y in yollar if "<" not in y and not (KOK / y.rstrip("/")).exists()}
-    assert not yok, yok
+def test_anilan_yollar_ve_baglantilar_var(belge_yolu: Path) -> None:
+    metin = belge_yolu.read_text(encoding="utf-8")
+    assert not eksik_yollar(metin, belge_yolu.parent)
+
+
+def test_olmayan_komut_yakalanir() -> None:
+    metin = "`uv run gorev.py yok-boyle` ve `python betikler/gorev.py kur`"
+    assert anilan_komutlar(metin) - set(gorev.hedefler()) == {"yok-boyle"}
+
+
+def test_olmayan_yol_ve_baglanti_yakalanir() -> None:
+    metin = "`betikler/yok.py` [x](../yok.md) [y](https://example.invalid/a) [z](yeni-adim.md#a)"
+    yok = eksik_yollar(metin, KOK / "docs" / "rehber")
+    assert yok == {"betikler/yok.py", "../yok.md"}
 
 
 def test_her_gorev_hedefinin_aciklamasi_var() -> None:

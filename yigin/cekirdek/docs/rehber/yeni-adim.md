@@ -23,4 +23,4 @@ cog.outl(belge.alan_listesi())
 3. `bagimli` yalniz katalogdaki adlari icerir; dongu olmaz.
 4. `python betikler/gorev.py katalog` katalogu dogrular; `python betikler/gorev.py adim <ad>` satiri ve son iz kayitlarini gosterir.
 5. `python betikler/gorev.py belge` README tablolarini yeniler; `belge-kontrol` bayatsa kirmizidir (`kontrol` icinde kosar).
-6. Yeni gorev adi (gorev.py hedefi) eklediysen `ACIKLAMA` sozlugune de yaz; sablon deposunda `ortak/adlar.toml`'a da girer.
+6. Yeni gorev adi (gorev hedefi) eklediysen `ACIKLAMA` sozlugune de yaz; sablon deposunda `ortak/adlar.toml`'a da girer.

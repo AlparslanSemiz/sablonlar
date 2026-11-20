@@ -12,14 +12,18 @@ KOK = Path(__file__).resolve().parents[2]
 def adim(ad: str, **ek: object) -> dict[str, object]:
     temel: dict[str, object] = {
         "ad": ad, "amac": "a", "girdi": "g", "cikti": "c", "bagimli": [],
-        "test": "t.py", "belge": "b.md", "kalite_olcusu": "k",
+        "test": "testler/test_t.py", "belge": "b.md", "kalite_olcusu": "k",
     }  # fmt: skip
     return {**temel, **ek}
 
 
 @pytest.fixture
 def kok(tmp_path: Path) -> Path:
-    (tmp_path / "t.py").write_text("def test_x() -> None: ...\n")
+    (tmp_path / "testler").mkdir()
+    (tmp_path / "testler" / "test_t.py").write_text(
+        "# def test_hayalet(): ...\ndef test_x() -> None: ...\n"
+        "class T:\n    def test_m(self): ...\n"
+    )
     (tmp_path / "b.md").write_text("belge\n")
     return tmp_path
 
@@ -40,11 +44,15 @@ def test_testsiz_adim_kirmizi(kok: Path) -> None:
 
 
 def test_olmayan_test_dosyasi_ve_islevi_kirmizi(kok: Path) -> None:
-    assert any("test dosyasi yok" in h for h in katalog.dogrula([adim("a", test="yok.py")], kok))
     assert any(
-        "test islevi yok" in h for h in katalog.dogrula([adim("a", test="t.py::test_y")], kok)
+        "test dosyasi yok" in h
+        for h in katalog.dogrula([adim("a", test="testler/test_yok.py")], kok)
     )
-    assert katalog.dogrula([adim("a", test="t.py::test_x")], kok) == []
+    assert any(
+        "test islevi yok" in h
+        for h in katalog.dogrula([adim("a", test="testler/test_t.py::test_y")], kok)
+    )
+    assert katalog.dogrula([adim("a", test="testler/test_t.py::test_x")], kok) == []
 
 
 def test_bagimlilik_dongusu_kirmizi(kok: Path) -> None:
@@ -93,3 +101,36 @@ def test_son_kayitlar_adim_adina_gore_suzer(tmp_path: Path) -> None:
     (kosular / "k1.jsonl").write_text("\n".join(satirlar) + "\n")
     bulunan = katalog.son_kayitlar("a", tmp_path / ".iz")
     assert [k["sonuc"] for k in bulunan] == ["hata"]
+
+
+def test_test_alani_testler_altinda_test_dosyasi_olmali(kok: Path) -> None:
+    for yol in ("b.md", "t.py", "testler/yardimci.py"):
+        hatalar = katalog.dogrula([adim("a", test=yol)], kok)
+        assert any("test_*.py olmali" in h for h in hatalar), yol
+
+
+def test_testsiz_test_dosyasi_kirmizi(kok: Path) -> None:
+    (kok / "testler" / "test_bos.py").write_text("def yardimci() -> None: ...\n")
+    hatalar = katalog.dogrula([adim("a", test="testler/test_bos.py")], kok)
+    assert any("test islevi yok" in h for h in hatalar)
+
+
+def test_islev_denetimi_ast_ile_tam_eslesme(kok: Path) -> None:
+    kotu = (
+        "testler/test_t.py::test_",
+        "testler/test_t.py::test_hayalet",
+        "testler/test_t.py::est_x",
+    )
+    for ref in kotu:
+        assert any("test islevi yok" in h for h in katalog.dogrula([adim("a", test=ref)], kok)), ref
+    assert katalog.dogrula([adim("a", test="testler/test_t.py::test_m")], kok) == []
+
+
+def test_bozuk_toml_acik_hata_verir(kok: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    (kok / "kayit").mkdir()
+    (kok / "kayit" / "adimlar.toml").write_text('[[adim]]\nad = "a\n')
+    assert katalog.main(["katalog"], kok) == 1
+    hata = capsys.readouterr().err
+    assert "adimlar.toml" in hata
+    assert "line" in hata
+    assert "Traceback" not in hata
