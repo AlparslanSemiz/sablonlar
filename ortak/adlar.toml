@@ -1,0 +1,47 @@
+# Gorev ve kapi adlari sozlugu (G1.1). KAYNAK ATOLYEDIR: maarif-fizik betikler/gorev.py `hedefler()` ve `KONTROL`.
+# `atolye`: ad atolyede var mi; `cekirdek`: sablondaki cekirdek seviyesinde (yigin/cekirdek/betikler/gorev.py) var mi.
+# Test: ortak/betikler/test_adlar.py uretilen gorev.py'yi (ve atolye dosyasi bulunursa onu) bu sozlukle karsilastirir.
+# Yeni ad once atolyede acilir, sonra buraya yazilir; atolyede olmayan ad cekirdege ancak aciklamayla girer.
+
+[gorev]
+kur = { atolye = true, cekirdek = true }
+test = { atolye = true, cekirdek = true }
+test-hizli = { atolye = true, cekirdek = true }
+lint = { atolye = true, cekirdek = true }
+format = { atolye = true, cekirdek = true }
+ruff-taban = { atolye = true, cekirdek = true }
+sinir = { atolye = true, cekirdek = true }
+uzunluk = { atolye = true, cekirdek = true }
+karmasiklik = { atolye = true, cekirdek = true }
+kisisel-veri = { atolye = true, cekirdek = true }
+kontrol = { atolye = true, cekirdek = true }
+# Cekirdekte olup atolyede ayri gorev adi olmayanlar (atolyede lefthook/CI ve iz ayri yerde kosar):
+gitleaks = { atolye = false, cekirdek = true, aciklama = "gitleaks dir; atolyede commit oncesi kancada" }
+iz = { atolye = false, cekirdek = true, aciklama = "iz karar defteri hash zinciri dogrulamasi" }
+# Atolyeye ozgu (cekirdege girmez; icerigi fizik/okuma/belge hattina baglidir):
+arac-kur = { atolye = true, cekirdek = false }
+kur-okuma = { atolye = true, cekirdek = false }
+test-okuma = { atolye = true, cekirdek = false }
+okuma-kapi = { atolye = true, cekirdek = false }
+test-altin = { atolye = true, cekirdek = false }
+test-entegrasyon = { atolye = true, cekirdek = false }
+test-seri = { atolye = true, cekirdek = false }
+test-sure = { atolye = true, cekirdek = false }
+kapsama = { atolye = true, cekirdek = false }
+kapi = { atolye = true, cekirdek = false, aciklama = "check_gates (G2.x'te cekirdege girebilir)" }
+tip = { atolye = true, cekirdek = false, aciklama = "basedpyright; cekirdege sonra" }
+bagimlilik = { atolye = true, cekirdek = false }
+olu-kod = { atolye = true, cekirdek = false }
+denetim = { atolye = true, cekirdek = false }
+mutasyon = { atolye = true, cekirdek = false }
+test-kapi = { atolye = true, cekirdek = false }
+belge = { atolye = true, cekirdek = false }
+belge-kontrol = { atolye = true, cekirdek = false }
+db-kur = { atolye = true, cekirdek = false }
+db-tara = { atolye = true, cekirdek = false }
+olcum-benzerlik = { atolye = true, cekirdek = false }
+
+# `kontrol` gorevinin kapi sirasi.
+[kontrol]
+atolye = ["kapi", "lint", "ruff-taban", "sinir", "uzunluk", "karmasiklik", "tip", "bagimlilik", "olu-kod", "kisisel-veri", "test-kapi", "test-hizli"]
+cekirdek = ["lint", "ruff-taban", "sinir", "uzunluk", "karmasiklik", "kisisel-veri", "gitleaks", "iz", "test"]
