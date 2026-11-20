@@ -60,20 +60,24 @@ def test_islevleri(yol: Path) -> set[str] | None:
 
 def _test_hatalari(ad: object, test: str, kok: Path) -> list[str]:
     yol, _, islev = test.partition("::")
-    if not (
-        yol.startswith("testler/") and Path(yol).name.startswith("test_") and yol.endswith(".py")
-    ):
+    ad_uygun = Path(yol).name.startswith("test_") and yol.endswith(".py")
+    if not ad_uygun or not (kok / yol).resolve().is_relative_to((kok / "testler").resolve()):
         return [f"{ad}: test testler/ altinda test_*.py olmali: {yol}"]
     if not (kok / yol).is_file():
         return [f"{ad}: test dosyasi yok: {yol}"]
     islevler = test_islevleri(kok / yol)
     if islevler is None:
         return [f"{ad}: test dosyasi ayristirilamadi: {yol}"]
-    if islev:
-        return [] if islev in islevler else [f"{ad}: test islevi yok: {yol}::{islev}"]
-    if not any(i.startswith("test") for i in islevler):
-        return [f"{ad}: test dosyasinda test islevi yok: {yol}"]
-    return []
+    return _islev_hatalari(ad, yol, islev, islevler)
+
+
+def _islev_hatalari(ad: object, yol: str, islev: str, islevler: set[str]) -> list[str]:
+    if not islev:
+        ok = any(i.startswith("test") for i in islevler)
+        return [] if ok else [f"{ad}: test dosyasinda test islevi yok: {yol}"]
+    if not islev.startswith("test"):
+        return [f"{ad}: test islevi test ile baslamali: {yol}::{islev}"]
+    return [] if islev in islevler else [f"{ad}: test islevi yok: {yol}::{islev}"]
 
 
 def _dosya_hatalari(adim: Adim, kok: Path) -> list[str]:

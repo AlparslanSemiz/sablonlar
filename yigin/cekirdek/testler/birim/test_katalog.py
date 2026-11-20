@@ -122,7 +122,7 @@ def test_islev_denetimi_ast_ile_tam_eslesme(kok: Path) -> None:
         "testler/test_t.py::est_x",
     )
     for ref in kotu:
-        assert any("test islevi yok" in h for h in katalog.dogrula([adim("a", test=ref)], kok)), ref
+        assert katalog.dogrula([adim("a", test=ref)], kok), ref
     assert katalog.dogrula([adim("a", test="testler/test_t.py::test_m")], kok) == []
 
 
@@ -134,3 +134,24 @@ def test_bozuk_toml_acik_hata_verir(kok: Path, capsys: pytest.CaptureFixture[str
     assert "adimlar.toml" in hata
     assert "line" in hata
     assert "Traceback" not in hata
+
+
+def test_testler_disina_kacis_ve_symlink_kirmizi(kok: Path, tmp_path: Path) -> None:
+    (kok / "betikler").mkdir()
+    (kok / "betikler" / "test_dis.py").write_text("def test_d() -> None: ...\n")
+    (kok / "testler" / "test_link.py").symlink_to(kok / "betikler" / "test_dis.py")
+    for yol in ("testler/../betikler/test_dis.py", "testler/test_link.py"):
+        hatalar = katalog.dogrula([adim("a", test=yol)], kok)
+        assert any("test_*.py olmali" in h for h in hatalar), yol
+
+
+def test_test_ile_baslamayan_islev_reddedilir(kok: Path) -> None:
+    (kok / "testler" / "test_h.py").write_text("def helper() -> None: ...\ndef test_a(): ...\n")
+    hatalar = katalog.dogrula([adim("a", test="testler/test_h.py::helper")], kok)
+    assert any("test ile baslamali" in h for h in hatalar)
+
+
+def test_async_test_islevi_taninir(kok: Path) -> None:
+    (kok / "testler" / "test_as.py").write_text("async def test_z() -> None: ...\n")
+    assert katalog.dogrula([adim("a", test="testler/test_as.py::test_z")], kok) == []
+    assert katalog.dogrula([adim("a", test="testler/test_as.py")], kok) == []

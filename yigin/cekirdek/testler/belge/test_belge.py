@@ -2,6 +2,7 @@
 
 import re
 from pathlib import Path
+from urllib.parse import unquote
 
 import pytest
 
@@ -11,8 +12,21 @@ KOK = Path(__file__).resolve().parents[2]
 BELGELER = [KOK / "README.md", *sorted((KOK / "docs" / "rehber").glob("*.md"))]
 GOREV_KOMUT = re.compile(r"gorev\.py ([a-z][a-z-]*)")  # `gorev.py x`, `uv run gorev.py x`, ...
 YOL = re.compile(r"`((?:betikler|kayit|docs|testler|iz|src)/[\w./-]+)`")
-BAGLANTI = re.compile(r"\[[^\]]*\]\(([^)\s#]+)(?:#[^)\s]*)?\)")
-DIS_BAGLANTI = ("http://", "https://", "mailto:")
+KOD_BLOGU = re.compile(r"^(```|~~~).*?^\1", re.MULTILINE | re.DOTALL)
+SATIR_ICI = re.compile(r"\[[^\]]*\]\(\s*(<[^>]*>|[^)\s]*)[^)]*\)")
+REFERANS = re.compile(r"^ {0,3}\[[^\]]+\]:\s*(<[^>]*>|\S+)", re.MULTILINE)
+SEMA = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.-]*:")
+
+
+def baglanti_yollari(metin: str) -> set[str]:
+    """Kod blogu disindaki yerel baglanti hedefleri (sorgu, ankraj, dis sema atilir)."""
+    metin = KOD_BLOGU.sub("", metin)
+    yollar = set()
+    for ham in SATIR_ICI.findall(metin) + REFERANS.findall(metin):
+        hedef = unquote(ham.strip("<>").split("#")[0].split("?")[0])
+        if hedef and not SEMA.match(hedef):
+            yollar.add(hedef)
+    return yollar
 
 
 def anilan_komutlar(metin: str) -> set[str]:
@@ -22,8 +36,7 @@ def anilan_komutlar(metin: str) -> set[str]:
 def eksik_yollar(metin: str, belge_dizini: Path, kok: Path = KOK) -> set[str]:
     """Kod yollari (kokten) ve markdown baglantilari (belgeye gore) icinde olmayanlar."""
     yok = {y for y in YOL.findall(metin) if "<" not in y and not (kok / y.rstrip("/")).exists()}
-    baglar = [b for b in BAGLANTI.findall(metin) if not b.startswith(DIS_BAGLANTI)]
-    return yok | {b for b in baglar if not (belge_dizini / b).exists()}
+    return yok | {b for b in baglanti_yollari(metin) if not (belge_dizini / b).exists()}
 
 
 def test_belgeler_rehber_dosyalarini_kapsar() -> None:
@@ -65,3 +78,17 @@ def test_komut_listesi_gorev_ve_cli_komutlarini_icerir() -> None:
         for ad in belge.cli_alt_komutlari()
     )
     assert "selamla" in belge.cli_alt_komutlari()
+
+
+def test_baglanti_bicimleri(tmp_path: Path) -> None:
+    (tmp_path / "bir iki.md").write_text("x")
+    metin = (
+        "[a](bir%20iki.md) [b](<bir iki.md>) [c](bir%20iki.md?x=1) [d](ftp://h/x) [e](#ank)\n"
+        "[r]: bir%20iki.md\n[s]: <yok yer.md>\n"
+        "```md\n[kod](yok-kod.md)\n```\n"
+    )
+    assert eksik_yollar(metin, tmp_path) == {"yok yer.md"}
+
+
+def test_inline_baslikli_baglanti() -> None:
+    assert baglanti_yollari('[a](x.md "baslik")') == {"x.md"}
