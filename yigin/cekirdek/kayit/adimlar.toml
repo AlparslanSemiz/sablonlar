@@ -1,0 +1,14 @@
+# Adim katalogu: urunun is adimlari (kapilar degil; kapilar betikler/gorev.py KONTROL'dedir).
+# README adim tablosu buradan uretilir (`gorev.py belge`); `gorev.py katalog` dogrular.
+# Her adim: ad, amac, girdi, cikti, bagimli (adlar), test (yol ya da yol::fonksiyon), belge (yol), kalite_olcusu.
+# Yeni adim ekleme: docs/rehber/yeni-adim.md
+
+[[adim]]
+ad = "selam"
+amac = "walking skeleton: bir ad icin selam metni uretir (iskelet kuralinin yerine gecer)"
+girdi = "ad (metin, bos olamaz)"
+cikti = "selam metni: Merhaba, <ad>!"
+bagimli = []
+test = "testler/uctan_uca/test_yuruyen_iskelet.py"
+belge = "README.md"
+kalite_olcusu = "bos ad reddedilir (ValueError); birim ve uctan uca test yesil; kapsama raporlanir"
