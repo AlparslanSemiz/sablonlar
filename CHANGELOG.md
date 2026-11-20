@@ -6,6 +6,7 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 ## Yayımlanmadı
 
 - `seviye: cekirdek` (yalnız python-cli): budanmış tek kaynak `yigin/cekirdek/` (uv, `betikler/gorev.py`, kapılar, iz, CLI iskeleti, walking skeleton). Görev ve kapı adları atölyeden: `ortak/adlar.toml` + `test_adlar.py`; uçtan uca `test_cekirdek.py`. Diğer yığınlar ve eski python-cli ağacı donduruldu (README "Çekirdek").
+- `cekirdek`: adım kataloğu `kayit/adimlar.toml` (`gorev.py katalog`, `adim <ad>`), cog ile üretilen README tablosu ve komut listesi (`belge`, `belge-kontrol`), komut ve yol varlık testi, `docs/rehber/yeni-adim.md`; `kontrol`a `katalog` ve `belge-kontrol` eklendi, `ortak/adlar.toml` güncellendi.
 
 ## v0.6.1 (2026-11-19)
 
