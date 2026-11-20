@@ -11,9 +11,7 @@ from types import ModuleType
 import cekirdek_uret
 
 KOK = Path(__file__).resolve().parents[2]
-ATOLYE = Path(
-    os.environ.get("ATOLYE_GOREV", "/home/alp/dev/maarif-fizik/maarif-fizik/betikler/gorev.py")
-)
+ATOLYE_YOLU = os.environ.get("ATOLYE_GOREV")
 
 
 def sozluk() -> dict:
@@ -52,9 +50,9 @@ class AdSozlukTesti(unittest.TestCase):
         self.assertEqual(modul.KONTROL, sozluk()["kontrol"]["cekirdek"])
 
     def test_atolye_gorev_sozlukle_ayni(self) -> None:
-        if not ATOLYE.is_file():
-            self.skipTest(f"atolye gorev.py yok: {ATOLYE} (ATOLYE_GOREV ile ver)")
-        modul = yukle(ATOLYE, "atolye_gorev")
+        if not ATOLYE_YOLU:
+            self.skipTest("ATOLYE_GOREV verilmedi (atolye betikler/gorev.py yolu)")
+        modul = yukle(Path(ATOLYE_YOLU), "atolye_gorev")
         self.assertEqual(set(modul.hedefler()), adlar("atolye"))
         self.assertEqual(modul.KONTROL, sozluk()["kontrol"]["atolye"])
 
