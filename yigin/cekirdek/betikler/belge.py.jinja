@@ -1,0 +1,52 @@
+"""README ve rehber bolumlerini koddan ureten yardimcilar (cog cagirir: `gorev.py belge`).
+
+Tablolar kayit/adimlar.toml, betikler/gorev.py ve CLI tanimindan (argparse) gelir; elle yazilmaz.
+"""
+
+import argparse
+from pathlib import Path
+
+from {{ paket }} import cli
+
+from betikler import gorev, katalog
+
+KOK = Path(__file__).resolve().parent.parent
+
+
+def _tablo(basliklar: list[str], satirlar: list[list[str]]) -> str:
+    cizgi = ["| " + " | ".join(basliklar) + " |", "|" + "---|" * len(basliklar)]
+    return "\n".join(cizgi + ["| " + " | ".join(s) + " |" for s in satirlar])
+
+
+def adim_tablosu() -> str:
+    adimlar = katalog.yukle(KOK)
+    satirlar = [
+        [
+            f"`{a['ad']}`",
+            str(a["amac"]),
+            str(a["girdi"]),
+            str(a["cikti"]),
+            ", ".join(a["bagimli"]) or "-",
+        ]
+        for a in adimlar
+    ]
+    return _tablo(["Adim", "Amac", "Girdi", "Cikti", "Bagimli"], satirlar)
+
+
+def cli_alt_komutlari() -> dict[str, str]:
+    """argparse alt komutlari: ad -> yardim metni."""
+    ana = cli.ayristirici()
+    alt = next(e for e in ana._actions if isinstance(e, argparse._SubParsersAction))
+    return {e.dest: e.help or "" for e in alt._get_subactions()}
+
+
+def komut_listesi() -> str:
+    satirlar = [[f"`gorev.py {ad}`", ne] for ad, ne in gorev.ACIKLAMA.items()]
+    satirlar += [
+        [f"`python -m {{ paket }} {ad}`", yardim] for ad, yardim in cli_alt_komutlari().items()
+    ]
+    return _tablo(["Komut", "Ne yapar"], satirlar)
+
+
+def alan_listesi() -> str:
+    return "\n".join(f"- `{alan}`" for alan in katalog.ALANLAR)
