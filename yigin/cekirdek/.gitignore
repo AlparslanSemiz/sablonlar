@@ -1,0 +1,14 @@
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+.complexipy_cache/
+data/
+*.db
+.env
+dist/
+# iz adim gunlugu (git disi; karar defteri iz/defter.jsonl git'te) ve defter kilidi
+.iz/
+iz/*.kilit

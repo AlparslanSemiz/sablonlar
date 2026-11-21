@@ -5,7 +5,8 @@ import unittest
 from pathlib import Path
 
 KOK = Path(__file__).resolve().parents[2]
-YIGINLAR = sorted(p.name for p in (KOK / "yigin").iterdir() if p.is_dir())
+# cekirdek yığın değil seviye ağacıdır (scripts/ yok; kendi testi: test_adlar.py, test_cekirdek.py)
+YIGINLAR = sorted(p.name for p in (KOK / "yigin").iterdir() if p.is_dir() and p.name != "cekirdek")
 TS = ("astro-site", "hono-ssr", "hono-workers", "ts-kutuphane", "vite-react")
 CHECK_GATES = tuple(y for y in YIGINLAR if (KOK / "yigin" / y / "scripts/check_gates.py.jinja").exists())
 

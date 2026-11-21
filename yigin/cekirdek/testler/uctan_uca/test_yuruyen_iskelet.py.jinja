@@ -1,0 +1,25 @@
+"""Walking skeleton: kurulu paket CLI'dan cekirdege uctan uca tek yol, ilk gunden yesil."""
+
+import subprocess
+import sys
+
+
+def calistir(*argv: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [sys.executable, "-m", "{{ paket }}", *argv], capture_output=True, text=True, check=False
+    )
+
+
+def test_selamla_uctan_uca() -> None:
+    sonuc = calistir("selamla", "Dünya")
+    assert (sonuc.returncode, sonuc.stdout) == (0, "Merhaba, Dünya!\n")
+
+
+def test_bos_ad_cikis_1() -> None:
+    sonuc = calistir("selamla", " ")
+    assert sonuc.returncode == 1
+    assert "HATA" in sonuc.stderr
+
+
+def test_komutsuz_cikis_2() -> None:
+    assert calistir().returncode == 2

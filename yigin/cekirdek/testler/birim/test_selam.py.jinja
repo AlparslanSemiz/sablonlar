@@ -1,0 +1,14 @@
+"""Saf cekirdegin birim testleri."""
+
+import pytest
+
+from {{ paket }}.selam import selamla
+
+
+def test_selamla_adi_icerir() -> None:
+    assert selamla("Dünya") == "Merhaba, Dünya!"
+
+
+def test_selamla_bos_ad_reddeder() -> None:
+    with pytest.raises(ValueError, match="bos"):
+        selamla("  ")

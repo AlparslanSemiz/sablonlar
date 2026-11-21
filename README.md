@@ -7,7 +7,7 @@ Yeni ürünlerin tek kaynaktan başladığı [copier](https://copier.readthedocs
 | Yığın | Ne için |
 |---|---|
 | `hono-workers` | Web uygulaması / API (Hono + Cloudflare Workers + D1) |
-| `python-cli` | CLI, araç, veri hattı |
+| `python-cli` | CLI, araç, veri hattı (hedef biçim `seviye=cekirdek`; eski `prototip`/`urun` ağacı dondurulmuş) |
 | `vite-react` | Çevrimdışı uygulama (tek HTML); `platform` katmanı (IndexedDB, dosya, bildirim), PWA, isteğe bağlı Tauri masaüstü kabuğu (`masaustu`) |
 | `astro-site` | Çok dilli (TR/EN/DE), SEO'lu, çerezsiz içerik sitesi: Astro (statik) + Cloudflare Worker (güvenlik başlıkları, e-postasız iletişim formu); seçmeli modüller `blog`, `waitlist`, `alt-alan` |
 | `godot-oyun` | Küçük kişisel masaüstü oyunu: Godot 4.7, statik tipli GDScript (tipsiz bildirim derleme hatası), GUT 9.7.1 başsız test, gdformat/gdlint + `scripts/gd_olcum.py` kapıları, başsız Linux + Windows dışa aktarım, itch.io butler komutu (yalnız `yayinla --onayla` ile elle; CI'da yayın yok). İlham ve kaynaklar: `docs/ilham/godot-oyun.md` |
@@ -43,7 +43,7 @@ Sorular:
 | `yigin` | `hono-workers`, `python-cli`, `vite-react`, `astro-site`, `godot-oyun`, `ts-kutuphane` ya da `hono-ssr` |
 | `ad` | Ürün adı (slug: küçük harf, rakam, tek tire). package.json, pyproject, wrangler adı, depolama anahtarı ve OpenAPI başlığı buradan gelir |
 | `ozellik` | İlk özelliğin adı (örnek özellik `links` / `notes` / `tasks` bu adla üretilir) |
-| `seviye` | `prototip` ya da `urun` (aşağıdaki tablo) |
+| `seviye` | `cekirdek` (yalnız python-cli; yukarıdaki bölüm), `prototip` ya da `urun` (aşağıdaki tablo) |
 | `deploy` | Dağıtım/yayın iş akışları üretilsin mi (hono deploy işi, python `surum.yml`, ts-kutuphane elle tetiklenen npm yayını `yayin.yml`) |
 | `alan_adi` | hono ve astro-site: üretim alan adı (hono: CORS yalnız bu kökene izin verir; astro-site: canonical, sitemap, wrangler route) |
 | `profiller` | hono-workers (`zamanli`, `llm`, `veritabani`), python-cli (`llm`, `belge`, `veritabani`) ve ts-kutuphane (`mcp`): çoklu seçim, öntanım boş |
@@ -55,6 +55,16 @@ Sorular:
 | `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.6.0`; `@main` kullanılmaz; v0.6.0 iş akışları üründe `scripts/arac.py` ve `scripts/ci_adim.py` ister) |
 
 Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez ya da elle düzenlenmez.
+
+## Çekirdek (seviye `cekirdek`)
+
+Hedef biçim: Python + uv. `python-cli` yığını budanıp `cekirdek` seviyesi oldu; tek kaynak `yigin/cekirdek/` (copier: `yigin=python-cli`, `seviye=cekirdek`). İçerik: uv (kilitli), görev girişi `betikler/gorev.py`, kapılar (`lint`, `ruff-taban`, `sinir`, `uzunluk`, `karmasiklik`, `kisisel-veri`, `gitleaks`, `iz`, `test`), iz adım günlüğü ve karar defteri (`iz/`), argparse CLI iskeleti (`src/<paket>/`, katman `cli > selam`) ve walking skeleton testi (`testler/uctan_uca`: şablondan üretilen repoda ilk günden yeşil tek uçtan uca yol). Kurulum ve kapı: `python3 betikler/gorev.py kur` ve `.venv/bin/python betikler/gorev.py kontrol`.
+
+Görev ve kapı adlarının kaynağı atölyedir (`maarif-fizik/betikler/gorev.py`). Adlar `ortak/adlar.toml` sözlüğünde atölyedeki karşılıklarıyla durur; `ortak/betikler/test_adlar.py` üretilen `gorev.py`'yi (atölye dosyası bulunursa onu da) bu sözlükle karşılaştırır, `test_cekirdek.py` üretilen çekirdekte `kur` + `kontrol` yeşil mi diye koşar. Yeni ad önce atölyede açılır, sonra sözlüğe yazılır.
+
+Sonraki parçaların çekirdekteki yeri (bu turda yok): belgeleme sistemi (G2.2: cog, komut ve yol testleri, görev rehberi iskeleti) `docs/` altına ve `testler/belge/` ile bir `belge` görevi olarak; ajan kayıt (G2.3: kanca, JSONL, bulgu durumu, ara) `iz/` yanına `ajan/` paketi olarak, `kir isaretle` şemasıyla; adım kataloğu iskeleti (G2.4) `betikler/` altında katalog dosyası ve `kontrol` adımlarını kataloga bağlayan test olarak.
+
+**Dondurulanlar.** Kullanılmayan yığınlar (`hono-workers`, `vite-react`, `astro-site`, `godot-oyun`, `ts-kutuphane`, `hono-ssr`), `python-cli` profilleri (`llm`, `belge`, `veritabani`) ve eski `python-cli` ağacı (`prototip`/`urun` seviyeleri, `scripts.gorev`) silinmedi, dondurulmuştur: bakım yok, yeni özellik yok, yalnız güvenlik düzeltmesi. Dondurma dalı ya da etiketi önerisi Alp kararındadır; o zamana kadar dosyalar yerinde kalır ve kombinasyon testleri koşmaya devam eder.
 
 ## Seviyeler
 

@@ -1,0 +1,17 @@
+# AGENTS.md
+
+{{ ad }}: Python 3.12 CLI (seviye: **cekirdek**). `sablonlar` sablonundan uretildi; ajan ve insan ayni citayi gorur.
+
+## Komutlar (gorev adlarinin kaynagi atolyedir)
+
+- `python3 betikler/gorev.py kur`: `uv sync --locked` (ilk kurulum)
+- `.venv/bin/python betikler/gorev.py kontrol`: tek kapi. Sirayla `lint`, `ruff-taban`, `sinir`, `uzunluk`, `karmasiklik`, `kisisel-veri`, `gitleaks`, `iz`, `test`. Her degisiklikten sonra calistir; kirmiziysa merge yok. Her kapi `.iz/` adim gunlugune yazilir; kayitsiz adim kirmizidir.
+- `test-hizli` (yalniz birim), `test` (hepsi + kapsama), `lint`, `format`, tek tek kapilar ayni adla.
+
+## Kurallar
+
+- Katman: `cli` > `selam` (saf cekirdek; G/S yok). Sinir `import-linter` ile `sinir` kapisinda.
+- Esikler: fonksiyon <= {{ esik_fonksiyon }} satir, dosya <= {{ esik_dosya }}, bilissel karmasiklik <= {{ esik_karmasiklik }}, parametre <= {{ esik_parametre }}. Kapi kirilirsa kod duzeltilir, esik gevsetilmez.
+- Make ve kabuk betigi yok; gorevler Python'dadir ve testlidir.
+- Sir, token, kisisel e-posta dosyaya yazilmaz (`gitleaks`, `kisisel-veri`).
+- Karar defteri `iz/defter.jsonl` (hash zinciri; `copier update` ezmez).

@@ -3,6 +3,10 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## Yayımlanmadı
+
+- `seviye: cekirdek` (yalnız python-cli): budanmış tek kaynak `yigin/cekirdek/` (uv, `betikler/gorev.py`, kapılar, iz, CLI iskeleti, walking skeleton). Görev ve kapı adları atölyeden: `ortak/adlar.toml` + `test_adlar.py`; uçtan uca `test_cekirdek.py`. Diğer yığınlar ve eski python-cli ağacı donduruldu (README "Çekirdek").
+
 ## v0.6.1 (2026-11-19)
 
 `ortak/iz` sertleştirme (şeytanın avukatı paneli 2026-11-19, C10-C12); Python ve TS aynı davranış, her madde iki dilde testli.

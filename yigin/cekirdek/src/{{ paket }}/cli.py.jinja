@@ -1,0 +1,23 @@
+"""CLI girisi (argparse): tek yol `selamla <ad>`. Cikis: 0 tamam, 1 hata, 2 kullanim."""
+
+import argparse
+import sys
+from collections.abc import Sequence
+
+from {{ paket }}.selam import selamla
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    ayristirici = argparse.ArgumentParser(prog="{{ ad }}", description="{{ ad }}")
+    alt = ayristirici.add_subparsers(dest="komut", required=True)
+    alt.add_parser("selamla", help="selam yaz").add_argument("ad")
+    try:
+        args = ayristirici.parse_args(argv)
+    except SystemExit as cikis:
+        return int(cikis.code or 0)
+    try:
+        sys.stdout.write(selamla(args.ad) + "\n")
+    except ValueError as hata:
+        sys.stderr.write(f"HATA: {hata}\n")
+        return 1
+    return 0

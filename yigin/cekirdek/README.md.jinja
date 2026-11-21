@@ -1,0 +1,20 @@
+# {{ ad }}
+
+Python CLI (seviye: **cekirdek**). `sablonlar` sablonundan `copier` ile uretildi; sablon duzeltmelerini `copier update` ile alirsin (`.copier-answers.yml` silinmez, elle duzenlenmez).
+
+Hazir gelenler: uv, gorev girisi (`betikler/gorev.py`), kapilar (ruff, ruff-taban, sinir, uzunluk, karmasiklik, kisisel-veri, gitleaks), iz adim gunlugu ve karar defteri, argparse CLI iskeleti ve ilk gunden yesil walking skeleton testi.
+
+```sh
+python3 betikler/gorev.py kur
+.venv/bin/python betikler/gorev.py kontrol
+.venv/bin/python -m {{ paket }} selamla Dünya
+```
+
+| Komut | Ne yapar |
+|---|---|
+| `gorev.py kontrol` | tek kapi (yukaridaki sira), her adim iz gunlugune yazilir |
+| `gorev.py test` / `test-hizli` | pytest (kapsama ile) / yalniz birim |
+| `gorev.py lint` / `format` | ruff denetimi / bicim |
+| `gorev.py ruff-taban`, `sinir`, `uzunluk`, `karmasiklik`, `kisisel-veri`, `gitleaks`, `iz` | tek tek kapilar |
+
+Dosyalar: `src/{{ paket }}/` (cli > selam), `testler/birim`, `testler/uctan_uca` (walking skeleton), `betikler/` (gorev ve kapilar), `iz/` (adim gunlugu kutuphanesi ve `defter.jsonl`).
