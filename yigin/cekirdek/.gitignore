@@ -12,3 +12,5 @@ dist/
 # iz adim gunlugu (git disi; karar defteri iz/defter.jsonl git'te) ve defter kilidi
 .iz/
 iz/*.kilit
+# ajan kayit (git disi; ozet isteğe bagli kayit/ajan/ altinda git'te)
+.cache/

@@ -61,9 +61,10 @@ known-local-folder = ["testler", "betikler"]
 "testler/**" = ["S101", "S603", "PLR2004", "ARG001"]
 # Gorev ve kapi betikleri: sabit arac adlari, kabuk yok, argv listesi
 "betikler/*.py" = ["S603", "S607"]
+"ajan/*.py" = ["PLR2004"]
 
 [tool.complexipy]
-paths = ["src", "betikler"]
+paths = ["src", "betikler", "ajan"]
 max-complexity-allowed = {{ esik_karmasiklik }}
 
 [tool.pytest.ini_options]
