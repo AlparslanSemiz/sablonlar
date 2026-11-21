@@ -17,7 +17,7 @@ from pathlib import Path
 
 KURALLAR = "PLR0913,PLR0917,PLR1702"
 TABAN = ".kapi-taban.json"
-KOKLER = ("src", "betikler", "testler")
+KOKLER = ("src", "betikler", "ajan", "testler")
 
 
 def bulgular(repo: Path) -> Counter[str]:

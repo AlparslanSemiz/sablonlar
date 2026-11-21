@@ -5,6 +5,7 @@ Ilk kurulum: `python3 betikler/gorev.py kur`;
 sonra `.venv/bin/python betikler/gorev.py kontrol`.
 `kontrol` her kapiyi iz adim gunlugune (.iz/) yazar; kayitsiz adim kirmizidir [K37].
 Bir adimin araci yoksa adim kosmaz: `HATA: arac yok: <ad>`, cikis 127.
+`ajan <komut>`: ajan kayit (kanca, ara, isaretle, bayat); bkz. ajan/__init__.py.
 Cikis: 0 tamam, ilk basarisiz adimin kodu, 2 kullanim, 127 arac yok.
 """
 
@@ -35,7 +36,7 @@ KONTROL = [
     "belge-kontrol",
     "test",
 ]
-UZUNLUK = "betikler/uzunluk.py --kok src --kok betikler --fonksiyon {{ esik_fonksiyon }} --dosya {{ esik_dosya }}"
+UZUNLUK = "betikler/uzunluk.py --kok src --kok betikler --kok ajan --fonksiyon {{ esik_fonksiyon }} --dosya {{ esik_dosya }}"
 PYTEST_EKLENTILERI = ("pytest", "pytest_cov")
 
 ACIKLAMA = {
@@ -55,6 +56,7 @@ ACIKLAMA = {
     "adim": "`adim <ad>`: katalog satiri ve son iz kayitlari",
     "belge": "README ve rehberdeki cog bolumlerini koddan uretir",
     "belge-kontrol": "cog bolumleri bayatsa kirmizi",
+    "ajan": "ajan kayit: kanca, ara, isaretle, bayat (kontrol kapisi degil)",
     "kontrol": "tek kapi (KONTROL sirasi), her adim iz gunlugune yazilir",
 }
 
@@ -80,6 +82,7 @@ def hedefler() -> dict[str, list[Adim]]:
         "adim": [([PY, "betikler/katalog.py", "adim"], {})],  # gorev.py adim <ad>
         "belge": [([COG, "-r", *BELGELER], {})],
         "belge-kontrol": [([COG, "--check", *BELGELER], {})],
+        "ajan": [],  # `ajan kanca|ara|isaretle|bayat`: ajan kayit paketine yonlenir
         "kontrol": [],  # KONTROL sirasiyla birlesir
     }
 
@@ -124,6 +127,8 @@ def _kapilari_kos(kos: Kos) -> int:
 def main(argv: list[str] | None = None, kos: Kos = _kos) -> int:
     argv = sys.argv[1:] if argv is None else argv
     hedef = argv[0] if argv else ""
+    if hedef == "ajan":
+        return kos([PY, "-m", "ajan", *argv[1:]], {})
     liste = adimlar(hedef)
     if hedef == "adim" and len(argv) == ARGUMANLI and liste:  # tek argumanli hedef
         liste = [([*komut, argv[1]], env) for komut, env in liste]
