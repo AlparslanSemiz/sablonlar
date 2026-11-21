@@ -7,12 +7,17 @@ from collections.abc import Sequence
 from {{ paket }}.selam import selamla
 
 
-def main(argv: Sequence[str] | None = None) -> int:
-    ayristirici = argparse.ArgumentParser(prog="{{ ad }}", description="{{ ad }}")
-    alt = ayristirici.add_subparsers(dest="komut", required=True)
+def ayristirici() -> argparse.ArgumentParser:
+    """CLI tanimi tek yerde: README komut listesi de buradan uretilir."""
+    ana = argparse.ArgumentParser(prog="{{ ad }}", description="{{ ad }}")
+    alt = ana.add_subparsers(dest="komut", required=True)
     alt.add_parser("selamla", help="selam yaz").add_argument("ad")
+    return ana
+
+
+def main(argv: Sequence[str] | None = None) -> int:
     try:
-        args = ayristirici.parse_args(argv)
+        args = ayristirici().parse_args(argv)
     except SystemExit as cikis:
         return int(cikis.code or 0)
     try:

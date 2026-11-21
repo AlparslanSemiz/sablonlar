@@ -18,6 +18,8 @@ kontrol = { atolye = true, cekirdek = true }
 # Cekirdekte olup atolyede ayri gorev adi olmayanlar (atolyede lefthook/CI ve iz ayri yerde kosar):
 gitleaks = { atolye = false, cekirdek = true, aciklama = "gitleaks dir; atolyede commit oncesi kancada" }
 iz = { atolye = false, cekirdek = true, aciklama = "iz karar defteri hash zinciri dogrulamasi" }
+katalog = { atolye = false, cekirdek = true, aciklama = "adim katalogu dogrulamasi (kayit/adimlar.toml); atolyede kurallar/*.toml ve asama.toml ayri" }
+adim = { atolye = false, cekirdek = true, aciklama = "adim <ad>: katalog satiri ve son iz kayitlari (G2.4)" }
 # Atolyeye ozgu (cekirdege girmez; icerigi fizik/okuma/belge hattina baglidir):
 arac-kur = { atolye = true, cekirdek = false }
 kur-okuma = { atolye = true, cekirdek = false }
@@ -35,8 +37,8 @@ olu-kod = { atolye = true, cekirdek = false }
 denetim = { atolye = true, cekirdek = false }
 mutasyon = { atolye = true, cekirdek = false }
 test-kapi = { atolye = true, cekirdek = false }
-belge = { atolye = true, cekirdek = false }
-belge-kontrol = { atolye = true, cekirdek = false }
+belge = { atolye = true, cekirdek = true }
+belge-kontrol = { atolye = true, cekirdek = true }
 db-kur = { atolye = true, cekirdek = false }
 db-tara = { atolye = true, cekirdek = false }
 olcum-benzerlik = { atolye = true, cekirdek = false }
@@ -44,4 +46,4 @@ olcum-benzerlik = { atolye = true, cekirdek = false }
 # `kontrol` gorevinin kapi sirasi.
 [kontrol]
 atolye = ["kapi", "lint", "ruff-taban", "sinir", "uzunluk", "karmasiklik", "tip", "bagimlilik", "olu-kod", "kisisel-veri", "test-kapi", "test-hizli"]
-cekirdek = ["lint", "ruff-taban", "sinir", "uzunluk", "karmasiklik", "kisisel-veri", "gitleaks", "iz", "test"]
+cekirdek = ["lint", "ruff-taban", "sinir", "uzunluk", "karmasiklik", "kisisel-veri", "gitleaks", "iz", "katalog", "belge-kontrol", "test"]

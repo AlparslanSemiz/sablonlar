@@ -34,6 +34,20 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
         sonuc = self.kos(".venv/bin/python", "-m", "iskelet", "selamla", "Dünya")
         self.assertEqual((sonuc.returncode, sonuc.stdout), (0, "Merhaba, Dünya!\n"))
 
+    def test_testsiz_adim_katalogu_kirar_belge_bayatlayinca_kirar(self) -> None:
+        self.kos("python3", "betikler/gorev.py", "kur")
+        katalog = self.urun / "kayit" / "adimlar.toml"
+        asil = katalog.read_text(encoding="utf-8")
+        try:
+            katalog.write_text(asil + asil.replace('"selam"', '"x"').replace("test = ", "ktest = "))
+            self.assertEqual(self.kos(".venv/bin/python", "betikler/gorev.py", "katalog").returncode, 1)
+            self.assertNotEqual(self.kos(".venv/bin/python", "betikler/gorev.py", "belge-kontrol").returncode, 0)
+            self.assertEqual(self.kos(".venv/bin/python", "betikler/gorev.py", "belge").returncode, 0)
+            self.assertEqual(self.kos(".venv/bin/python", "betikler/gorev.py", "belge-kontrol").returncode, 0)
+        finally:
+            katalog.write_text(asil, encoding="utf-8")
+            self.kos(".venv/bin/python", "betikler/gorev.py", "belge")
+
 
 if __name__ == "__main__":
     unittest.main()

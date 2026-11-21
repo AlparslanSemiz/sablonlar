@@ -18,7 +18,10 @@ from subprocess import run
 
 KOK = Path(__file__).resolve().parent.parent
 PY = sys.executable
+ARGUMANLI = 2  # `gorev.py adim <ad>`: hedef + tek arguman
 RUFF = ".venv/bin/ruff"
+COG = ".venv/bin/cog"
+BELGELER = ("README.md", "docs/rehber/yeni-adim.md")  # cog bolumleri buralarda
 KONTROL = [
     "lint",
     "ruff-taban",
@@ -28,10 +31,32 @@ KONTROL = [
     "kisisel-veri",
     "gitleaks",
     "iz",
+    "katalog",
+    "belge-kontrol",
     "test",
 ]
 UZUNLUK = "betikler/uzunluk.py --kok src --kok betikler --fonksiyon {{ esik_fonksiyon }} --dosya {{ esik_dosya }}"
 PYTEST_EKLENTILERI = ("pytest", "pytest_cov")
+
+ACIKLAMA = {
+    "kur": "uv sync --locked: kilitli bagimliliklari kurar",
+    "test": "pytest (kapsama ile)",
+    "test-hizli": "yalniz birim testleri",
+    "lint": "ruff bicim ve lint denetimi",
+    "format": "ruff ile bicimler",
+    "ruff-taban": "bastirma yorumu sayisi tabani",
+    "sinir": "import-linter katman sinirlari",
+    "uzunluk": "fonksiyon ve dosya uzunlugu",
+    "karmasiklik": "karmasiklik esigi (complexipy)",
+    "kisisel-veri": "kisisel veri taramasi",
+    "gitleaks": "sir taramasi",
+    "iz": "iz karar defteri hash zinciri dogrulamasi",
+    "katalog": "adim katalogunu dogrular (test, bagimlilik dongusu, girdi/cikti)",
+    "adim": "`adim <ad>`: katalog satiri ve son iz kayitlari",
+    "belge": "README ve rehberdeki cog bolumlerini koddan uretir",
+    "belge-kontrol": "cog bolumleri bayatsa kirmizi",
+    "kontrol": "tek kapi (KONTROL sirasi), her adim iz gunlugune yazilir",
+}
 
 Adim = tuple[list[str], dict[str, str]]
 Kos = Callable[[Sequence[str], dict[str, str]], int]
@@ -51,6 +76,10 @@ def hedefler() -> dict[str, list[Adim]]:
         "kisisel-veri": [([PY, "betikler/kisisel_veri.py"], {})],
         "gitleaks": [(["gitleaks", "dir", "--redact", "-v", "."], {})],
         "iz": [([PY, "-m", "iz", "defter-dogrula", "iz/defter.jsonl"], {})],
+        "katalog": [([PY, "betikler/katalog.py", "katalog"], {})],
+        "adim": [([PY, "betikler/katalog.py", "adim"], {})],  # gorev.py adim <ad>
+        "belge": [([COG, "-r", *BELGELER], {})],
+        "belge-kontrol": [([COG, "--check", *BELGELER], {})],
         "kontrol": [],  # KONTROL sirasiyla birlesir
     }
 
@@ -96,6 +125,9 @@ def main(argv: list[str] | None = None, kos: Kos = _kos) -> int:
     argv = sys.argv[1:] if argv is None else argv
     hedef = argv[0] if argv else ""
     liste = adimlar(hedef)
+    if hedef == "adim" and len(argv) == ARGUMANLI and liste:  # tek argumanli hedef
+        liste = [([*komut, argv[1]], env) for komut, env in liste]
+        argv = argv[:1]
     if liste is None or len(argv) > 1:
         sys.stderr.write("kullanim: gorev.py <hedef>; hedefler: " + ", ".join(hedefler()) + "\n")
         return 2

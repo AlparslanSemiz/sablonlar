@@ -28,3 +28,18 @@ def test_ilk_kirmizida_durur() -> None:
 def test_bilinmeyen_hedef_kullanim_hatasi(capsys: pytest.CaptureFixture[str]) -> None:
     assert gorev.main(["yok"]) == 2
     assert "kullanim" in capsys.readouterr().err
+
+
+def test_adim_hedefi_arguman_ekler() -> None:
+    kosulan: list[list[str]] = []
+
+    def sahte(argv: list[str], _env: dict[str, str]) -> int:
+        kosulan.append(list(argv))
+        return 0
+
+    assert gorev.main(["adim", "selam"], sahte) == 0
+    assert kosulan[0][-2:] == ["adim", "selam"]
+
+
+def test_kontrol_katalog_ve_belge_kontrolu_icerir() -> None:
+    assert {"katalog", "belge-kontrol"} <= set(gorev.KONTROL)
