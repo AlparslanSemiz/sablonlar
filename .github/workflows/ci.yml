@@ -57,8 +57,13 @@ jobs:
 
   # Kombinasyon listesi betikler/kombinasyonlar/*.yml dizininden okunur (elle liste yok): yeni kombinasyon
   # dosyası eklemek matrise de girer. Her satır yigin ve seviye taşır (copier cevaplarının ilk iki alanı).
+  #
+  # Actions dakikası: matris ve e2e yalnız PR'da koşar (main'e squash sonrası aynı ağacı yeniden koşmaz) ve
+  # yalnız PR'ın dokunduğu yığınlar için (gorev.py matris_daralt: ortak/, betikler/, copier.yml, .github/
+  # değişirse hepsi; yalnız belge değişirse hiçbiri). Tüm kombinasyonları haftalık duman.yml koşar.
   kombinasyonlar:
     name: kombinasyon listesi
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     outputs:
@@ -67,12 +72,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - id: liste
-        run: echo "matris=$(python3 betikler/gorev.py kombinasyonlar --json)" >> "$GITHUB_OUTPUT"
+        env:
+          TABAN: ${{ github.event.pull_request.base.sha }}
+        run: echo "matris=$(python3 betikler/gorev.py kombinasyonlar --json --degisen-taban "$TABAN")" >> "$GITHUB_OUTPUT"
 
   uret:
     name: uret ${{ matrix.ad }}
     needs: kombinasyonlar
+    # Boş matris (yalnız belge değişmiş) işi hata verdirir; o durumda atlanır. Metin gorev.py çıktısıyla aynı olmalı.
+    if: >-
+      needs.kombinasyonlar.outputs.matris != '{"include": []}'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     strategy:
@@ -96,6 +107,12 @@ jobs:
 
   e2e:
     name: e2e vite-react + astro-site + hono-ssr (axe, CSP, ağ kapalı / JS kapalı)
+    needs: kombinasyonlar
+    # Yalnız e2e'si olan urun kombinasyonlarından biri matristeyse (gorev.py E2E_KOMBINASYONLARI).
+    if: >-
+      contains(needs.kombinasyonlar.outputs.matris, '"vite-react-urun"') ||
+      contains(needs.kombinasyonlar.outputs.matris, '"astro-site-urun"') ||
+      contains(needs.kombinasyonlar.outputs.matris, '"hono-ssr-urun"')
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:

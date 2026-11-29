@@ -5,6 +5,8 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 
 ## Yayımlanmadı
 
+- **Düzeltme:** `denetim.yml` ve `mutasyon.yml` geçersiz YAML'dı (tırnaksız `run:` içinde `: `); iş akışları hiç başlamıyor, bunları çağıran ürün `ci.yml`'i de tümüyle geçersiz sayılıyordu. `run:` tırnaklandı.
+- Actions dakikası: kök CI'da kombinasyon matrisi ve e2e yalnız PR'da ve yalnız değişen yığınlar için (`gorev.py kombinasyonlar --degisen-taban REF`, `matris_daralt`); `main`'e push'ta yalnız ortak testler ve sır taraması. `duman.yml` günlükten haftalığa (pazartesi) indi.
 - `seviye: cekirdek` (yalnız python-cli): budanmış tek kaynak `yigin/cekirdek/` (uv, `betikler/gorev.py`, kapılar, iz, CLI iskeleti, walking skeleton). Görev ve kapı adları atölyeden: `ortak/adlar.toml` + `test_adlar.py`; uçtan uca `test_cekirdek.py`. Diğer yığınlar ve eski python-cli ağacı donduruldu (README "Çekirdek").
 - `cekirdek`: adım kataloğu `kayit/adimlar.toml` (`gorev.py katalog`, `adim <ad>`), cog ile üretilen README tablosu ve komut listesi (`belge`, `belge-kontrol`), komut ve yol varlık testi, `docs/rehber/yeni-adim.md`; `kontrol`a `katalog` ve `belge-kontrol` eklendi, `ortak/adlar.toml` güncellendi.
 - Çekirdekte ajan kayıt (`ajan/`, G2.3): yalnız eklenen JSONL, maskeleme, SubagentStop kanca betiği (ayar örneği şablonda, kurulumu kullanıcı yapar), `gorev.py ajan ara|isaretle|bayat` (FTS5, kanıt satırı sha'sı ile bayatlık). Dışarı gönderim yok.
