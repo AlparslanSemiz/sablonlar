@@ -6,7 +6,7 @@ Alt komutlar:
   ortak-test                          ortak betik testleri (node, unittest, kalıntı kapısı)
   uret YIGIN SEVIYE HEDEF [--ad X]    yalnız üretim (adım uret)
   e2e                                 vite-react, astro-site ve hono-ssr urun kombinasyonlarında Playwright e2e
-  kombinasyonlar [--json] [--degisen-taban REF]
+  kombinasyonlar [--json | --e2e-gerekli] [--degisen-taban REF]
                                       kombinasyon adlarını (ya da CI matrisini) yazdırır; REF verilirse
                                       yalnız REF...HEAD farkının dokunduğu yığınların kombinasyonları
   dene YIGIN SEVIYE [HEDEF] ...       tam akış (eski uret-ve-dene.sh): --adim uret,guncelle,kur,kontrol,e2e,kir,update,eski,onceki
@@ -647,6 +647,11 @@ def secili_matris(taban: str | None) -> dict[str, list[dict[str, str]]]:
     return matris_daralt(matris, degisen_dosyalar(taban)) if taban else matris
 
 
+def e2e_gerekli(matris: dict[str, list[dict[str, str]]]) -> bool:
+    """Matriste e2e'si olan bir kombinasyon var mı (kök ci.yml e2e işinin koşulu)."""
+    return any(s["ad"] in E2E_KOMBINASYONLARI for s in matris["include"])
+
+
 def argumanlar() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     alt = p.add_subparsers(dest="komut", required=True)
@@ -658,6 +663,7 @@ def argumanlar() -> argparse.ArgumentParser:
     c = alt.add_parser("kombinasyonlar")
     c.add_argument("--json", action="store_true")
     c.add_argument("--degisen-taban", help="git ref; yalnız REF...HEAD farkının dokunduğu kombinasyonlar")
+    c.add_argument("--e2e-gerekli", action="store_true", help="seçili matriste e2e kombinasyonu varsa evet, yoksa hayir yazar")
     for ad in ("uret", "dene"):
         d = alt.add_parser(ad)
         d.add_argument("yigin")
@@ -697,7 +703,9 @@ def main(argv: list[str] | None = None, kos: Kos | None = None) -> int:
             return e2e(kos)
         if a.komut == "kombinasyonlar":
             matris = secili_matris(a.degisen_taban)
-            if a.json:
+            if a.e2e_gerekli:
+                print("evet" if e2e_gerekli(matris) else "hayir")
+            elif a.json:
                 print(json.dumps(matris, ensure_ascii=False))
             else:
                 print("\n".join(s["ad"] for s in matris["include"]))

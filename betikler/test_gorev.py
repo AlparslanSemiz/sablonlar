@@ -111,6 +111,12 @@ class MatrisDaraltTest(unittest.TestCase):
         self.assertEqual(json.dumps(bos, ensure_ascii=False), '{"include": []}')
         self.assertIn("""!= '{"include": []}'""", (KOK / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
 
+    def test_e2e_gerekli_yalniz_e2e_kombinasyonu_matristeyse(self):
+        self.assertTrue(gorev.e2e_gerekli(self.MATRIS))
+        self.assertTrue(gorev.e2e_gerekli(gorev.matris_daralt(self.MATRIS, ["yigin/astro-site/a"])))
+        self.assertFalse(gorev.e2e_gerekli(gorev.matris_daralt(self.MATRIS, ["yigin/cekirdek/a"])))
+        self.assertFalse(gorev.e2e_gerekli({"include": []}))
+
     def test_bos_fark_hepsini_kosar(self):
         self.assertEqual(len(self.adlar([])), 3)
 
