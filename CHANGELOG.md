@@ -5,6 +5,10 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 
 ## Yayımlanmadı
 
+## v0.6.2 (2026-11-29)
+
+İş akışı düzeltmesi (`denetim.yml`, `mutasyon.yml`), kök CI'da Actions dakikası tasarrufu ve `cekirdek` seviyesi. Ürünlerde `ci_surum=v0.6.2` ile alınır; `ci_surum` öntanımı `v0.6.0` kalır.
+
 - **Düzeltme:** `denetim.yml` ve `mutasyon.yml` geçersiz YAML'dı (tırnaksız `run:` içinde `: `); iş akışları hiç başlamıyor, bunları çağıran ürün `ci.yml`'i de tümüyle geçersiz sayılıyordu. `run:` tırnaklandı.
 - Actions dakikası: kök CI'da kombinasyon matrisi ve e2e yalnız PR'da ve yalnız değişen yığınlar için (`gorev.py kombinasyonlar --degisen-taban REF`, `matris_daralt`); `main`'e push'ta yalnız ortak testler ve sır taraması. `duman.yml` günlükten haftalığa (pazartesi) indi.
 - `seviye: cekirdek` (yalnız python-cli): budanmış tek kaynak `yigin/cekirdek/` (uv, `betikler/gorev.py`, kapılar, iz, CLI iskeleti, walking skeleton). Görev ve kapı adları atölyeden: `ortak/adlar.toml` + `test_adlar.py`; uçtan uca `test_cekirdek.py`. Diğer yığınlar ve eski python-cli ağacı donduruldu (README "Çekirdek").
