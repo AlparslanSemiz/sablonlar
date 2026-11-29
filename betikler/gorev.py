@@ -6,7 +6,9 @@ Alt komutlar:
   ortak-test                          ortak betik testleri (node, unittest, kalıntı kapısı)
   uret YIGIN SEVIYE HEDEF [--ad X]    yalnız üretim (adım uret)
   e2e                                 vite-react, astro-site ve hono-ssr urun kombinasyonlarında Playwright e2e
-  kombinasyonlar [--json]             kombinasyon adlarını (ya da CI matrisini) yazdırır
+  kombinasyonlar [--json | --e2e-gerekli] [--degisen-taban REF]
+                                      kombinasyon adlarını (ya da CI matrisini) yazdırır; REF verilirse
+                                      yalnız REF...HEAD farkının dokunduğu yığınların kombinasyonları
   dene YIGIN SEVIYE [HEDEF] ...       tam akış (eski uret-ve-dene.sh): --adim uret,guncelle,kur,kontrol,e2e,kir,update,eski,onceki
 
 Ortam: COPIER (öntanımlı: uvx copier@<copier.yml'deki sürüm>), KIR_DIZINI, SAKLA, ZAMAN_ASIMI (sn, 600).
@@ -604,6 +606,52 @@ def kombinasyon_matrisi(kok: Path = KOK) -> dict[str, list[dict[str, str]]]:
     return {"include": satirlar}
 
 
+BELGE_RE = re.compile(r"^(docs/.*|[^/]+\.md|LICENSE)$")
+YIGIN_DIZINI_RE = re.compile(r"^yigin/([^/]+)/")
+KOMBINASYON_DOSYASI_RE = re.compile(r"^betikler/kombinasyonlar/([^/]+)\.yml$")
+YIGIN_DIZINI_ESLEME = {"cekirdek": "python-cli"}  # yigin/cekirdek, python-cli'nin cekirdek seviyesidir (copier.yml)
+
+
+def matris_daralt(matris: dict[str, list[dict[str, str]]], dosyalar: list[str]) -> dict[str, list[dict[str, str]]]:
+    """CI dakikası: yalnız değişen dosyaların dokunduğu kombinasyonlar.
+
+    yigin/<ad>/ o yığının kombinasyonlarını, betikler/kombinasyonlar/<ad>.yml o kombinasyonu seçer; kök
+    belgeleri (docs/, *.md, LICENSE) hiçbirini seçmez. Başka her dosya (ortak/, betikler/, copier.yml,
+    .github/ ...) her yığını etkileyebilir: matris olduğu gibi döner. Boş liste de olduğu gibi döner.
+    """
+    if not dosyalar:
+        return matris
+    yiginlar: set[str] = set()
+    adlar: set[str] = set()
+    for dosya in dosyalar:
+        if m := YIGIN_DIZINI_RE.match(dosya):
+            yiginlar.add(YIGIN_DIZINI_ESLEME.get(m.group(1), m.group(1)))
+        elif m := KOMBINASYON_DOSYASI_RE.match(dosya):
+            adlar.add(m.group(1))
+        elif not BELGE_RE.match(dosya):
+            return matris
+    return {"include": [s for s in matris["include"] if s["yigin"] in yiginlar or s["ad"] in adlar]}
+
+
+def degisen_dosyalar(taban: str, kok: Path = KOK) -> list[str]:
+    """taban...HEAD farkındaki yollar; git başarısızsa boş liste (çağıran tüm matrisi koşar)."""
+    r = subprocess.run(
+        ["git", "-C", str(kok), "diff", "--name-only", "--no-renames", f"{taban}...HEAD"],
+        capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    return [satir for satir in r.stdout.splitlines() if satir] if r.returncode == 0 else []
+
+
+def secili_matris(taban: str | None) -> dict[str, list[dict[str, str]]]:
+    matris = kombinasyon_matrisi()
+    return matris_daralt(matris, degisen_dosyalar(taban)) if taban else matris
+
+
+def e2e_gerekli(matris: dict[str, list[dict[str, str]]]) -> bool:
+    """Matriste e2e'si olan bir kombinasyon var mı (kök ci.yml e2e işinin koşulu)."""
+    return any(s["ad"] in E2E_KOMBINASYONLARI for s in matris["include"])
+
+
 def argumanlar() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     alt = p.add_subparsers(dest="komut", required=True)
@@ -614,6 +662,8 @@ def argumanlar() -> argparse.ArgumentParser:
     alt.add_parser("e2e")
     c = alt.add_parser("kombinasyonlar")
     c.add_argument("--json", action="store_true")
+    c.add_argument("--degisen-taban", help="git ref; yalnız REF...HEAD farkının dokunduğu kombinasyonlar")
+    c.add_argument("--e2e-gerekli", action="store_true", help="seçili matriste e2e kombinasyonu varsa evet, yoksa hayir yazar")
     for ad in ("uret", "dene"):
         d = alt.add_parser(ad)
         d.add_argument("yigin")
@@ -652,10 +702,13 @@ def main(argv: list[str] | None = None, kos: Kos | None = None) -> int:
         if a.komut == "e2e":
             return e2e(kos)
         if a.komut == "kombinasyonlar":
-            if a.json:
-                print(json.dumps(kombinasyon_matrisi(), ensure_ascii=False))
+            matris = secili_matris(a.degisen_taban)
+            if a.e2e_gerekli:
+                print("evet" if e2e_gerekli(matris) else "hayir")
+            elif a.json:
+                print(json.dumps(matris, ensure_ascii=False))
             else:
-                print("\n".join(d.stem for d in kombinasyon_dosyalari()))
+                print("\n".join(s["ad"] for s in matris["include"]))
             return 0
         dene_arg(a, kos, a.hedef, "uret" if a.komut == "uret" else a.adim).calistir()
         return 0

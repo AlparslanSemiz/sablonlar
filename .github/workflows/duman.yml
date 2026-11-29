@@ -1,13 +1,14 @@
-# Günlük duman: her kombinasyon (betikler/kombinasyonlar/*.yml) EN YENİ bağımlılıklarla (npm update /
+# Haftalık duman: her kombinasyon (betikler/kombinasyonlar/*.yml) EN YENİ bağımlılıklarla (npm update /
 # uv lock --upgrade + uv sync) üretilir ve `kontrol` koşar. Amaç: kilit dosyalarının eskimesi
 # yüzünden değil, yukarı akış sürümleri yüzünden kırılan şablonu erken yakalamak. Yalnız zamanlı ve
 # elle tetiklenir; PR'ı engellemez. Hata iş kırmızısıyla bildirilir (GitHub, workflow sahibine e-posta atar);
 # hata yutulmaz. Zamanlı iş akışları yalnız varsayılan daldan koşar.
+# Haftalık (pazartesi): günlük koşu her gün 20 iş demekti ve aylık Actions dakikasını tek başına bitiriyordu.
 name: duman
 
 on:
   schedule:
-    - cron: "23 3 * * *"
+    - cron: "23 3 * * 1"
   workflow_dispatch:
 
 permissions:

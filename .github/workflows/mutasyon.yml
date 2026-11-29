@@ -23,7 +23,7 @@ jobs:
     steps:
       - name: Tür geçerli mi (node ya da python)
         if: ${{ inputs.tur != 'node' && inputs.tur != 'python' }}
-        run: echo "tur node ya da python olmalı: $TUR" && exit 1
+        run: 'echo "tur node ya da python olmalı: $TUR" && exit 1'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false

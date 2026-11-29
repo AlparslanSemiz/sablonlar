@@ -80,6 +80,56 @@ class KombinasyonTest(unittest.TestCase):
         self.assertRegex(gorev.ci_surum_oku(KOK), r"^v\d+\.\d+\.\d+$")
 
 
+class MatrisDaraltTest(unittest.TestCase):
+    MATRIS = {
+        "include": [
+            {"ad": "astro-site-urun", "yigin": "astro-site", "seviye": "urun"},
+            {"ad": "hono-ssr-urun", "yigin": "hono-ssr", "seviye": "urun"},
+            {"ad": "python-cli-cekirdek", "yigin": "python-cli", "seviye": "cekirdek"},
+        ]
+    }
+
+    def adlar(self, dosyalar):
+        return [s["ad"] for s in gorev.matris_daralt(self.MATRIS, dosyalar)["include"]]
+
+    def test_yalniz_degisen_yigin(self):
+        self.assertEqual(self.adlar(["yigin/hono-ssr/src/a.ts", "README.md"]), ["hono-ssr-urun"])
+
+    def test_cekirdek_dizini_python_cli_sayilir(self):
+        self.assertEqual(self.adlar(["yigin/cekirdek/pyproject.toml.jinja"]), ["python-cli-cekirdek"])
+
+    def test_kombinasyon_dosyasi_yalniz_kendini_secer(self):
+        self.assertEqual(self.adlar(["betikler/kombinasyonlar/astro-site-urun.yml"]), ["astro-site-urun"])
+
+    def test_ortak_ve_bilinmeyen_dosya_hepsini_kosar(self):
+        for dosya in ("ortak/esikler.toml", "copier.yml", "betikler/gorev.py", ".github/workflows/ci.yml", "yigin/x.md"):
+            self.assertEqual(len(self.adlar(["yigin/hono-ssr/a", dosya])), 3, dosya)
+
+    def test_yalniz_belge_bos_matris_ve_ci_kosulu_metni(self):
+        bos = gorev.matris_daralt(self.MATRIS, ["README.md", "docs/a/b.md", "CHANGELOG.md", "LICENSE"])
+        # ci.yml `uret` işi bu metne karşı atlanır; biçim değişirse koşul da değişmeli.
+        self.assertEqual(json.dumps(bos, ensure_ascii=False), '{"include": []}')
+        self.assertIn("""!= '{"include": []}'""", (KOK / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+
+    def test_e2e_gerekli_yalniz_e2e_kombinasyonu_matristeyse(self):
+        self.assertTrue(gorev.e2e_gerekli(self.MATRIS))
+        self.assertTrue(gorev.e2e_gerekli(gorev.matris_daralt(self.MATRIS, ["yigin/astro-site/a"])))
+        self.assertFalse(gorev.e2e_gerekli(gorev.matris_daralt(self.MATRIS, ["yigin/cekirdek/a"])))
+        self.assertFalse(gorev.e2e_gerekli({"include": []}))
+
+    def test_bos_fark_hepsini_kosar(self):
+        self.assertEqual(len(self.adlar([])), 3)
+
+    def test_degisen_dosyalar_git_hatasinda_bos(self):
+        with tempfile.TemporaryDirectory() as t:
+            self.assertEqual(gorev.degisen_dosyalar("yok-boyle-ref", Path(t)), [])
+
+    def test_gercek_matriste_her_yigin_dizini_bir_kombinasyon_secer(self):
+        m = gorev.kombinasyon_matrisi(KOK)
+        for dizin in sorted(p.name for p in (KOK / "yigin").iterdir() if p.is_dir()):
+            self.assertTrue(gorev.matris_daralt(m, [f"yigin/{dizin}/x"])["include"], dizin)
+
+
 class KontrolTest(unittest.TestCase):
     def setUp(self):
         self.t = tempfile.TemporaryDirectory()
