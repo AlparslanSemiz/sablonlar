@@ -33,7 +33,7 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
       - name: Trusted publishing için npm (>= 11.5.1)
-        run: npm install -g npm@12.2.3
+        run: npm install -g npm@12.2.3 # zizmor: ignore[adhoc-packages] sabit sürüm; trusted publishing npm >= 11.5.1 ister
       - name: Kurulum (yaşam döngüsü betiği yok)
         run: npm ci --ignore-scripts
       - name: Onay girdisi package.json sürümüyle aynı mı
