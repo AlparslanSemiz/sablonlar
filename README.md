@@ -33,7 +33,7 @@ Gerekli: `uv` (copier `uvx` ile gelir; sürüm `copier.yml` içindeki `_min_copi
 ```sh
 uvx copier@9.19.1 copy gh:AlparslanSemiz/sablonlar ~/dev/urunum
 # ya da yerel kopyadan, belirli etiketle:
-uvx copier@9.19.1 copy --vcs-ref v0.6.0 ~/dev/sablonlar ~/dev/urunum
+uvx copier@9.19.1 copy --vcs-ref v0.6.3 ~/dev/sablonlar ~/dev/urunum
 ```
 
 Sorular:
@@ -58,7 +58,7 @@ Cevaplar ürünün `.copier-answers.yml` dosyasına yazılır; bu dosya silinmez
 
 ## Çekirdek (seviye `cekirdek`)
 
-Hedef biçim: Python + uv. `python-cli` yığını budanıp `cekirdek` seviyesi oldu; tek kaynak `yigin/cekirdek/` (copier: `yigin=python-cli`, `seviye=cekirdek`). İçerik: uv (kilitli), görev girişi `betikler/gorev.py`, kapılar (`lint`, `ruff-taban`, `sinir`, `uzunluk`, `karmasiklik`, `kisisel-veri`, `gitleaks`, `iz`, `test`), iz adım günlüğü ve karar defteri (`iz/`), argparse CLI iskeleti (`src/<paket>/`, katman `cli > selam`) ve walking skeleton testi (`testler/uctan_uca`: şablondan üretilen repoda ilk günden yeşil tek uçtan uca yol). Kurulum ve kapı: `python3 betikler/gorev.py kur` ve `.venv/bin/python betikler/gorev.py kontrol`.
+Hedef biçim: Python + uv. `python-cli` yığını budanıp `cekirdek` seviyesi oldu; tek kaynak `yigin/cekirdek/` (copier: `yigin=python-cli`, `seviye=cekirdek`). İçerik: uv (kilitli), görev girişi `betikler/gorev.py`, kapılar (`lint`, `ruff-taban`, `sinir`, `uzunluk`, `karmasiklik`, `kisisel-veri`, `gitleaks`, `iz`, `test`), iz adım günlüğü ve karar defteri (`iz/`), argparse CLI iskeleti (`src/<paket>/`, katman `cli > selam`) ve walking skeleton testi (`testler/uctan_uca`: şablondan üretilen repoda ilk günden yeşil tek uçtan uca yol). Kurulum ve kapı: `python3 betikler/gorev.py kur` ve `.venv/bin/python betikler/gorev.py kontrol`. `kur`, `builtalready` komutu makinede kuruluysa (yazmadan önce hazır aracı arayan araç) Claude Code becerisini ve oturum kancalarını ürünün `.claude/` klasörüne yazar; komut yoksa ya da hata verirse kurulum yine tamamdır. `.claude/` üründe commit edilir. Ölçüt: bu ürünlerin oturumlarından `builtalready history`de arama görünüyor mu; üç ürün sonra hiç yoksa adım sökülür.
 
 Görev ve kapı adlarının kaynağı atölyedir (`maarif-fizik/betikler/gorev.py`). Adlar `ortak/adlar.toml` sözlüğünde atölyedeki karşılıklarıyla durur; `ortak/betikler/test_adlar.py` üretilen `gorev.py`'yi (atölye dosyası bulunursa onu da) bu sözlükle karşılaştırır, `test_cekirdek.py` üretilen çekirdekte `kur` + `kontrol` yeşil mi diye koşar. Yeni ad önce atölyede açılır, sonra sözlüğe yazılır.
 
@@ -126,7 +126,7 @@ Karar defteri `iz/defter.jsonl` ürünlerde boş başlar ve `copier.yml` `_skip_
 
 ```sh
 cd ~/dev/urunum
-uvx copier@9.19.1 update --vcs-ref v0.6.0 --data ci_surum=v0.6.0
+uvx copier@9.19.1 update --vcs-ref v0.6.3 --data ci_surum=v0.6.3
 ```
 
 Şablonun değişen dosyaları üründeki yerel değişikliklerle birleştirilir. Çakışma olursa dosyada `<<<<<<<` işaretleri (ya da `.rej` dosyası) kalır; elle çözülür, işaretler temizlenir, sonra `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) koşulur ve commit atılır. `ci_surum` cevabı kendiliğinden değişmez; `--data ci_surum=<etiket>` ile CI'nin çağırdığı iş akışı etiketi de yükseltilir. Güncelleme bitince copier `_message_after_update` mesajını basar: `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) çalıştır; tip ya da openapi farkında `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile.
@@ -205,9 +205,9 @@ Hiçbir değer şablonda ya da üründe yazılı değildir; yalnız adlar. Gerç
 | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` | vite-react (`masaustu`) | GitHub Secret | Updater imzası; iş akışında yalnız `secrets`'tan okunur |
 | `TAURI_UPDATER_PUBKEY` | vite-react (`masaustu`) | GitHub Variable | Updater genel anahtarı (sır değil) |
 
-## Alp'in elle yapacağı adımlar
+## Sürüm çıkarma ve elle adımlar
 
-1. Yeni etiketi atmak: `git tag v0.6.0 && git push origin v0.6.0` (shell sıfır ve iz bağlama; `ci_surum` öntanımı v0.6.0 olduğundan etiket atılana kadar yeni ürünlerin CI'si iş akışını çözemez). Önceki: `git tag v0.4.0 && git push origin v0.4.0` (bu sürüm GitHub araştırmasından çıkan kapıları getirir; `CHANGELOG.md`). Etiket atılana kadar `v0.4.0`'a bağlı ürün CI'ı çözülemez: yeni ürünlerin CI'si `ci_surum` olan `@v0.4.0` iş akışını çekemez ve ürün CI'si kırmızı kalır (önceki sürümler aynı biçimde atılmıştı: `v0.1.0`, `v0.2.0`, `v0.3.0`). Sonraki sürümlerde `ci_surum` cevabı `copier update --data ci_surum=<etiket>` ile yükseltilir.
+1. Sürüm çıkarma (ajan yapar, Alp'ten etiket istenmez): PR'da `CHANGELOG.md`'nin "Yayımlanmadı" bölümü `vX.Y.Z (tarih)` başlığına çevrilir, birleştirilir, birleşme commit'ine açıklamalı etiket atılır (`git tag -a vX.Y.Z -m vX.Y.Z` ve `git push origin vX.Y.Z`). Etiketsiz `copier copy` son etiketi alır; etiket atılana kadar `main`deki değişiklik yeni ürünlere ulaşmaz. `ci_surum` öntanımı yalnız ürün iş akışları yeni sürümü zorunlu kılınca yükseltilir (etiket atılmadan yükseltilirse yeni ürünlerin CI'si iş akışını çözemez); üründe `copier update --vcs-ref <etiket> --data ci_surum=<etiket>` ile alınır. Kalan maddeler Alp'in elle yapacağı adımlardır.
 2. Bu repo özelse: GitHub > Settings > Actions > General > Access bölümünde "Accessible from repositories owned by the user" seçilir; yoksa başka repoların bu iş akışlarını çağırması reddedilir.
 3. Yeni bir astro-site ürününde: Cloudflare'de alan adını ekle, Email Routing'de alıcı adresi doğrula ve `CONTACT_TO`, `TURNSTILE_SECRET_KEY` secret'larını `wrangler secret put` ile ver; Impressum/Datenschutz bilgilerini (`site.config.json`) doldur; `waitlist` seçildiyse göçü uygula (`wrangler d1 migrations apply <ad>-bekleme --remote`) ve gönderen alan adını Email Sending'de doğrula.
 4. Yeni bir hono-ssr ürününde: her ortam için `npx wrangler d1 create <ad>-db[-staging|-production] --jurisdiction eu`, kimlikleri `wrangler.jsonc` `database_id` alanlarına yaz, Rate Limiting `namespace_id` sayılarını hesapta benzersiz seç; ücretsiz planda giriş/kayıt CPU sınırını aşabilir (ürünün ADR 0003, `RISKS.md`).

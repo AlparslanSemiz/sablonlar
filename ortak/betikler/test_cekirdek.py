@@ -1,8 +1,11 @@
 """Walking skeleton: sablondan uretilen cekirdek ilk gunden yesil (kur + kontrol), ag/uv onbellegi gerekir."""
 
+import os
 import shutil
 import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
 import cekirdek_uret
 
@@ -19,17 +22,38 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
     def tearDownClass(cls) -> None:
         cekirdek_uret.temizle()
 
-    def kos(self, *argv: str) -> subprocess.CompletedProcess[str]:
-        return subprocess.run(argv, cwd=self.urun, capture_output=True, text=True, timeout=ZAMAN_ASIMI, check=False)
+    def kos(self, *argv: str, cwd: Path | None = None, **env: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(argv, cwd=cwd or self.urun, env={**os.environ, **env}, capture_output=True,
+                              text=True, timeout=ZAMAN_ASIMI, check=False)  # fmt: skip
+
+    def test_kur_hazir_araci_urun_kokunde_kurar_hatasi_kurulumu_kirmaz(self) -> None:
+        """Sahte `builtalready` PATH'te: alt klasorden de `init <urun koku>`; cikis 1 `kur`u dusurmez."""
+        with tempfile.TemporaryDirectory() as gecici:
+            sahte, iz = Path(gecici) / "builtalready", Path(gecici) / "cagri"
+            betik = f"import sys\nopen({str(iz)!r}, 'w').write(' '.join(sys.argv[1:]))\nsys.exit(1)\n"
+            sahte.write_text("#!/usr/bin/env python3\n" + betik, encoding="utf-8")
+            sahte.chmod(0o755)
+            yol = f"{gecici}{os.pathsep}{os.environ['PATH']}"
+            kur = self.kos("python3", "../betikler/gorev.py", "kur", cwd=self.urun / "src", PATH=yol)
+            self.assertEqual(kur.returncode, 0, kur.stdout + kur.stderr)
+            self.assertEqual(iz.read_text(encoding="utf-8").strip(), f"init {self.urun.resolve()}")
+            self.assertIn("UYARI: builtalready init basarisiz", kur.stderr)
 
     def test_kur_ve_kontrol_yesil(self) -> None:
         kur = self.kos("python3", "betikler/gorev.py", "kur")
         self.assertEqual(kur.returncode, 0, kur.stdout + kur.stderr)
-        if shutil.which("builtalready"):  # kuruluysa kur, beceriyi urune yazar (yoksa adim atlanir)
-            self.assertTrue((self.urun / ".claude/skills/builtalready/SKILL.md").is_file(), kur.stderr)
         kontrol = self.kos(".venv/bin/python", "betikler/gorev.py", "kontrol")
         self.assertEqual(kontrol.returncode, 0, kontrol.stdout[-2000:] + kontrol.stderr[-2000:])
         self.assertTrue((self.urun / ".iz").is_dir(), "kontrol iz adim gunlugu yazmadi")
+
+    def test_bicim_urun_adina_bagli_degil(self) -> None:
+        """Kisa ve uzun urun adiyla da `lint` yesil (uretilen satir boyu ada gore kirilmamali)."""
+        for ad in ("ab", "cok-uzun-bir-urun-adi-ornegi"):
+            with self.subTest(ad=ad):
+                urun = cekirdek_uret.uret(ad)
+                self.kos("python3", "betikler/gorev.py", "kur", cwd=urun)
+                lint = self.kos(".venv/bin/python", "betikler/gorev.py", "lint", cwd=urun)
+                self.assertEqual(lint.returncode, 0, lint.stdout[-2000:] + lint.stderr[-2000:])
 
     def test_cli_uctan_uca(self) -> None:
         self.kos("python3", "betikler/gorev.py", "kur")

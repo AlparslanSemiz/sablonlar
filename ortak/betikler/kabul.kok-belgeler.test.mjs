@@ -41,11 +41,11 @@ test("kök README: astro-site, profiller/moduller/masaustu soruları, kombinasyo
   assert.match(r, /liste/, "kir eklentisi protokolü (liste/uygula) anlatılmıyor");
 });
 
-test("kök README: secret listesi ve Alp'in elle adımları (v0.4.0 etiketi)", () => {
+test("kök README: secret listesi, sürüm çıkarma ve Alp'in elle adımları", () => {
   const r = oku("README.md");
   for (const s of ["CLOUDFLARE_API_TOKEN", "CONTACT_TO", "TURNSTILE", "TAURI_SIGNING_PRIVATE_KEY"]) assert.match(r, new RegExp(s), `secret adı README'de yok: ${s}`);
-  assert.match(r, /git tag v0\.4\.0/);
-  assert.doesNotMatch(r, /git tag v0\.3\.0/, "eski sürümün elle etiket adımı kalmamalı");
+  assert.match(r, /git tag -a vX\.Y\.Z/);
+  assert.doesNotMatch(r, /git tag v0\.\d+\.\d+/, "belirli sürümün elle etiket adımı kalmamalı");
   assert.match(r, /Alp/);
   assert.match(r, /[iİ]mzasız|[iİ]mzalanmamış/, "masaüstü imzasız sürüm uyarısı yok");
   assert.ok(!/(ghp_[A-Za-z0-9]{20,}|-----BEGIN)/.test(r), "README'de sır biçimli dizge");

@@ -4,7 +4,7 @@
 
 ## Komutlar (gorev adlarinin kaynagi atolyedir)
 
-- `python3 betikler/gorev.py kur`: `uv sync --locked` (ilk kurulum); `builtalready` kuruluysa beceriyi ve kancalarini `.claude/` altina yazar (kod yazmadan once hazir araci arat)
+- `python3 betikler/gorev.py kur`: `uv sync --locked` (ilk kurulum, yeni urunde ilk is); `builtalready` kuruluysa becerisini ve oturum kancalarini `.claude/` altina yazar. `.claude/` commit edilir. Kural: yeni bir yetenek yazmadan once `builtalready` becerisiyle hazir araci ara
 - `.venv/bin/python betikler/gorev.py kontrol`: tek kapi. Sirayla `lint`, `ruff-taban`, `sinir`, `uzunluk`, `karmasiklik`, `kisisel-veri`, `gitleaks`, `iz`, `test`. Her degisiklikten sonra calistir; kirmiziysa merge yok. Her kapi `.iz/` adim gunlugune yazilir; kayitsiz adim kirmizidir.
 - `python3 betikler/gorev.py ajan ara <metin> | isaretle <aXXXX/bN> <durum> | bayat`: ajan kaydi (`.cache/ajan/`, git disi); ajan yalniz `aday` yazar, kod degisince bulgu `bayat` olur.
 - `test-hizli` (yalniz birim), `test` (hepsi + kapsama), `lint`, `format`, tek tek kapilar ayni adla.
