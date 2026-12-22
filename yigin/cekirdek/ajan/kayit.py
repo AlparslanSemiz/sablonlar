@@ -23,16 +23,29 @@ GIT_SHA = 40
 DURUMLAR = ("aday", "dogrulandi", "yanlis", "bayat")
 RAPOR_TAVANI = 4000
 GOREV_TAVANI = 300
+KESIM_PAYI = 2000
 EV_YOLU = (
     re.compile(r"(?:/home|/Users)/[^/\s\"'`]+"),
     re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"'`]+"),
 )
 # Kanit: kok'e gore goreli `dosya:satir` ya da `dosya:10-20` (aralik)
 KANIT = re.compile(r"^(?P<dosya>[^:\s]+):(?P<bas>\d+)(?:-(?P<son>\d+))?$")
-# Duz metin sirlar: anahtar adi kalir, deger maskelenir
+# Duz metin sirlar: anahtar adi kalir, deger maskelenir; ad onek/sonek tasiyabilir (DB_PASSWORD),
+# deger `Bearer <jeton>` olabilir
 SIR_ATAMASI = re.compile(
-    r"(?i)\b(password|passwd|secret|token|api[_-]?key|sifre|parola)([\"']?\s*[:=]\s*)"
-    r"(\"[^\"]*\"|'[^']*'|[^\s,;\"'}]+)"
+    r"(?i)(?<![\w-])"
+    r"([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|authorization"
+    r"|sifre|şifre|parola)[\w-]*)"
+    r"([\"']?\s*[:=]\s*)"
+    r"((?:(?:Bearer|Basic)\s+)?(?:\"(?:[^\"\\]|\\.)*\"|'[^']*'|[^\s,;\"'}]+))"
+)
+# `sunucu:port/...` parola degildir (olumsuz ileri bakis).
+# Adres icindeki parola (`sema://kullanici:parola@sunucu`). Bilinen sinir: parola icinde kodlanmamis
+# bosluk ya da cift tirnak varsa (gecersiz adres) kalani maskelenmez.
+ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@\"]*):(?!\d{1,5}(?:[/?#,\s\"']|$))[^\s\"]+@")
+PEM_ANAHTAR = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z ]*PRIVATE KEY[A-Z ]*-----|\Z)",
+    re.S,
 )
 SLACK = re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}")
 # Uzun hex anahtar (>= 32); yalniz tam uzunlukta ve uygun onekle ozet sayilip korunur
@@ -73,15 +86,22 @@ def _hex_degeri(e: re.Match[str]) -> str:
 
 def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
     """E-posta, jeton/sir, telefon ve yerel ev yolu maskelenir; uzun metin kisaltilir."""
+    # Desenler uzun metinde yavas: once kes (pay: sinirdaki sir yine maskelensin)
+    kesik = len(metin) > tavan + KESIM_PAYI
+    metin = metin[: tavan + KESIM_PAYI]
     ev = str(Path.home())
     if len(ev) > 1:
         metin = re.sub(re.escape(ev) + r"(?![\w.-])", "~", metin)  # `/home/ab` `/home/abc`i bozmaz
     for desen in EV_YOLU:
         metin = desen.sub("~", metin)
-    metin = SIR_ATAMASI.sub(_sir_degeri, metin)
+    # Sira: once atamalar (adres deseni komsu `password=P@...` degerini yutmasin), sonra adres
+    # parolasi (e-posta deseni `...#9@sunucu` kuyrugunu yarim maskelemesin), sonra genel desenler
+    metin = SIR_ATAMASI.sub(_sir_degeri, PEM_ANAHTAR.sub("***", metin))
+    metin = maskele_metin(ADRES_PAROLASI.sub(r"\1:***@", metin))
     metin = HEX_ANAHTAR.sub(_hex_degeri, SLACK.sub("***", metin))
-    metin = maskele_metin(metin)
-    return metin if len(metin) <= tavan else metin[:tavan] + "…"
+    if kesik:
+        metin = metin[:-KESIM_PAYI]  # ham kesimin yanindaki yarim sir ciktiya ulasmasin
+    return metin[:tavan] + "…" if kesik or len(metin) > tavan else metin
 
 
 def satir_sha(kanit: str, kok: Path = KOK) -> str | None:
@@ -105,7 +125,8 @@ def satir_sha(kanit: str, kok: Path = KOK) -> str | None:
 
 def bulgu_hazirla(ham: dict[str, object], sira: int, kok: Path = KOK) -> dict[str, object]:
     """Ajan yalniz `aday` yazar: gelen durum ne olursa olsun aday olur; kanit sha'si eklenir."""
-    kanit = maskele(str(ham.get("kanit", "")), GOREV_TAVANI)
+    kanit = str(ham.get("kanit", ""))
+    kanit = kanit if KANIT.match(kanit) else maskele(kanit, GOREV_TAVANI)  # `dosya:satir` sir degil
     bulgu: dict[str, object] = {
         "id": f"b{sira}",
         "ozet": maskele(str(ham.get("ozet", "")), GOREV_TAVANI),
@@ -144,7 +165,7 @@ def oku(yol: Path | None = None) -> list[dict[str, object]]:
     if not hedef.is_file():
         return []
     out: list[dict[str, object]] = []
-    for no, satir in enumerate(hedef.read_text(encoding="utf-8").splitlines(), start=1):
+    for no, satir in enumerate(hedef.read_text(encoding="utf-8").split("\n"), start=1):
         if not satir.strip():
             continue
         try:

@@ -11,7 +11,7 @@ from .adim import dosya_sha256
 def kayitlar(kok: str | Path) -> list[dict[str, Any]]:
     out: list[dict[str, Any]] = []
     for p in sorted((Path(kok) / "kosular").glob("*.jsonl")):
-        out += [json.loads(s) for s in p.read_text(encoding="utf-8").splitlines() if s.strip()]
+        out += [json.loads(s) for s in p.read_text(encoding="utf-8").split("\n") if s.strip()]
     return out
 
 

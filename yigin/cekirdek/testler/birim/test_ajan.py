@@ -359,3 +359,52 @@ def test_isaretle_yazimi_kilit_altinda(
     monkeypatch.setattr(kayit, "ekle", izli_ekle)
     kayit.isaretle("a0001/b1", "yanlis", yol)
     assert olaylar == ["kilit-ac", "ekle", "kilit-kapat"]
+
+
+def test_onekli_sir_adlari_bearer_ve_adres_parolasi_maskelenir() -> None:
+    # parcali yazilir: depoda sir bicimli dizge kalmasin (kabul testi 13)
+    opak = "opak" + "jeton1234"
+    ham = 'DB_PASSWORD=hunter2xyz GITHUB_TOKEN=abc123def "client_secret": "s3cr3tdeger"'
+    ham += f" token: Bearer {opak}"
+    ham += " postgres://kul:" + "gizliparola" + "@sunucu/db redis://:" + "boskullanici" + "@yerel"
+    cikti = kayit.maskele(ham)
+    for sizinti in ("hunter2xyz", "abc123def", "s3cr3tdeger", opak, "gizliparola", "boskul"):
+        assert sizinti not in cikti, sizinti
+    assert "DB_PASSWORD=***" in cikti
+    assert "postgres://kul:***@sunucu/db" in cikti
+    komsu = kayit.maskele('{"url":"http://localhost:8080","password":"P@' + 'ssw0rd!"}')
+    assert "ssw0rd" not in komsu
+    assert "http://localhost:8080" in komsu
+    ek = (
+        "şifre=" + "gizli123",
+        "Authorization: Basic " + "dXNlcjpwYXNz",
+        '"password": "ab\\"kuyruk9"',
+    )
+    for ham3 in ek:
+        cikti3 = kayit.maskele(ham3)
+        assert not [p for p in ("gizli123", "dXNlcjpwYXNz", "kuyruk9") if p in cikti3], ham3
+    assert "abc/def" not in kayit.maskele("postgres://kul:" + "abc/def" + "@sunucu/db")
+    for ham2 in (
+        "http://localhost:8080/cb?password=P@" + "ssw0rd",
+        "http://h:8080,password=P@" + "ssw0rd",
+    ):
+        assert "ssw0rd" not in kayit.maskele(ham2), ham2
+    noktali = kayit.maskele("postgres://kul:" + "Gizli!deger#9" + "@db.example.com/x")
+    assert noktali == "postgres://kul:***@db.example.com/x"
+
+
+def test_unicode_satir_ayirici_kaydi_bolmez(yol: Path, tmp_path: Path) -> None:
+    kaydet(yol, tmp_path, rapor="bir\u2028iki\u0085uc\u2029dort")
+    kaydet(yol, tmp_path, rapor="son")
+    assert [k["id"] for k in kayit.kayitlar(yol)] == ["a0001", "a0002"]
+
+
+def test_uzun_metin_kesilir_kesim_yanindaki_yarim_sir_cikmaz() -> None:
+    # PEM blogu maskelenince metin kisalir; ham kesimde yarim kalan jeton ciktiya girmemeli
+    pem = "-----BEGIN " + "PRIVATE KEY-----" + "A" * 3000 + "-----END " + "PRIVATE KEY-----"
+    yarim = "gh" + "p_" + "b" * 10
+    ham = pem + " " + "x" * (kayit.RAPOR_TAVANI + kayit.KESIM_PAYI - len(pem) - 1 - len(yarim))
+    cikti = kayit.maskele(ham + yarim + "b" * 30)
+    assert "A" * 10 not in cikti
+    assert yarim not in cikti
+    assert cikti.endswith("…")

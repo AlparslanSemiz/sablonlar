@@ -127,7 +127,7 @@ def son_kayitlar(ad: str, iz_kok: Path, sayi: int = 3) -> list[dict[str, object]
     """`.iz/kosular/*.jsonl` icinde bu adima ait (ad ya da nitelikler.adim) son kayitlar."""
     kayitlar: list[dict[str, object]] = []
     for dosya in sorted((iz_kok / "kosular").glob("*.jsonl")):
-        for satir in dosya.read_text(encoding="utf-8").splitlines():
+        for satir in dosya.read_text(encoding="utf-8").split("\n"):
             k = json.loads(satir) if satir.strip() else {}
             if ad in (k.get("ad"), (k.get("nitelikler") or {}).get("adim")):
                 kayitlar.append(k)
