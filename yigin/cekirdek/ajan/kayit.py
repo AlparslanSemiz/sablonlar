@@ -37,7 +37,7 @@ SIR_ATAMASI = re.compile(
     r"(\"[^\"]*\"|'[^']*'|[^\s,;\"'}]+)"
 )
 # Adres icindeki parola (`sema://kullanici:parola@sunucu`) ve PEM ozel anahtar blogu
-ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@]*):[^\s\"'<>]+@")
+ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@]*):\S+@")
 PEM_ANAHTAR = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S
 )
@@ -81,6 +81,7 @@ def _hex_degeri(e: re.Match[str]) -> str:
 def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
     """E-posta, jeton/sir, telefon ve yerel ev yolu maskelenir; uzun metin kisaltilir."""
     # Desenler uzun metinde yavas: once kes (pay: sinirdaki sir yine maskelensin)
+    kesik = len(metin) > tavan + KESIM_PAYI
     metin = metin[: tavan + KESIM_PAYI]
     ev = str(Path.home())
     if len(ev) > 1:
@@ -91,7 +92,9 @@ def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
     metin = maskele_metin(metin)  # once: `token: Bearer <jeton>` atamasinda jeton acikta kalmasin
     metin = SIR_ATAMASI.sub(_sir_degeri, metin)
     metin = HEX_ANAHTAR.sub(_hex_degeri, SLACK.sub("***", metin))
-    return metin if len(metin) <= tavan else metin[:tavan] + "…"
+    if kesik:
+        metin = metin[:-KESIM_PAYI]  # ham kesimin yanindaki yarim sir ciktiya ulasmasin
+    return metin[:tavan] + "…" if kesik or len(metin) > tavan else metin
 
 
 def satir_sha(kanit: str, kok: Path = KOK) -> str | None:

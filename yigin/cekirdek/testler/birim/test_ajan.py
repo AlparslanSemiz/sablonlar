@@ -378,3 +378,14 @@ def test_unicode_satir_ayirici_kaydi_bolmez(yol: Path, tmp_path: Path) -> None:
     kaydet(yol, tmp_path, rapor="bir\u2028iki\u0085uc\u2029dort")
     kaydet(yol, tmp_path, rapor="son")
     assert [k["id"] for k in kayit.kayitlar(yol)] == ["a0001", "a0002"]
+
+
+def test_uzun_metin_kesilir_kesim_yanindaki_yarim_sir_cikmaz() -> None:
+    # PEM blogu maskelenince metin kisalir; ham kesimde yarim kalan jeton ciktiya girmemeli
+    pem = "-----BEGIN PRIVATE KEY-----" + "A" * 3000 + "-----END PRIVATE KEY-----"
+    yarim = "gh" + "p_" + "b" * 10
+    ham = pem + " " + "x" * (kayit.RAPOR_TAVANI + kayit.KESIM_PAYI - len(pem) - 1 - len(yarim))
+    cikti = kayit.maskele(ham + yarim + "b" * 30)
+    assert "A" * 10 not in cikti
+    assert yarim not in cikti
+    assert cikti.endswith("…")
