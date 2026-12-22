@@ -33,6 +33,9 @@ jobs:
       - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
       - name: Ortak betik testleri
         run: node --test 'ortak/betikler/*.test.mjs'
+      # test_cekirdek üretilen üründe `kontrol` koşar; o da PATH'te gitleaks ister (arac.py: sabit sürüm + sha256).
+      - name: gitleaks PATH'e
+        run: python3 ortak/betikler/arac.py gitleaks version && dirname "$(find "$HOME/.cache/sablonlar-araclar" -type f -name gitleaks)" >> "$GITHUB_PATH"
       - name: Ortak Python betik testleri (stdlib unittest)
         run: python3 -m unittest discover -s ortak/betikler -p 'test_*.py'
       - name: Kök görev testleri (betikler/gorev.py, stdlib unittest)
