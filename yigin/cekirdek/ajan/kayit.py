@@ -23,6 +23,7 @@ GIT_SHA = 40
 DURUMLAR = ("aday", "dogrulandi", "yanlis", "bayat")
 RAPOR_TAVANI = 4000
 GOREV_TAVANI = 300
+KESIM_PAYI = 2000
 EV_YOLU = (
     re.compile(r"(?:/home|/Users)/[^/\s\"'`]+"),
     re.compile(r"[A-Za-z]:\\Users\\[^\\\s\"'`]+"),
@@ -31,12 +32,12 @@ EV_YOLU = (
 KANIT = re.compile(r"^(?P<dosya>[^:\s]+):(?P<bas>\d+)(?:-(?P<son>\d+))?$")
 # Duz metin sirlar: anahtar adi kalir, deger maskelenir; ad onek/sonek tasiyabilir (DB_PASSWORD)
 SIR_ATAMASI = re.compile(
-    r"(?i)([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|sifre|parola)[\w-]*)"
+    r"(?i)(?<![\w-])([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|sifre|parola)[\w-]*)"
     r"([\"']?\s*[:=]\s*)"
     r"(\"[^\"]*\"|'[^']*'|[^\s,;\"'}]+)"
 )
 # Adres icindeki parola (`sema://kullanici:parola@sunucu`) ve PEM ozel anahtar blogu
-ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@]+):[^/\s@]+@")
+ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@]*):[^\s\"'<>]+@")
 PEM_ANAHTAR = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S
 )
@@ -79,6 +80,7 @@ def _hex_degeri(e: re.Match[str]) -> str:
 
 def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
     """E-posta, jeton/sir, telefon ve yerel ev yolu maskelenir; uzun metin kisaltilir."""
+    metin = metin[: tavan + KESIM_PAYI]  # desenler uzun metinde yavas: once kes (pay: sinirdaki sir)
     ev = str(Path.home())
     if len(ev) > 1:
         metin = re.sub(re.escape(ev) + r"(?![\w.-])", "~", metin)  # `/home/ab` `/home/abc`i bozmaz

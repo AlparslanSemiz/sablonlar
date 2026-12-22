@@ -366,9 +366,9 @@ def test_onekli_sir_adlari_bearer_ve_adres_parolasi_maskelenir() -> None:
     opak = "opak" + "jeton1234"
     ham = 'DB_PASSWORD=hunter2xyz GITHUB_TOKEN=abc123def "client_secret": "s3cr3tdeger"'
     ham += f" token: Bearer {opak}"
-    ham += " postgres://kul:" + "gizliparola" + "@sunucu/db"
+    ham += " postgres://kul:" + "gizliparola" + "@sunucu/db redis://:" + "bos@kul/lanici" + "@yerel"
     cikti = kayit.maskele(ham)
-    for sizinti in ("hunter2xyz", "abc123def", "s3cr3tdeger", opak, "gizliparola"):
+    for sizinti in ("hunter2xyz", "abc123def", "s3cr3tdeger", opak, "gizliparola", "lanici"):
         assert sizinti not in cikti, sizinti
     assert "DB_PASSWORD=***" in cikti
     assert "postgres://kul:***@sunucu/db" in cikti
