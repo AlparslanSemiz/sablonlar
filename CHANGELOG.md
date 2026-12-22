@@ -11,6 +11,7 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 - **Düzeltme:** üretilen çekirdek, ürün adı kısa ya da uzunken ilk günden `lint` kırmızısı veriyordu (`belge.py`, `cli.py`, `test_yuruyen_iskelet.py` satır boyu ada bağlıydı); `test_cekirdek` kısa ve uzun adla da sınar.
 - `arac.py --dizin <arac>`: aracı indirip ikilinin dizinini yazar; kök CI gitleaks'i PATH'e bununla koyar (kabuk `find`/`dirname` yerine).
 - Kök README: "Sürüm çıkarma" adımı (etiketi ajan atar), sürüm örnekleri güncel etikete çekildi.
+- **Düzeltme (dondurulmuş yığınlar, #21):** vite-react `masaustu-surum.yml` geçersiz YAML'dı (tırnaksız `run:` içinde `: `; iş akışı hiç başlamıyor, kök kombinasyon testi biome ayrıştırma hatası veriyordu); ts-kutuphane `yayin.yml`deki sabit sürümlü `npm install -g` zizmor `adhoc-packages` bulgusu için gerekçeli istisna aldı. Haftalık `duman` bu üç kombinasyonda 2026-11-30'dan beri kırmızıydı.
 - Kök CI: `ortak` işi gitleaks'i `arac.py` ile PATH'e koyar; çekirdek uçtan uca testi (`test_cekirdek`, üründe `kontrol`) CI'da `arac yok: gitleaks` ile düşüyordu.
 - `cekirdek`: `gorev.py kur`, `builtalready` komutu PATH'teyse `uv sync --locked`den sonra `builtalready init .` çalıştırır (beceri ve oturum kancaları ürünün `.claude/` klasörüne yazılır; ajan kod yazmadan önce hazır aracı arar). Komut yoksa adım atlanır; CI ve başka makinede kurulum değişmez.
 
