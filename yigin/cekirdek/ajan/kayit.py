@@ -34,19 +34,21 @@ KANIT = re.compile(r"^(?P<dosya>[^:\s]+):(?P<bas>\d+)(?:-(?P<son>\d+))?$")
 # deger `Bearer <jeton>` olabilir
 SIR_ATAMASI = re.compile(
     r"(?i)(?<![\w-])"
-    r"([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|authorization"
+    r"([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key"
     r"|sifre|şifre|parola)[\w-]*)"
     r"([\"']?\s*[:=]\s*)"
-    r"((?:(?:Bearer|Basic)\s+)?(?:\"(?:[^\"\\]|\\.)*\"|'[^']*'|[^\s,;\"'}]+))"
+    r"((?:(?:Bearer|Basic)\s+)?(?:\"(?:[^\"\\]|\\.)*\"|\"[^\"]*\"|\"[^\r\n]*|'[^']*'|[^\s,;\"'}]+))"
 )
 # `sunucu:port/...` parola degildir (olumsuz ileri bakis).
 # Adres icindeki parola (`sema://kullanici:parola@sunucu`). Bilinen sinir: parola icinde kodlanmamis
 # bosluk ya da cift tirnak varsa (gecersiz adres) kalani maskelenmez.
-ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@\"]*):(?!\d{1,5}(?:[/?#,\s\"']|$))[^\s\"]+@")
+ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@\"]*):(?!\d{1,5}(?:[/\s\"]|$))[^\s\"]+@")
 PEM_ANAHTAR = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z ]*PRIVATE KEY[A-Z ]*-----|\Z)",
     re.S,
 )
+# Authorization basligi: sema ne olursa olsun (Bearer, Basic, Token, Digest...) satir sonuna dek
+YETKI_BASLIGI = re.compile(r"(?i)(authorization[\"']?\s*[:=]\s*[\"']?)[^\r\n\"']+")
 SLACK = re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}")
 # Uzun hex anahtar (>= 32); yalniz tam uzunlukta ve uygun onekle ozet sayilip korunur
 HEX_ANAHTAR = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{32,}(?![0-9A-Fa-f])")
@@ -96,7 +98,8 @@ def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
         metin = desen.sub("~", metin)
     # Sira: once atamalar (adres deseni komsu `password=P@...` degerini yutmasin), sonra adres
     # parolasi (e-posta deseni `...#9@sunucu` kuyrugunu yarim maskelemesin), sonra genel desenler
-    metin = SIR_ATAMASI.sub(_sir_degeri, PEM_ANAHTAR.sub("***", metin))
+    metin = YETKI_BASLIGI.sub(r"\1***", PEM_ANAHTAR.sub("***", metin))
+    metin = SIR_ATAMASI.sub(_sir_degeri, metin)
     metin = maskele_metin(ADRES_PAROLASI.sub(r"\1:***@", metin))
     metin = HEX_ANAHTAR.sub(_hex_degeri, SLACK.sub("***", metin))
     if kesik:
@@ -126,7 +129,8 @@ def satir_sha(kanit: str, kok: Path = KOK) -> str | None:
 def bulgu_hazirla(ham: dict[str, object], sira: int, kok: Path = KOK) -> dict[str, object]:
     """Ajan yalniz `aday` yazar: gelen durum ne olursa olsun aday olur; kanit sha'si eklenir."""
     kanit = str(ham.get("kanit", ""))
-    kanit = kanit if KANIT.match(kanit) else maskele(kanit, GOREV_TAVANI)  # `dosya:satir` sir degil
+    if satir_sha(kanit, kok) is None:  # kokte gercek `dosya:satir` degilse metindir: maskelenir
+        kanit = maskele(kanit, GOREV_TAVANI)
     bulgu: dict[str, object] = {
         "id": f"b{sira}",
         "ozet": maskele(str(ham.get("ozet", "")), GOREV_TAVANI),
