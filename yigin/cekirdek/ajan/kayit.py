@@ -36,8 +36,9 @@ SIR_ATAMASI = re.compile(
     r"([\"']?\s*[:=]\s*)"
     r"(\"[^\"]*\"|'[^']*'|[^\s,;\"'}]+)"
 )
-# Adres icindeki parola (`sema://kullanici:parola@sunucu`) ve PEM ozel anahtar blogu
-ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@]*):\S+@")
+# Adres icindeki parola (`sema://kullanici:parola@sunucu`; tirnakta durur, komsu alana tasmaz)
+# ve PEM ozel anahtar blogu
+ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@\"']*):[^\s\"']+@")
 PEM_ANAHTAR = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S
 )
@@ -88,10 +89,10 @@ def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
         metin = re.sub(re.escape(ev) + r"(?![\w.-])", "~", metin)  # `/home/ab` `/home/abc`i bozmaz
     for desen in EV_YOLU:
         metin = desen.sub("~", metin)
-    metin = maskele_metin(PEM_ANAHTAR.sub("***", metin))  # atamadan once: `token: Bearer <jeton>`
-    metin = SIR_ATAMASI.sub(_sir_degeri, metin)
-    # Atamadan sonra: adres deseni komsu `"password":"P@..."` degerini yutmasin
-    metin = ADRES_PAROLASI.sub(r"\1:***@", metin)
+    # Adres parolasi e-posta deseninden once (yoksa ozel karakterli parolanin basi acikta kalir);
+    # bilinen sir desenleri atamadan once (`token: Bearer <jeton>`)
+    metin = ADRES_PAROLASI.sub(r"\1:***@", PEM_ANAHTAR.sub("***", metin))
+    metin = SIR_ATAMASI.sub(_sir_degeri, maskele_metin(metin))
     metin = HEX_ANAHTAR.sub(_hex_degeri, SLACK.sub("***", metin))
     if kesik:
         metin = metin[:-KESIM_PAYI]  # ham kesimin yanindaki yarim sir ciktiya ulasmasin

@@ -375,6 +375,8 @@ def test_onekli_sir_adlari_bearer_ve_adres_parolasi_maskelenir() -> None:
     komsu = kayit.maskele('{"url":"http://localhost:8080","password":"P@' + 'ssw0rd!"}')
     assert "ssw0rd" not in komsu
     assert "http://localhost:8080" in komsu
+    noktali = kayit.maskele("postgres://kul:" + "Gizli!deger#9" + "@db.example.com/x")
+    assert noktali == "postgres://kul:***@db.example.com/x"
 
 
 def test_unicode_satir_ayirici_kaydi_bolmez(yol: Path, tmp_path: Path) -> None:
@@ -385,7 +387,7 @@ def test_unicode_satir_ayirici_kaydi_bolmez(yol: Path, tmp_path: Path) -> None:
 
 def test_uzun_metin_kesilir_kesim_yanindaki_yarim_sir_cikmaz() -> None:
     # PEM blogu maskelenince metin kisalir; ham kesimde yarim kalan jeton ciktiya girmemeli
-    pem = "-----BEGIN PRIVATE KEY-----" + "A" * 3000 + "-----END PRIVATE KEY-----"
+    pem = "-----BEGIN " + "PRIVATE KEY-----" + "A" * 3000 + "-----END " + "PRIVATE KEY-----"
     yarim = "gh" + "p_" + "b" * 10
     ham = pem + " " + "x" * (kayit.RAPOR_TAVANI + kayit.KESIM_PAYI - len(pem) - 1 - len(yarim))
     cikti = kayit.maskele(ham + yarim + "b" * 30)
