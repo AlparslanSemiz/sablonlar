@@ -88,9 +88,10 @@ def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
         metin = re.sub(re.escape(ev) + r"(?![\w.-])", "~", metin)  # `/home/ab` `/home/abc`i bozmaz
     for desen in EV_YOLU:
         metin = desen.sub("~", metin)
-    metin = ADRES_PAROLASI.sub(r"\1:***@", PEM_ANAHTAR.sub("***", metin))
-    metin = maskele_metin(metin)  # once: `token: Bearer <jeton>` atamasinda jeton acikta kalmasin
+    metin = maskele_metin(PEM_ANAHTAR.sub("***", metin))  # atamadan once: `token: Bearer <jeton>`
     metin = SIR_ATAMASI.sub(_sir_degeri, metin)
+    # Atamadan sonra: adres deseni komsu `"password":"P@..."` degerini yutmasin
+    metin = ADRES_PAROLASI.sub(r"\1:***@", metin)
     metin = HEX_ANAHTAR.sub(_hex_degeri, SLACK.sub("***", metin))
     if kesik:
         metin = metin[:-KESIM_PAYI]  # ham kesimin yanindaki yarim sir ciktiya ulasmasin

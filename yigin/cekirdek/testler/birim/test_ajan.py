@@ -372,6 +372,9 @@ def test_onekli_sir_adlari_bearer_ve_adres_parolasi_maskelenir() -> None:
         assert sizinti not in cikti, sizinti
     assert "DB_PASSWORD=***" in cikti
     assert "postgres://kul:***@sunucu/db" in cikti
+    komsu = kayit.maskele('{"url":"http://localhost:8080","password":"P@' + 'ssw0rd!"}')
+    assert "ssw0rd" not in komsu
+    assert "http://localhost:8080" in komsu
 
 
 def test_unicode_satir_ayirici_kaydi_bolmez(yol: Path, tmp_path: Path) -> None:
