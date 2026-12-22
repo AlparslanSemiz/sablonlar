@@ -80,7 +80,8 @@ def _hex_degeri(e: re.Match[str]) -> str:
 
 def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
     """E-posta, jeton/sir, telefon ve yerel ev yolu maskelenir; uzun metin kisaltilir."""
-    metin = metin[: tavan + KESIM_PAYI]  # desenler uzun metinde yavas: once kes (pay: sinirdaki sir)
+    # Desenler uzun metinde yavas: once kes (pay: sinirdaki sir yine maskelensin)
+    metin = metin[: tavan + KESIM_PAYI]
     ev = str(Path.home())
     if len(ev) > 1:
         metin = re.sub(re.escape(ev) + r"(?![\w.-])", "~", metin)  # `/home/ab` `/home/abc`i bozmaz
