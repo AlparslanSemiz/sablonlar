@@ -408,3 +408,23 @@ def test_uzun_metin_kesilir_kesim_yanindaki_yarim_sir_cikmaz() -> None:
     assert "A" * 10 not in cikti
     assert yarim not in cikti
     assert cikti.endswith("…")
+
+
+def test_yetki_basligi_kapanmayan_tirnak_ve_rakamla_baslayan_adres_parolasi() -> None:
+    girdiler = (
+        "Authorization: Token " + "tk9degeri",
+        "Authorization: Digest username=u, response=" + "tk9degeri",
+        '"password": "' + "tk9degeri",
+        '"password": "ab' + "\\",
+        "ftp://kul:" + "123,tk9degeri" + "@sunucu",
+    )
+    for ham in girdiler:
+        cikti = kayit.maskele(ham)
+        assert "tk9degeri" not in cikti, ham
+        assert "***" in cikti, ham
+    assert kayit.maskele("http://sunucu:8080/yol") == "http://sunucu:8080/yol"
+
+
+def test_dosya_olmayan_kanit_maskelenir(tmp_path: Path) -> None:
+    bulgu = kayit.bulgu_hazirla({"ozet": "o", "kanit": "token:" + "123456"}, 1, tmp_path)
+    assert "123456" not in str(bulgu["kanit"])
