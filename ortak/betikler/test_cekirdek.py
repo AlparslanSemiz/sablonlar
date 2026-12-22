@@ -25,6 +25,8 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
     def test_kur_ve_kontrol_yesil(self) -> None:
         kur = self.kos("python3", "betikler/gorev.py", "kur")
         self.assertEqual(kur.returncode, 0, kur.stdout + kur.stderr)
+        if shutil.which("builtalready"):  # kuruluysa kur, beceriyi urune yazar (yoksa adim atlanir)
+            self.assertTrue((self.urun / ".claude/skills/builtalready/SKILL.md").is_file(), kur.stderr)
         kontrol = self.kos(".venv/bin/python", "betikler/gorev.py", "kontrol")
         self.assertEqual(kontrol.returncode, 0, kontrol.stdout[-2000:] + kontrol.stderr[-2000:])
         self.assertTrue((self.urun / ".iz").is_dir(), "kontrol iz adim gunlugu yazmadi")

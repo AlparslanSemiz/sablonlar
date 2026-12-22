@@ -40,7 +40,7 @@ UZUNLUK = "betikler/uzunluk.py --kok src --kok betikler --kok ajan --fonksiyon {
 PYTEST_EKLENTILERI = ("pytest", "pytest_cov")
 
 ACIKLAMA = {
-    "kur": "uv sync --locked: kilitli bagimliliklari kurar",
+    "kur": "uv sync --locked; builtalready kuruluysa `builtalready init .` (once hazir araci ara)",
     "test": "pytest (kapsama ile)",
     "test-hizli": "yalniz birim testleri",
     "lint": "ruff bicim ve lint denetimi",
@@ -65,8 +65,12 @@ Kos = Callable[[Sequence[str], dict[str, str]], int]
 
 
 def hedefler() -> dict[str, list[Adim]]:
+    # builtalready PATH'te yoksa adim atlanir (CI, baska makine): kurulum onsuz da tamamdir.
+    hazir_arac: list[Adim] = (
+        [(["builtalready", "init", "."], {})] if shutil.which("builtalready") else []
+    )
     return {
-        "kur": [(["uv", "sync", "--locked"], {})],
+        "kur": [(["uv", "sync", "--locked"], {}), *hazir_arac],
         "test": [([PY, "-m", "pytest"], {})],
         "test-hizli": [([PY, "-m", "pytest", "testler/birim", "--no-cov"], {})],
         "lint": [([RUFF, "format", "--check", "."], {}), ([RUFF, "check", "."], {})],

@@ -5,6 +5,8 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 
 ## Yayımlanmadı
 
+- `cekirdek`: `gorev.py kur`, `builtalready` komutu PATH'teyse `uv sync --locked`den sonra `builtalready init .` çalıştırır (beceri ve oturum kancaları ürünün `.claude/` klasörüne yazılır; ajan kod yazmadan önce hazır aracı arar). Komut yoksa adım atlanır; CI ve başka makinede kurulum değişmez.
+
 ## v0.6.2 (2026-11-29)
 
 İş akışı düzeltmesi (`denetim.yml`, `mutasyon.yml`), kök CI'da Actions dakikası tasarrufu ve `cekirdek` seviyesi. Ürünlerde `ci_surum=v0.6.2` ile alınır; `ci_surum` öntanımı `v0.6.0` kalır.
