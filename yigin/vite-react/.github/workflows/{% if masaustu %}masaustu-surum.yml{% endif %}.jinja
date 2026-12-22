@@ -48,7 +48,7 @@ jobs:
       - name: Etiket package.json sürümüyle aynı mı
         run: test "v$(node -p "require('./package.json').version")" = "${GITHUB_REF_NAME}" || { echo "::error::etiket (${GITHUB_REF_NAME}) package.json sürümüyle aynı değil"; exit 1; }
       - name: Cargo.lock denetimi
-        run: test -f src-tauri/Cargo.lock || { echo "::error::src-tauri/Cargo.lock yok: bir kez 'cargo generate-lockfile --manifest-path src-tauri/Cargo.toml' çalıştırıp commit'le (tedarik zinciri: kilitsiz sürüm yok)"; exit 1; }
+        run: test -f src-tauri/Cargo.lock || { echo "::error::src-tauri/Cargo.lock yok; bir kez 'cargo generate-lockfile --manifest-path src-tauri/Cargo.toml' çalıştırıp commit'le (tedarik zinciri, kilitsiz sürüm yok)"; exit 1; }
       - name: Linux bağımlılıkları
         if: ${{ startsWith(matrix.platform, 'ubuntu') }}
         run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
