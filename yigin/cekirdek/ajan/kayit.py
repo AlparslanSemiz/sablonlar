@@ -37,7 +37,8 @@ SIR_ATAMASI = re.compile(
     r"([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key"
     r"|sifre|şifre|parola)[\w-]*)"
     r"([\"']?\s*[:=]\s*)"
-    r"((?:(?:Bearer|Basic)\s+)?(?:\"(?:[^\"\\]|\\.)*\"|\"[^\"]*\"|\"[^\r\n]*|'[^']*'|[^\s,;\"'}]+))"
+    r"((?:(?:Bearer|Basic)\s+)?"
+    r"(?:\"(?:[^\"\\]|\\.)*\"|\"[^\r\n]*|'(?:[^'\\]|\\.)*'|'[^\r\n]*|[^\s,;\"'}]+))"
 )
 # `sunucu:port/...` parola degildir (olumsuz ileri bakis).
 # Adres icindeki parola (`sema://kullanici:parola@sunucu`). Bilinen sinir: parola icinde kodlanmamis
@@ -48,7 +49,7 @@ PEM_ANAHTAR = re.compile(
     re.S,
 )
 # Authorization basligi: sema ne olursa olsun (Bearer, Basic, Token, Digest...) satir sonuna dek
-YETKI_BASLIGI = re.compile(r"(?i)(authorization[\"']?\s*[:=]\s*[\"']?)[^\r\n\"']+")
+YETKI_BASLIGI = re.compile(r"(?i)(authorization[\w-]*[\"']?\s*[:=]\s*)[^\r\n]+")
 SLACK = re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}")
 # Uzun hex anahtar (>= 32); yalniz tam uzunlukta ve uygun onekle ozet sayilip korunur
 HEX_ANAHTAR = re.compile(r"(?<![0-9A-Fa-f])[0-9A-Fa-f]{32,}(?![0-9A-Fa-f])")
