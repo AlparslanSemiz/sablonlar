@@ -417,6 +417,10 @@ def test_yetki_basligi_kapanmayan_tirnak_ve_rakamla_baslayan_adres_parolasi() ->
         '"password": "' + "tk9degeri",
         '"password": "ab' + "\\",
         "ftp://kul:" + "123,tk9degeri" + "@sunucu",
+        'Authorization: Token token="' + 'tk9degeri"',
+        "AUTHORIZATION_HEADER=Token " + "tk9degeri",
+        '"password": "ab\\"' + "tk9degeri",
+        "password='" + "tk9degeri",
     )
     for ham in girdiler:
         cikti = kayit.maskele(ham)
