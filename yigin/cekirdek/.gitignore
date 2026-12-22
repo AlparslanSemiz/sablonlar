@@ -14,3 +14,5 @@ dist/
 iz/*.kilit
 # ajan kayit (git disi; ozet isteğe bagli kayit/ajan/ altinda git'te)
 .cache/
+# Claude Code kisisel ayari (git disi); .claude/ altindaki beceri ve settings.json git'te
+.claude/settings.local.json

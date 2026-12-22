@@ -97,11 +97,13 @@ def adimlar(hedef: str) -> list[Adim] | None:
 def eksik_arac(argv: Sequence[str]) -> str | None:
     """Adimin araci yoksa adi (`PY -m modul`: modul; yol: dosya; yalin ad: PATH); varsa None."""
     modul = list(argv[2:3])
+    if str(KOK) not in sys.path:
+        sys.path.insert(0, str(KOK))  # komut kokte kosar: `-m ajan` gibi kok paketleri de bulunsun
     if list(argv[:2]) == [PY, "-m"] and modul:
         gerekli = PYTEST_EKLENTILERI if modul == ["pytest"] else modul
         return next((m for m in gerekli if importlib.util.find_spec(m) is None), None)
     arac = argv[0]
-    var = Path(arac).is_file() if "/" in arac else shutil.which(arac) is not None
+    var = (KOK / arac).is_file() if "/" in arac else shutil.which(arac) is not None
     return None if var else arac
 
 
@@ -125,6 +127,8 @@ def hazir_arac() -> None:
     sys.stderr.write(f"+ builtalready init {KOK}\n")
     if run(["builtalready", "init", str(KOK)], check=False).returncode:
         sys.stderr.write("UYARI: builtalready init basarisiz: kurulum tamam, beceri eksik\n")
+        return
+    if shutil.which("git") is None:
         return
     durum = run(
         ["git", "status", "--porcelain", "--", ".claude"],

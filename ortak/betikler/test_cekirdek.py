@@ -55,6 +55,13 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
                 lint = self.kos(".venv/bin/python", "betikler/gorev.py", "lint", cwd=urun)
                 self.assertEqual(lint.returncode, 0, lint.stdout[-2000:] + lint.stderr[-2000:])
 
+    def test_ajan_komutu_gercek_surecle_ve_alt_klasorden_lint(self) -> None:
+        self.kos("python3", "betikler/gorev.py", "kur")
+        bayat = self.kos(".venv/bin/python", "betikler/gorev.py", "ajan", "bayat")
+        self.assertEqual(bayat.returncode, 0, bayat.stdout + bayat.stderr)
+        lint = self.kos("../.venv/bin/python", "../betikler/gorev.py", "lint", cwd=self.urun / "src")
+        self.assertEqual(lint.returncode, 0, lint.stdout[-1500:] + lint.stderr[-1500:])
+
     def test_cli_uctan_uca(self) -> None:
         self.kos("python3", "betikler/gorev.py", "kur")
         sonuc = self.kos(".venv/bin/python", "-m", "iskelet", "selamla", "Dünya")
