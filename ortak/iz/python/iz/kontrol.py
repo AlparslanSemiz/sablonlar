@@ -10,7 +10,7 @@ def eksik_adimlar(kok: str | Path, kosu: str, gerekli: list[str]) -> list[str]:
     p = Path(kok) / "kosular" / f"{kosu_dogrula(kosu)}.jsonl"
     tamam = set[str]()
     if p.exists():
-        for s in p.read_text(encoding="utf-8").splitlines():
+        for s in p.read_text(encoding="utf-8").split("\n"):
             if s.strip():
                 k = json.loads(s)
                 if k["sonuc"] == "tamam":

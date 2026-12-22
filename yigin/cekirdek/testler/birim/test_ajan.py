@@ -359,3 +359,22 @@ def test_isaretle_yazimi_kilit_altinda(
     monkeypatch.setattr(kayit, "ekle", izli_ekle)
     kayit.isaretle("a0001/b1", "yanlis", yol)
     assert olaylar == ["kilit-ac", "ekle", "kilit-kapat"]
+
+
+def test_onekli_sir_adlari_bearer_ve_adres_parolasi_maskelenir() -> None:
+    # parcali yazilir: depoda sir bicimli dizge kalmasin (kabul testi 13)
+    opak = "opak" + "jeton1234"
+    ham = 'DB_PASSWORD=hunter2xyz GITHUB_TOKEN=abc123def "client_secret": "s3cr3tdeger"'
+    ham += f" token: Bearer {opak}"
+    ham += " postgres://kul:" + "gizliparola" + "@sunucu/db"
+    cikti = kayit.maskele(ham)
+    for sizinti in ("hunter2xyz", "abc123def", "s3cr3tdeger", opak, "gizliparola"):
+        assert sizinti not in cikti, sizinti
+    assert "DB_PASSWORD=***" in cikti
+    assert "postgres://kul:***@sunucu/db" in cikti
+
+
+def test_unicode_satir_ayirici_kaydi_bolmez(yol: Path, tmp_path: Path) -> None:
+    kaydet(yol, tmp_path, rapor="bir\u2028iki\u0085uc\u2029dort")
+    kaydet(yol, tmp_path, rapor="son")
+    assert [k["id"] for k in kayit.kayitlar(yol)] == ["a0001", "a0002"]

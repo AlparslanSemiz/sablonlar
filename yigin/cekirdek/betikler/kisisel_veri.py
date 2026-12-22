@@ -55,9 +55,14 @@ def metin_oku(yol: Path) -> str | None:
         return None
     try:
         ham = yol.read_bytes()
-        return None if b"\0" in ham else ham.decode("utf-8")
-    except (OSError, UnicodeDecodeError):
+    except OSError:
         return None
+    if b"\0" in ham:
+        return None
+    try:
+        return ham.decode("utf-8")
+    except UnicodeDecodeError:
+        return ham.decode("latin-1")  # UTF-8 degilse de taranir: ASCII e-posta korunur
 
 
 def satir_bulgulari(metin: str) -> list[int]:

@@ -29,10 +29,16 @@ EV_YOLU = (
 )
 # Kanit: kok'e gore goreli `dosya:satir` ya da `dosya:10-20` (aralik)
 KANIT = re.compile(r"^(?P<dosya>[^:\s]+):(?P<bas>\d+)(?:-(?P<son>\d+))?$")
-# Duz metin sirlar: anahtar adi kalir, deger maskelenir
+# Duz metin sirlar: anahtar adi kalir, deger maskelenir; ad onek/sonek tasiyabilir (DB_PASSWORD)
 SIR_ATAMASI = re.compile(
-    r"(?i)\b(password|passwd|secret|token|api[_-]?key|sifre|parola)([\"']?\s*[:=]\s*)"
+    r"(?i)([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|sifre|parola)[\w-]*)"
+    r"([\"']?\s*[:=]\s*)"
     r"(\"[^\"]*\"|'[^']*'|[^\s,;\"'}]+)"
+)
+# Adres icindeki parola (`sema://kullanici:parola@sunucu`) ve PEM ozel anahtar blogu
+ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@]+):[^/\s@]+@")
+PEM_ANAHTAR = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S
 )
 SLACK = re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}")
 # Uzun hex anahtar (>= 32); yalniz tam uzunlukta ve uygun onekle ozet sayilip korunur
@@ -78,9 +84,10 @@ def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
         metin = re.sub(re.escape(ev) + r"(?![\w.-])", "~", metin)  # `/home/ab` `/home/abc`i bozmaz
     for desen in EV_YOLU:
         metin = desen.sub("~", metin)
+    metin = ADRES_PAROLASI.sub(r"\1:***@", PEM_ANAHTAR.sub("***", metin))
+    metin = maskele_metin(metin)  # once: `token: Bearer <jeton>` atamasinda jeton acikta kalmasin
     metin = SIR_ATAMASI.sub(_sir_degeri, metin)
     metin = HEX_ANAHTAR.sub(_hex_degeri, SLACK.sub("***", metin))
-    metin = maskele_metin(metin)
     return metin if len(metin) <= tavan else metin[:tavan] + "…"
 
 
@@ -144,7 +151,7 @@ def oku(yol: Path | None = None) -> list[dict[str, object]]:
     if not hedef.is_file():
         return []
     out: list[dict[str, object]] = []
-    for no, satir in enumerate(hedef.read_text(encoding="utf-8").splitlines(), start=1):
+    for no, satir in enumerate(hedef.read_text(encoding="utf-8").split("\n"), start=1):
         if not satir.strip():
             continue
         try:

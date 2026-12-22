@@ -26,7 +26,7 @@ def _gunluk(yol: str | None) -> list[dict[str, object]]:
     if not yol or not Path(yol).is_file():
         return []
     out: list[dict[str, object]] = []
-    for satir in Path(yol).read_text(encoding="utf-8").splitlines():
+    for satir in Path(yol).read_text(encoding="utf-8").split("\n"):
         try:
             nesne = json.loads(satir)
         except json.JSONDecodeError:
