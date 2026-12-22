@@ -34,15 +34,18 @@ KANIT = re.compile(r"^(?P<dosya>[^:\s]+):(?P<bas>\d+)(?:-(?P<son>\d+))?$")
 # deger `Bearer <jeton>` olabilir
 SIR_ATAMASI = re.compile(
     r"(?i)(?<![\w-])"
-    r"([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|sifre|parola)[\w-]*)"
+    r"([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|authorization"
+    r"|sifre|şifre|parola)[\w-]*)"
     r"([\"']?\s*[:=]\s*)"
-    r"((?:(?:Bearer|Basic)\s+)?(?:\"[^\"]*\"|'[^']*'|[^\s,;\"'}]+))"
+    r"((?:(?:Bearer|Basic)\s+)?(?:\"(?:[^\"\\]|\\.)*\"|'[^']*'|[^\s,;\"'}]+))"
 )
+# `sunucu:port/...` parola degildir (olumsuz ileri bakis).
 # Adres icindeki parola (`sema://kullanici:parola@sunucu`). Bilinen sinir: parola icinde kodlanmamis
-# `/`, bosluk ya da cift tirnak varsa (gecersiz adres) kalani maskelenmez.
-ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@\"]*):[^/\s\"]+@")
+# bosluk ya da cift tirnak varsa (gecersiz adres) kalani maskelenmez.
+ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@\"]*):(?!\d{1,5}(?:[/?#,\s\"']|$))[^\s\"]+@")
 PEM_ANAHTAR = re.compile(
-    r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S
+    r"-----BEGIN [A-Z ]*PRIVATE KEY[A-Z ]*-----.*?(?:-----END [A-Z ]*PRIVATE KEY[A-Z ]*-----|\Z)",
+    re.S,
 )
 SLACK = re.compile(r"\bxox[abposr]-[A-Za-z0-9-]{10,}")
 # Uzun hex anahtar (>= 32); yalniz tam uzunlukta ve uygun onekle ozet sayilip korunur
@@ -122,7 +125,8 @@ def satir_sha(kanit: str, kok: Path = KOK) -> str | None:
 
 def bulgu_hazirla(ham: dict[str, object], sira: int, kok: Path = KOK) -> dict[str, object]:
     """Ajan yalniz `aday` yazar: gelen durum ne olursa olsun aday olur; kanit sha'si eklenir."""
-    kanit = maskele(str(ham.get("kanit", "")), GOREV_TAVANI)
+    kanit = str(ham.get("kanit", ""))
+    kanit = kanit if KANIT.match(kanit) else maskele(kanit, GOREV_TAVANI)  # `dosya:satir` sir degil
     bulgu: dict[str, object] = {
         "id": f"b{sira}",
         "ozet": maskele(str(ham.get("ozet", "")), GOREV_TAVANI),

@@ -375,6 +375,15 @@ def test_onekli_sir_adlari_bearer_ve_adres_parolasi_maskelenir() -> None:
     komsu = kayit.maskele('{"url":"http://localhost:8080","password":"P@' + 'ssw0rd!"}')
     assert "ssw0rd" not in komsu
     assert "http://localhost:8080" in komsu
+    ek = (
+        "şifre=" + "gizli123",
+        "Authorization: Basic " + "dXNlcjpwYXNz",
+        '"password": "ab\\"kuyruk9"',
+    )
+    for ham3 in ek:
+        cikti3 = kayit.maskele(ham3)
+        assert not [p for p in ("gizli123", "dXNlcjpwYXNz", "kuyruk9") if p in cikti3], ham3
+    assert "abc/def" not in kayit.maskele("postgres://kul:" + "abc/def" + "@sunucu/db")
     for ham2 in (
         "http://localhost:8080/cb?password=P@" + "ssw0rd",
         "http://h:8080,password=P@" + "ssw0rd",

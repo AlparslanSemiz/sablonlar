@@ -69,7 +69,7 @@ def satir_bulgulari(metin: str) -> list[int]:
     """Gercek e-posta iceren satir numaralari (1'den)."""
     return [
         no
-        for no, satir in enumerate(metin.splitlines(), start=1)
+        for no, satir in enumerate(metin.split("\n"), start=1)
         if any(gercek_mi(e.group(1), e.group(2)) for e in EPOSTA.finditer(satir))
     ]
 
