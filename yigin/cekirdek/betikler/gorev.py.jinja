@@ -40,7 +40,7 @@ UZUNLUK = "betikler/uzunluk.py --kok src --kok betikler --kok ajan --fonksiyon {
 PYTEST_EKLENTILERI = ("pytest", "pytest_cov")
 
 ACIKLAMA = {
-    "kur": "uv sync --locked; builtalready kuruluysa `builtalready init .` (once hazir araci ara)",
+    "kur": "uv sync --locked; builtalready kuruluysa becerisini .claude/ altina yazar",
     "test": "pytest (kapsama ile)",
     "test-hizli": "yalniz birim testleri",
     "lint": "ruff bicim ve lint denetimi",
@@ -65,12 +65,8 @@ Kos = Callable[[Sequence[str], dict[str, str]], int]
 
 
 def hedefler() -> dict[str, list[Adim]]:
-    # builtalready PATH'te yoksa adim atlanir (CI, baska makine): kurulum onsuz da tamamdir.
-    hazir_arac: list[Adim] = (
-        [(["builtalready", "init", "."], {})] if shutil.which("builtalready") else []
-    )
     return {
-        "kur": [(["uv", "sync", "--locked"], {}), *hazir_arac],
+        "kur": [(["uv", "sync", "--locked"], {})],  # ardindan hazir_arac() (main)
         "test": [([PY, "-m", "pytest"], {})],
         "test-hizli": [([PY, "-m", "pytest", "testler/birim", "--no-cov"], {})],
         "lint": [([RUFF, "format", "--check", "."], {}), ([RUFF, "check", "."], {})],
@@ -101,11 +97,13 @@ def adimlar(hedef: str) -> list[Adim] | None:
 def eksik_arac(argv: Sequence[str]) -> str | None:
     """Adimin araci yoksa adi (`PY -m modul`: modul; yol: dosya; yalin ad: PATH); varsa None."""
     modul = list(argv[2:3])
+    if str(KOK) not in sys.path:
+        sys.path.insert(0, str(KOK))  # komut kokte kosar: `-m ajan` gibi kok paketleri de bulunsun
     if list(argv[:2]) == [PY, "-m"] and modul:
         gerekli = PYTEST_EKLENTILERI if modul == ["pytest"] else modul
         return next((m for m in gerekli if importlib.util.find_spec(m) is None), None)
     arac = argv[0]
-    var = Path(arac).is_file() if "/" in arac else shutil.which(arac) is not None
+    var = (KOK / arac).is_file() if "/" in arac else shutil.which(arac) is not None
     return None if var else arac
 
 
@@ -114,7 +112,30 @@ def _kos(argv: Sequence[str], env: dict[str, str]) -> int:
     if eksik is not None:
         sys.stderr.write(f"HATA: arac yok: {eksik} (kurulum: python3 betikler/gorev.py kur)\n")
         return 127
-    return run(list(argv), env={**os.environ, **env}, check=False).returncode
+    return run(list(argv), cwd=KOK, env={**os.environ, **env}, check=False).returncode
+
+
+def hazir_arac() -> None:
+    """`kur` sonu: builtalready kuruluysa becerisini ve oturum kancalarini `.claude/`a yazar.
+
+    Istege bagli adim: arac yoksa ya da hata verirse kurulum yine tamamdir (kur kirilmaz).
+    """
+    if shutil.which("builtalready") is None:
+        if not os.environ.get("CI"):
+            sys.stderr.write("BILGI: builtalready yok: hazir arac becerisi kurulmadi\n")
+        return
+    sys.stderr.write(f"+ builtalready init {KOK}\n")
+    if run(["builtalready", "init", str(KOK)], check=False).returncode:
+        sys.stderr.write("UYARI: builtalready init basarisiz: kurulum tamam, beceri eksik\n")
+        return
+    if shutil.which("git") is None:
+        return
+    durum = run(
+        ["git", "status", "--porcelain", "--", ".claude"],
+        cwd=KOK, capture_output=True, text=True, check=False,
+    )  # fmt: skip
+    if durum.stdout.strip():
+        sys.stderr.write("BILGI: .claude/ degisti: commit edin (copier update temiz agac ister)\n")
 
 
 def _kapilari_kos(kos: Kos) -> int:
@@ -147,6 +168,8 @@ def main(argv: list[str] | None = None, kos: Kos = _kos) -> int:
         kod = kos(komut, env)
         if kod:
             return kod
+    if hedef == "kur" and kos is _kos:
+        hazir_arac()
     return 0
 
 

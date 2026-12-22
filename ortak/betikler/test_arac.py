@@ -111,6 +111,14 @@ class AracTest(unittest.TestCase):
         with contextlib.redirect_stderr(io.StringIO()):
             self.assertEqual(arac.main([]), 1)
             self.assertEqual(arac.main(["bilinmeyen-arac"]), 1)
+            self.assertEqual(arac.main(["--dizin"]), 1)
+
+    def test_dizin_ikilinin_dizinini_yazar_kosmaz(self):
+        ikili = Path(self.onbellek) / "x" / "gitleaks"
+        cikti = io.StringIO()
+        with mock.patch.object(arac, "hazirla", return_value=ikili), contextlib.redirect_stdout(cikti):
+            self.assertEqual(arac.main(["--dizin", "gitleaks"]), 0)
+        self.assertEqual(cikti.getvalue(), f"{ikili.parent}\n")
 
 
 class CiAdimTest(unittest.TestCase):

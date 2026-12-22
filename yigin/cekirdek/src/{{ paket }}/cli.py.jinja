@@ -6,10 +6,12 @@ from collections.abc import Sequence
 
 from {{ paket }}.selam import selamla
 
+AD = "{{ ad }}"
+
 
 def ayristirici() -> argparse.ArgumentParser:
     """CLI tanimi tek yerde: README komut listesi de buradan uretilir."""
-    ana = argparse.ArgumentParser(prog="{{ ad }}", description="{{ ad }}")
+    ana = argparse.ArgumentParser(prog=AD, description=AD)
     alt = ana.add_subparsers(dest="komut", required=True)
     alt.add_parser("selamla", help="selam yaz").add_argument("ad")
     return ana

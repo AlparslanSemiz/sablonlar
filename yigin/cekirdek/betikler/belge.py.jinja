@@ -42,9 +42,9 @@ def cli_alt_komutlari() -> dict[str, str]:
 
 def komut_listesi() -> str:
     satirlar = [[f"`gorev.py {ad}`", ne] for ad, ne in gorev.ACIKLAMA.items()]
-    satirlar += [
-        [f"`python -m {{ paket }} {ad}`", yardim] for ad, yardim in cli_alt_komutlari().items()
-    ]
+    # Ayri satir: asagidaki satirin boyu urun adina bagli kalmasin
+    modul = "python -m {{ paket }}"
+    satirlar += [[f"`{modul} {ad}`", yardim] for ad, yardim in cli_alt_komutlari().items()]
     return _tablo(["Komut", "Ne yapar"], satirlar)
 
 

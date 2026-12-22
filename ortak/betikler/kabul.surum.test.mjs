@@ -44,11 +44,11 @@ test("12: kökte CHANGELOG.md v0.1.0 ... v0.4.0 sürümlerini sırayla anlatır"
     assert.match(v04, k, `v0.4.0 girdisinde yok: ${k}`);
 });
 
-test("12: README v0.4.0'ı, yeni kapıları, elle 'git tag v0.4.0' adımını ve etiket-ci notunu anlatır", () => {
+test("12: README v0.4.0'ı, yeni kapıları, sürüm çıkarma adımını ve etiket-ci notunu anlatır", () => {
   const r = oku("README.md");
   assert.match(r, /v0\.4\.0/);
-  assert.match(r, /git tag v0\.4\.0/);
-  assert.match(r, /etiket atılana kadar[^\n]*v0\.4\.0[^\n]*(ürün CI|çözülemez|çekemez)/i);
+  assert.match(r, /git tag -a vX\.Y\.Z/);
+  assert.match(r, /etiket atılmadan[^\n]*(ürün CI|çözülemez|çözemez|çekemez)/i);
   for (const [k, ne] of [
     [/zizmor/i, "zizmor"], [/oasdiff/i, "oasdiff"], [/size-limit/i, "size-limit"], [/deptry/i, "deptry"], [/wrangler types|worker-configuration/i, "worker tipleri"],
     [/CHANGELOG/, "CHANGELOG"], [/import-linter/i, "import-linter"], [/dependency-cruiser|depcruise/i, "depcruise"], [/duman/i, "duman iş akışı"],

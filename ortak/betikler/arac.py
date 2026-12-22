@@ -2,6 +2,7 @@
 """CI araclarini (actionlint, zizmor, oasdiff, gitleaks) sabit surum ve sha256 ile indirip kosar.
 
 Kullanim: python3 arac.py <actionlint|zizmor|oasdiff|gitleaks> [argumanlar...]
+          python3 arac.py --dizin <arac>   (indirir, ikilinin dizinini yazar; ornek: >> "$GITHUB_PATH")
 
 Yalniz linux-x64 icin. Arsiv ${XDG_CACHE_HOME:-~/.cache}/sablonlar-araclar altina iner; sha256
 uyusmazsa (indirme bozuk ya da arsiv degismis) cikis 1 olur ve bozuk dosya kullanilmaz. Aracin
@@ -135,7 +136,8 @@ def main(argv: list[str] | None = None) -> int:
     if not argv:
         sys.stderr.write(f"arac.py: {KULLANIM}\n")
         return 1
-    ad, *argumanlar = argv
+    dizin = argv[0] == "--dizin"
+    ad, *argumanlar = argv[1:] if dizin and len(argv) > 1 else argv
     if ad not in ARACLAR:
         sys.stderr.write(f"arac.py: bilinmeyen arac: {ad} ({', '.join(ARACLAR)})\n")
         return 1
@@ -144,6 +146,9 @@ def main(argv: list[str] | None = None) -> int:
     except AracError as e:
         sys.stderr.write(f"arac.py: {e}\n")
         return 1
+    if dizin:
+        sys.stdout.write(f"{ikili.parent}\n")
+        return 0
     sys.stdout.flush()
     os.execv(ikili, [str(ikili), *argumanlar])
     return 0  # erisilmez

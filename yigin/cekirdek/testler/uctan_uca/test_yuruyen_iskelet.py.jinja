@@ -3,11 +3,11 @@
 import subprocess
 import sys
 
+KOMUT = [sys.executable, "-m", "{{ paket }}"]
+
 
 def calistir(*argv: str) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(
-        [sys.executable, "-m", "{{ paket }}", *argv], capture_output=True, text=True, check=False
-    )
+    return subprocess.run([*KOMUT, *argv], capture_output=True, text=True, check=False)
 
 
 def test_selamla_uctan_uca() -> None:

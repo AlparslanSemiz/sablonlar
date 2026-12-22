@@ -260,8 +260,8 @@ test("8: ürün ci.yml şablonlarında @main yok; çağrılar etikete bağlı", 
   }
 });
 
-test("8: README ilk etiketin (v0.1.0) Alp tarafından atılacağını söyler", () => {
-  assert.match(oku("README.md"), /v0\.1\.0/);
+test("8: README sürüm çıkarmayı (açıklamalı etiket) anlatır", () => {
+  assert.match(oku("README.md"), /git tag -a/);
   assert.match(oku("README.md"), /etiket/i);
 });
 
