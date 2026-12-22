@@ -366,15 +366,20 @@ def test_onekli_sir_adlari_bearer_ve_adres_parolasi_maskelenir() -> None:
     opak = "opak" + "jeton1234"
     ham = 'DB_PASSWORD=hunter2xyz GITHUB_TOKEN=abc123def "client_secret": "s3cr3tdeger"'
     ham += f" token: Bearer {opak}"
-    ham += " postgres://kul:" + "gizliparola" + "@sunucu/db redis://:" + "bos@kul/lanici" + "@yerel"
+    ham += " postgres://kul:" + "gizliparola" + "@sunucu/db redis://:" + "boskullanici" + "@yerel"
     cikti = kayit.maskele(ham)
-    for sizinti in ("hunter2xyz", "abc123def", "s3cr3tdeger", opak, "gizliparola", "lanici"):
+    for sizinti in ("hunter2xyz", "abc123def", "s3cr3tdeger", opak, "gizliparola", "boskul"):
         assert sizinti not in cikti, sizinti
     assert "DB_PASSWORD=***" in cikti
     assert "postgres://kul:***@sunucu/db" in cikti
     komsu = kayit.maskele('{"url":"http://localhost:8080","password":"P@' + 'ssw0rd!"}')
     assert "ssw0rd" not in komsu
     assert "http://localhost:8080" in komsu
+    for ham2 in (
+        "http://localhost:8080/cb?password=P@" + "ssw0rd",
+        "http://h:8080,password=P@" + "ssw0rd",
+    ):
+        assert "ssw0rd" not in kayit.maskele(ham2), ham2
     noktali = kayit.maskele("postgres://kul:" + "Gizli!deger#9" + "@db.example.com/x")
     assert noktali == "postgres://kul:***@db.example.com/x"
 

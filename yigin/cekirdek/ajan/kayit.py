@@ -30,15 +30,17 @@ EV_YOLU = (
 )
 # Kanit: kok'e gore goreli `dosya:satir` ya da `dosya:10-20` (aralik)
 KANIT = re.compile(r"^(?P<dosya>[^:\s]+):(?P<bas>\d+)(?:-(?P<son>\d+))?$")
-# Duz metin sirlar: anahtar adi kalir, deger maskelenir; ad onek/sonek tasiyabilir (DB_PASSWORD)
+# Duz metin sirlar: anahtar adi kalir, deger maskelenir; ad onek/sonek tasiyabilir (DB_PASSWORD),
+# deger `Bearer <jeton>` olabilir
 SIR_ATAMASI = re.compile(
-    r"(?i)(?<![\w-])([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|sifre|parola)[\w-]*)"
+    r"(?i)(?<![\w-])"
+    r"([\w-]*(?:password|passwd|secret|token|api[_-]?key|private[_-]?key|sifre|parola)[\w-]*)"
     r"([\"']?\s*[:=]\s*)"
-    r"(\"[^\"]*\"|'[^']*'|[^\s,;\"'}]+)"
+    r"((?:(?:Bearer|Basic)\s+)?(?:\"[^\"]*\"|'[^']*'|[^\s,;\"'}]+))"
 )
-# Adres icindeki parola (`sema://kullanici:parola@sunucu`; tirnakta durur, komsu alana tasmaz)
-# ve PEM ozel anahtar blogu
-ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@\"']*):[^\s\"']+@")
+# Adres icindeki parola (`sema://kullanici:parola@sunucu`). Bilinen sinir: parola icinde kodlanmamis
+# `/`, bosluk ya da cift tirnak varsa (gecersiz adres) kalani maskelenmez.
+ADRES_PAROLASI = re.compile(r"(?<=://)([^/\s:@\"]*):[^/\s\"]+@")
 PEM_ANAHTAR = re.compile(
     r"-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|\Z)", re.S
 )
@@ -89,10 +91,10 @@ def maskele(metin: str, tavan: int = RAPOR_TAVANI) -> str:
         metin = re.sub(re.escape(ev) + r"(?![\w.-])", "~", metin)  # `/home/ab` `/home/abc`i bozmaz
     for desen in EV_YOLU:
         metin = desen.sub("~", metin)
-    # Adres parolasi e-posta deseninden once (yoksa ozel karakterli parolanin basi acikta kalir);
-    # bilinen sir desenleri atamadan once (`token: Bearer <jeton>`)
-    metin = ADRES_PAROLASI.sub(r"\1:***@", PEM_ANAHTAR.sub("***", metin))
-    metin = SIR_ATAMASI.sub(_sir_degeri, maskele_metin(metin))
+    # Sira: once atamalar (adres deseni komsu `password=P@...` degerini yutmasin), sonra adres
+    # parolasi (e-posta deseni `...#9@sunucu` kuyrugunu yarim maskelemesin), sonra genel desenler
+    metin = SIR_ATAMASI.sub(_sir_degeri, PEM_ANAHTAR.sub("***", metin))
+    metin = maskele_metin(ADRES_PAROLASI.sub(r"\1:***@", metin))
     metin = HEX_ANAHTAR.sub(_hex_degeri, SLACK.sub("***", metin))
     if kesik:
         metin = metin[:-KESIM_PAYI]  # ham kesimin yanindaki yarim sir ciktiya ulasmasin
