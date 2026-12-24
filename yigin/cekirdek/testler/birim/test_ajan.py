@@ -4,7 +4,7 @@ import json
 import os
 import subprocess
 import sys
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
@@ -186,7 +186,7 @@ def test_kanca_betigi_stdin_json_ve_bozuk_girdi_engellemez(yol: Path, tmp_path: 
 def test_gorev_ajan_yonlendirir() -> None:
     cagrilar: list[list[str]] = []
 
-    def sahte(argv: list[str], _env: dict[str, str]) -> int:
+    def sahte(argv: Sequence[str], _env: dict[str, str]) -> int:
         cagrilar.append(list(argv))
         return 0
 

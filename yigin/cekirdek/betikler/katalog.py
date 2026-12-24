@@ -11,12 +11,13 @@ import sys
 import tomllib
 from collections.abc import Sequence
 from pathlib import Path
+from typing import Any
 
 KOK = Path(__file__).resolve().parent.parent
 KATALOG = "kayit/adimlar.toml"
 ALANLAR = ("ad", "amac", "girdi", "cikti", "bagimli", "test", "belge", "kalite_olcusu")
 METIN_ALANLARI = ("ad", "amac", "girdi", "cikti", "test", "belge", "kalite_olcusu")
-Adim = dict[str, object]
+Adim = dict[str, Any]  # dogrulanmamis TOML: alan tiplerini `dogrula` denetler
 DURUM_GEZILIYOR, DURUM_BITTI = 1, 2
 ARGUMANLI = 2  # `adim <ad>`
 

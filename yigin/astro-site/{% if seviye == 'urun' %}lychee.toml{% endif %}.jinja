@@ -5,6 +5,8 @@ timeout = 20
 max_retries = 2
 retry_wait_time = 5
 accept = ["200..=299", "429"]
-include_fragments = true
+# lychee 0.24: metin ister (none, anchor-only, text-only, full); anchor-only eski `true` davranışıdır.
+include_fragments = "anchor-only"
 # Henüz yayında olmayabilecek kendi alan adımız (canonical, hreflang, sitemap) ağdan denetlenmez.
-exclude = ['^https://{{ alan_adi | replace(".", "\\.") }}']
+# /api/ uçları (form action) Worker'dadır, dist/ içinde dosyası yoktur.
+exclude = ['^https://{{ alan_adi | replace(".", "\\.") }}', '^file://.*/dist/api/']
