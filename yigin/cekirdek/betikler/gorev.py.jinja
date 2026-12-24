@@ -20,6 +20,7 @@ from subprocess import run
 KOK = Path(__file__).resolve().parent.parent
 PY = sys.executable
 ARGUMANLI = 2  # `gorev.py adim <ad>`: hedef + tek arguman
+UV_KOSAMADI = 2  # `uv audit`: 1 = bulgu var, 2 = komut kosamadi
 RUFF = ".venv/bin/ruff"
 COG = ".venv/bin/cog"
 BELGELER = ("README.md", "docs/rehber/yeni-adim.md")  # cog bolumleri buralarda
@@ -59,6 +60,7 @@ ACIKLAMA = {
     "belge": "README ve rehberdeki cog bolumlerini koddan uretir",
     "belge-kontrol": "cog bolumleri bayatsa kirmizi",
     "ajan": "ajan kayit: kanca, ara, isaretle, bayat (kontrol kapisi degil)",
+    "denetim": "bilinen acik taramasi (uv audit; ag ister, kontrol kapisi degil)",
     "kontrol": "tek kapi (KONTROL sirasi), her adim iz gunlugune yazilir",
 }
 
@@ -89,6 +91,7 @@ def hedefler() -> dict[str, list[Adim]]:
         "belge": [([COG, "-r", *BELGELER], {})],
         "belge-kontrol": [([COG, "--check", *BELGELER], {})],
         "ajan": [],  # `ajan kanca|ara|isaretle|bayat`: ajan kayit paketine yonlenir
+        "denetim": [(["uv", "audit", "--locked", "--preview-features", "audit-command"], {})],
         "kontrol": [],  # KONTROL sirasiyla birlesir
     }
 
@@ -155,6 +158,15 @@ def hazir_arac() -> None:
         sys.stderr.write("BILGI: .claude/ degisti: commit edin (copier update temiz agac ister)\n")
 
 
+def _hata_notu(hedef: str, kod: int) -> None:
+    """`uv audit` onizleme komutudur: kosamadiysa bunu acik bulgusundan ayirir."""
+    if hedef == "denetim" and kod == UV_KOSAMADI:
+        sys.stderr.write(
+            "HATA: denetim kosamadi: ag yok, uv.lock bayat ya da bu uv surumunde `uv audit`"
+            " (onizleme komutu) yok ya da degismis; uv'yi guncelleyip yeniden dene\n"
+        )
+
+
 def _kapilari_kos(kos: Kos) -> int:
     """`kontrol`: her kapi iz adim gunlugune yazilir, sonda kayitsiz adim denetlenir."""
     sys.path.insert(0, str(KOK))
@@ -184,6 +196,7 @@ def main(argv: list[str] | None = None, kos: Kos = _kos) -> int:
         sys.stderr.write("+ " + " ".join(komut) + "\n")
         kod = kos(komut, env)
         if kod:
+            _hata_notu(hedef, kod)
             return kod
     if hedef == "kur" and kos is _kos:
         kanca_kur()
