@@ -36,6 +36,9 @@ jobs:
       # test_cekirdek üretilen üründe `kontrol` koşar; o da PATH'te gitleaks ister (arac.py: sabit sürüm + sha256).
       - name: gitleaks PATH'e
         run: python3 ortak/betikler/arac.py --dizin gitleaks >> "$GITHUB_PATH"
+      # test_cekirdek push kancasını sınar; lefthook yoksa o sınama sessizce atlanırdı.
+      - name: lefthook PATH'e
+        run: uv tool install lefthook==2.2.2
       - name: Ortak Python betik testleri (stdlib unittest)
         run: python3 -m unittest discover -s ortak/betikler -p 'test_*.py'
       - name: Kök görev testleri (betikler/gorev.py, stdlib unittest)

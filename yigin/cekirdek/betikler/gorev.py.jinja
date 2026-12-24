@@ -50,7 +50,7 @@ ACIKLAMA = {
     "uzunluk": "fonksiyon ve dosya uzunlugu",
     "karmasiklik": "karmasiklik esigi (complexipy)",
     "kisisel-veri": "kisisel veri taramasi",
-    "gitleaks": "sir taramasi",
+    "gitleaks": "sir taramasi (commit gecmisi; git deposu degilse klasor)",
     "iz": "iz karar defteri hash zinciri dogrulamasi",
     "katalog": "adim katalogunu dogrular (test, bagimlilik dongusu, girdi/cikti)",
     "adim": "`adim <ad>`: katalog satiri ve son iz kayitlari",
@@ -65,6 +65,8 @@ Kos = Callable[[Sequence[str], dict[str, str]], int]
 
 
 def hedefler() -> dict[str, list[Adim]]:
+    # Depoda gonderilecek olan (HEAD gecmisi) taranir: git disi .env, baska dal kirmizi vermez
+    gitleaks = ["git", "--log-opts=HEAD"] if (KOK / ".git").exists() else ["dir"]
     return {
         "kur": [(["uv", "sync", "--locked"], {})],  # ardindan kanca_kur(), hazir_arac() (main)
         "test": [([PY, "-m", "pytest"], {})],
@@ -76,7 +78,7 @@ def hedefler() -> dict[str, list[Adim]]:
         "uzunluk": [([PY, *UZUNLUK.split()], {})],
         "karmasiklik": [([".venv/bin/complexipy"], {})],
         "kisisel-veri": [([PY, "betikler/kisisel_veri.py"], {})],
-        "gitleaks": [(["gitleaks", "dir", "--redact", "-v", "."], {})],
+        "gitleaks": [(["gitleaks", *gitleaks, "--redact", "-v", "."], {})],
         "iz": [([PY, "-m", "iz", "defter-dogrula", "iz/defter.jsonl"], {})],
         "katalog": [([PY, "betikler/katalog.py", "katalog"], {})],
         "adim": [([PY, "betikler/katalog.py", "adim"], {})],  # gorev.py adim <ad>

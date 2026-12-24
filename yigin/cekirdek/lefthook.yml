@@ -1,5 +1,9 @@
 # Push oncesi yerel kapi: kirmizi `kontrol` push'u durdurur. Kurulum: `gorev.py kur` (lefthook install).
 pre-push:
+  piped: true # sirayla kosar, ilk kirmizida durur
   commands:
-    kontrol:
+    1-gonderilen:
+      run: uv run --locked python betikler/push_kapisi.py
+      use_stdin: true
+    2-kontrol:
       run: uv run --locked python betikler/gorev.py kontrol
