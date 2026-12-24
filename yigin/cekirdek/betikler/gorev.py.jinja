@@ -10,6 +10,7 @@ Cikis: 0 tamam, ilk basarisiz adimin kodu, 2 kullanim, 127 arac yok.
 """
 
 import importlib.util
+import json
 import os
 import shutil
 import sys
@@ -21,6 +22,8 @@ KOK = Path(__file__).resolve().parent.parent
 PY = sys.executable
 ARGUMANLI = 2  # `gorev.py adim <ad>`: hedef + tek arguman
 UV_KOSAMADI = 2  # `uv audit`: 1 = bulgu var, 2 = komut kosamadi
+# Claude Code izin kurallari (gitignore bicimi, her derinlikte); `!` istisnasi en sonda durmali
+ENV_YASAGI = ("Read(.env)", "Read(.env.*)", "Read(!.env.example)")
 RUFF = ".venv/bin/ruff"
 COG = ".venv/bin/cog"
 BELGELER = ("README.md", "docs/rehber/yeni-adim.md")  # cog bolumleri buralarda
@@ -73,7 +76,7 @@ def hedefler() -> dict[str, list[Adim]]:
     # -m: birlestirme commit'leri; --text: .gitattributes'in ikili saydigi dosyalar
     gitleaks = ["git", "--log-opts=-m --text HEAD"] if (KOK / ".git").exists() else ["dir"]
     return {
-        "kur": [(["uv", "sync", "--locked"], {})],  # ardindan kanca_kur(), hazir_arac() (main)
+        "kur": [(["uv", "sync", "--locked"], {})],  # ardindan main: kanca, .env yasagi, hazir arac
         "test": [([PY, "-m", "pytest"], {})],
         "test-hizli": [([PY, "-m", "pytest", "testler/birim", "--no-cov"], {})],
         "lint": [([RUFF, "format", "--check", "."], {}), ([RUFF, "check", "."], {})],
@@ -133,6 +136,26 @@ def kanca_kur() -> None:
             "UYARI: push oncesi kanca kurulmadi: lefthook kurulu ve klasor git deposu olmali"
             " (git init); sonra yeniden `kur`\n"
         )
+
+
+def env_yasagi() -> None:
+    """`kur`: ajanin .env okumasini yasaklar; `.claude/settings.json`daki oteki ayarlar kalir.
+
+    Dosya sablonda durmaz: builtalready ayni dosyaya yazar, `copier update` cakisirdi.
+    """
+    yol = KOK / ".claude" / "settings.json"
+    try:
+        ayar = json.loads(yol.read_text(encoding="utf-8")) if yol.is_file() else {}
+    except ValueError:
+        sys.stderr.write("UYARI: .claude/settings.json bozuk JSON: .env yasagi eklenmedi\n")
+        return
+    yasak = ayar.setdefault("permissions", {}).setdefault("deny", [])
+    eksik = [kural for kural in ENV_YASAGI if kural not in yasak]
+    if eksik:
+        yasak += eksik
+        yol.parent.mkdir(exist_ok=True)
+        yol.write_text(json.dumps(ayar, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        sys.stderr.write("BILGI: .claude/settings.json: .env okuma yasagi eklendi, commit edin\n")
 
 
 def hazir_arac() -> None:
@@ -202,6 +225,7 @@ def main(argv: list[str] | None = None, kos: Kos = _kos) -> int:
             return kod
     if hedef == "kur" and kos is _kos:
         kanca_kur()
+        env_yasagi()
         hazir_arac()
     return 0
 
