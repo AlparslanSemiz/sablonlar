@@ -3,7 +3,9 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
-## Yayımlanmadı
+## v0.7.0 (2026-12-24)
+
+Çekirdek ürüne push öncesi yerel kapı, tip kapısı, tedarik zinciri bekleme süresi ve ajan için `.env` yasağı geldi; karar defteri `docs/adr/` ile değişti. **Kırıcı (çekirdek):** `iz.ekle`/`iz.dogrula` ve `gorev.py iz` kalktı, uv 0.9.17+ zorunlu, push kapısı için `lefthook` kurulu olmalı. Ürünlerde `copier update --vcs-ref v0.7.0` ile alınır, ardından `python3 betikler/gorev.py kur` çalıştırılır; `ci_surum` öntanımı `v0.6.0` kalır (çekirdek ürün iş akışı çağırmaz, ürünlerin çağırdığı iş akışları v0.6.3'ten beri değişmedi).
 
 - **Düzeltme:** taze çekirdek üründe `kontrol` ilk koşuda yeşil, ikincide kırmızıydı: gitleaks, testlerdeki parçalı sahte anahtarları derlenmiş `.pyc` dosyasında birleşmiş buluyordu. `.gitleaks.toml` yalnız `__pycache__/*.pyc` dosyalarını atlar; varsayılan kurallar aynen geçerlidir. `test_cekirdek` artık `kontrol`ü iki kez koşar.
 - **Düzeltme (dondurulmuş yığın):** astro-site `lychee.toml` `include_fragments = true` değeri lychee 0.24.2'de geçersizdi, bağlantı denetimi hiç başlamıyordu; `"anchor-only"` oldu (eski `true` davranışı). Ayar okununca form uçları (`/api/...`, Worker'da) kırık dosya sayılıyordu; hariç tutuldu.
