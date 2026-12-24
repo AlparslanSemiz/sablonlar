@@ -1,8 +1,8 @@
 """Push oncesi on denetim: `kontrol`un sinadigi agac ile gonderilen commit ayni mi?
 
 lefthook pre-push cagirir; git stdin satiri: `<yerel ref> <sha> <uzak ref> <sha>`.
-Kirmizi: izlenen dosyada commit'lenmemis degisiklik; HEAD disinda yeni commit gonderimi.
-Izlenmeyen dosyalar engel degildir. Cikis: 0 ayni, 1 farkli.
+Tek kural: yalniz temiz agactaki HEAD gonderilir (uzak dal silme serbest, izlenmeyen dosya engel
+degil). Baska dal, eski etiket ya da commit'lenmemis degisiklik kirmizidir. Cikis: 0 ayni, 1 farkli.
 """
 
 import subprocess
@@ -17,23 +17,16 @@ def _git(*args: str) -> str:
     return bitti.stdout.strip()
 
 
-def sinanmayan(sha: str) -> bool:
-    """`sha` HEAD disinda yeni commit mi tasiyor? (silme ve uzakta zaten olan commit: hayir)"""
-    if not sha.strip("0"):  # uzak dal silme
-        return False
-    if _git("rev-parse", f"{sha}^{{commit}}") == _git("rev-parse", "HEAD"):
-        return False
-    return bool(_git("rev-list", "-n1", sha, "--not", "--remotes"))
-
-
 def sorunlar(girdi: str) -> list[str]:
     bulunan = []
     if _git("status", "--porcelain", "--untracked-files=no"):
         bulunan.append("commit'lenmemis degisiklik var: once commit'le ya da geri al")
+    head = _git("rev-parse", "HEAD")
     for satir in filter(None, girdi.split("\n")):
         ref, sha, *_ = satir.split(" ")
-        if sinanmayan(sha):
-            bulunan.append(f"{ref} su anki dal degil: once o dala gec (git switch), sonra gonder")
+        silme = not sha.strip("0")
+        if not silme and _git("rev-parse", f"{sha}^{{commit}}") != head:
+            bulunan.append(f"{ref} HEAD degil, sinanmadi: once ona gec (git switch), sonra gonder")
     return bulunan
 
 

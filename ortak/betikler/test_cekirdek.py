@@ -60,12 +60,13 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
         dosya = self.urun / "src" / "iskelet" / "selam.py"
         asil = dosya.read_text(encoding="utf-8")
         ortam = self.urun / ".env"
-        ortam.write_text(f"GITHUB_TOKEN=ghp_{secrets.token_hex(18)}\n", encoding="utf-8")
+        sir = f'\nX = "ghp_{secrets.token_hex(18)}"\n'
+        ortam.write_text(sir, encoding="utf-8")
         self.addCleanup(ortam.unlink)
         try:
             # (commit'lenen ek, push aninda calisma agacindaki ek, push gecer mi)
             for ek, agac, gecer in (("", "", True), ("\nimport os\n", "\nimport os\n", False),
-                                    ("\nimport os\n", "", False)):  # fmt: skip
+                                    ("\nimport os\n", "", False), (sir, sir, False)):  # fmt: skip
                 with self.subTest(ek=ek, agac=agac):
                     dosya.write_text(asil + ek, encoding="utf-8")
                     self.kos(*git, "add", "-A")

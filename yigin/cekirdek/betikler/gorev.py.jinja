@@ -66,7 +66,8 @@ Kos = Callable[[Sequence[str], dict[str, str]], int]
 
 def hedefler() -> dict[str, list[Adim]]:
     # Depoda gonderilecek olan (HEAD gecmisi) taranir: git disi .env, baska dal kirmizi vermez
-    gitleaks = ["git", "--log-opts=HEAD"] if (KOK / ".git").exists() else ["dir"]
+    # -m: birlestirme commit'leri; --text: .gitattributes'in ikili saydigi dosyalar
+    gitleaks = ["git", "--log-opts=-m --text HEAD"] if (KOK / ".git").exists() else ["dir"]
     return {
         "kur": [(["uv", "sync", "--locked"], {})],  # ardindan kanca_kur(), hazir_arac() (main)
         "test": [([PY, "-m", "pytest"], {})],
