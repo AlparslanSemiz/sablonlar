@@ -1,5 +1,6 @@
 """Walking skeleton: sablondan uretilen cekirdek ilk gunden yesil (kur + kontrol), ag/uv onbellegi gerekir."""
 
+import json
 import os
 import shutil
 import subprocess
@@ -47,6 +48,18 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
                 kontrol = self.kos(".venv/bin/python", "betikler/gorev.py", "kontrol")
                 self.assertEqual(kontrol.returncode, 0, kontrol.stdout[-2000:] + kontrol.stderr[-2000:])
         self.assertTrue((self.urun / ".iz").is_dir(), "kontrol iz adim gunlugu yazmadi")
+
+    def test_kur_env_yasagini_ekler_oteki_ayarlari_korur(self) -> None:
+        ayar = self.urun / ".claude" / "settings.json"
+        ayar.parent.mkdir(exist_ok=True)
+        ayar.write_text('{"permissions": {"deny": ["Bash(rm:*)"]}, "model": "x"}', encoding="utf-8")
+        self.kos("python3", "betikler/gorev.py", "kur")
+        ilk = ayar.read_text(encoding="utf-8")
+        yasak = ["Bash(rm:*)", "Read(.env)", "Read(.env.*)", "Read(!.env.example)"]
+        self.assertEqual(json.loads(ilk)["permissions"]["deny"], yasak)
+        self.assertEqual(json.loads(ilk)["model"], "x")
+        self.kos("python3", "betikler/gorev.py", "kur")
+        self.assertEqual(ayar.read_text(encoding="utf-8"), ilk)
 
     def test_tip_kapisi_olmayan_metodu_yakalar(self) -> None:
         self.kos("python3", "betikler/gorev.py", "kur")
