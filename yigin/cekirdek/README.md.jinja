@@ -2,7 +2,7 @@
 
 Python CLI (seviye: **cekirdek**). `sablonlar` sablonundan `copier` ile uretildi; sablon duzeltmelerini `copier update` ile alirsin (`.copier-answers.yml` silinmez, elle duzenlenmez).
 
-Hazir gelenler: uv, gorev girisi (`betikler/gorev.py`), kapilar (ruff, ruff-taban, sinir, uzunluk, karmasiklik, tip, kisisel-veri, gitleaks, katalog, belge-kontrol), iz adim gunlugu ve karar defteri, push oncesi yerel kapi (`lefthook.yml`), argparse CLI iskeleti ve ilk gunden yesil walking skeleton testi.
+Hazir gelenler: uv, gorev girisi (`betikler/gorev.py`), kapilar (ruff, ruff-taban, sinir, uzunluk, karmasiklik, tip, kisisel-veri, gitleaks, katalog, belge-kontrol), iz adim gunlugu, karar kayitlari (`docs/adr/`), push oncesi yerel kapi (`lefthook.yml`), argparse CLI iskeleti ve ilk gunden yesil walking skeleton testi.
 
 ```sh
 git init   # depo degilse; push oncesi kanca icin
@@ -40,7 +40,6 @@ cog.outl(belge.komut_listesi())
 | `gorev.py tip` | tip denetimi (basedpyright, standard) |
 | `gorev.py kisisel-veri` | kisisel veri taramasi |
 | `gorev.py gitleaks` | sir taramasi (commit gecmisi; git deposu degilse klasor) |
-| `gorev.py iz` | iz karar defteri hash zinciri dogrulamasi |
 | `gorev.py katalog` | adim katalogunu dogrular (test, bagimlilik dongusu, girdi/cikti) |
 | `gorev.py adim` | `adim <ad>`: katalog satiri ve son iz kayitlari |
 | `gorev.py belge` | README ve rehberdeki cog bolumlerini koddan uretir |
@@ -63,4 +62,4 @@ cog.outl(belge.adim_tablosu())
 | `selam` | walking skeleton: bir ad icin selam metni uretir (iskelet kuralinin yerine gecer) | ad (metin, bos olamaz) | selam metni: Merhaba, <ad>! | - |
 <!-- [[[end]]] -->
 
-Dosyalar: `src/{{ paket }}/` (cli > selam), `testler/birim`, `testler/uctan_uca` (walking skeleton), `betikler/` (gorev, kapilar, katalog, belge), `kayit/` (adim katalogu), `docs/rehber/` (gorev rehberleri), `testler/belge` (komut ve yol varlik testi), `iz/` (adim gunlugu kutuphanesi ve `defter.jsonl`).
+Dosyalar: `src/{{ paket }}/` (cli > selam), `testler/birim`, `testler/uctan_uca` (walking skeleton), `betikler/` (gorev, kapilar, katalog, belge), `kayit/` (adim katalogu), `docs/rehber/` (gorev rehberleri), `testler/belge` (komut ve yol varlik testi), `docs/adr/` (karar kayitlari), `iz/` (adim gunlugu kutuphanesi).

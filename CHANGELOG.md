@@ -3,7 +3,9 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
-## Yayımlanmadı
+## v0.7.0 (2026-12-24)
+
+Çekirdek ürüne push öncesi yerel kapı, tip kapısı, tedarik zinciri bekleme süresi ve ajan için `.env` yasağı geldi; karar defteri `docs/adr/` ile değişti. **Kırıcı (çekirdek):** `iz.ekle`/`iz.dogrula` ve `gorev.py iz` kalktı, uv 0.9.17+ zorunlu, push kapısı için `lefthook` kurulu olmalı. Ürünlerde `copier update --vcs-ref v0.7.0` ile alınır, ardından `python3 betikler/gorev.py kur` çalıştırılır; `ci_surum` öntanımı `v0.6.0` kalır (çekirdek ürün iş akışı çağırmaz, ürünlerin çağırdığı iş akışları v0.6.3'ten beri değişmedi).
 
 - **Düzeltme:** taze çekirdek üründe `kontrol` ilk koşuda yeşil, ikincide kırmızıydı: gitleaks, testlerdeki parçalı sahte anahtarları derlenmiş `.pyc` dosyasında birleşmiş buluyordu. `.gitleaks.toml` yalnız `__pycache__/*.pyc` dosyalarını atlar; varsayılan kurallar aynen geçerlidir. `test_cekirdek` artık `kontrol`ü iki kez koşar.
 - **Düzeltme (dondurulmuş yığın):** astro-site `lychee.toml` `include_fragments = true` değeri lychee 0.24.2'de geçersizdi, bağlantı denetimi hiç başlamıyordu; `"anchor-only"` oldu (eski `true` davranışı). Ayar okununca form uçları (`/api/...`, Worker'da) kırık dosya sayılıyordu; hariç tutuldu.
@@ -11,6 +13,7 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 - `cekirdek`: `tip` kapısı (basedpyright, `standard`; `src`, `betikler`, `ajan`, `testler`), `kontrol` içinde `karmasiklik`tan sonra. Bulduğu altı tip hatası düzeltildi (katalog satır tipi, testlerdeki sahte koşucu imzası). `ortak/adlar.toml` güncellendi. Mevcut üründe `copier update` sonrası kapı ürünün kendi tip hatalarını da gösterebilir.
 - `cekirdek`: tedarik zinciri. `[tool.uv] exclude-newer = "7 days"` (yeni yayımlanan sürüm kilide girmez; uv 0.9.17+ gerekir, `required-version`), `gorev.py denetim` (`uv audit`; önizleme komutu, koşamazsa açık ileti), `.github/dependabot.yml` (uv, haftalık, `cooldown` 7 gün).
 - `cekirdek`: `kur`, `.claude/settings.json`a ajan için `.env` okuma yasağı ekler (`.env.example` okunur); dosyadaki öteki ayarlar ve kancalar kalır. Mevcut üründe `copier update`ten sonra `kur` çalıştırılır.
+- **Kırıcı:** `cekirdek`: karar defteri (`iz/defter.py`, `iz/defter.jsonl`, `iz` kapısı ve görevi, `iz.ekle`/`iz.dogrula`) çıkarıldı; yerine `docs/adr/` (karar başına bir dosya, araç ve kapı yok). Adım günlüğü (`.iz/`) ve ajan kaydı aynen kalır. Mevcut üründe `iz/defter.jsonl` silinmez, artık doğrulanmaz. Dondurulmuş yığınlar değişmedi.
 - `duman.yml` artık yalnız elle başlatılır: haftalık zamanlama kaldırıldı (dondurulmuş yığınlar için sürekli kırmızı bildirim üretiyordu).
 
 ## v0.6.3 (2026-12-22)

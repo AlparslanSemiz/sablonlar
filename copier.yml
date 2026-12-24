@@ -10,6 +10,9 @@ _answers_file: .copier-answers.yml
 # Karar defteri ürünündür (K37): boş başlar, copier update onu ezmez.
 _skip_if_exists:
   - iz/defter.jsonl
+# Çekirdekte defter yok (kararlar docs/adr/): dosya üretilmez, eski üründeki dolu defteri update silmez.
+_exclude:
+  - "{% if seviye == 'cekirdek' %}iz/defter.jsonl{% endif %}"
 
 # Güncellemeden (copier update) sonra gösterilir: kapıları çalıştır, üretilen anlık görüntüleri yenile.
 _message_after_update: >-
