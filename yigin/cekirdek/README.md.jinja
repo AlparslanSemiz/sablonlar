@@ -2,7 +2,7 @@
 
 Python CLI (seviye: **cekirdek**). `sablonlar` sablonundan `copier` ile uretildi; sablon duzeltmelerini `copier update` ile alirsin (`.copier-answers.yml` silinmez, elle duzenlenmez).
 
-Hazir gelenler: uv, gorev girisi (`betikler/gorev.py`), kapilar (ruff, ruff-taban, sinir, uzunluk, karmasiklik, kisisel-veri, gitleaks, katalog, belge-kontrol), iz adim gunlugu ve karar defteri, push oncesi yerel kapi (`lefthook.yml`), argparse CLI iskeleti ve ilk gunden yesil walking skeleton testi.
+Hazir gelenler: uv, gorev girisi (`betikler/gorev.py`), kapilar (ruff, ruff-taban, sinir, uzunluk, karmasiklik, tip, kisisel-veri, gitleaks, katalog, belge-kontrol), iz adim gunlugu ve karar defteri, push oncesi yerel kapi (`lefthook.yml`), argparse CLI iskeleti ve ilk gunden yesil walking skeleton testi.
 
 ```sh
 git init   # depo degilse; push oncesi kanca icin
@@ -33,6 +33,7 @@ cog.outl(belge.komut_listesi())
 | `gorev.py sinir` | import-linter katman sinirlari |
 | `gorev.py uzunluk` | fonksiyon ve dosya uzunlugu |
 | `gorev.py karmasiklik` | karmasiklik esigi (complexipy) |
+| `gorev.py tip` | tip denetimi (basedpyright, standard) |
 | `gorev.py kisisel-veri` | kisisel veri taramasi |
 | `gorev.py gitleaks` | sir taramasi (commit gecmisi; git deposu degilse klasor) |
 | `gorev.py iz` | iz karar defteri hash zinciri dogrulamasi |

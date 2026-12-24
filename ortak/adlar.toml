@@ -32,7 +32,7 @@ test-seri = { atolye = true, cekirdek = false }
 test-sure = { atolye = true, cekirdek = false }
 kapsama = { atolye = true, cekirdek = false }
 kapi = { atolye = true, cekirdek = false, aciklama = "check_gates (G2.x'te cekirdege girebilir)" }
-tip = { atolye = true, cekirdek = false, aciklama = "basedpyright; cekirdege sonra" }
+tip = { atolye = true, cekirdek = true }
 bagimlilik = { atolye = true, cekirdek = false }
 olu-kod = { atolye = true, cekirdek = false }
 denetim = { atolye = true, cekirdek = false }
@@ -47,4 +47,4 @@ olcum-benzerlik = { atolye = true, cekirdek = false }
 # `kontrol` gorevinin kapi sirasi.
 [kontrol]
 atolye = ["kapi", "lint", "ruff-taban", "sinir", "uzunluk", "karmasiklik", "tip", "bagimlilik", "olu-kod", "kisisel-veri", "test-kapi", "test-hizli"]
-cekirdek = ["lint", "ruff-taban", "sinir", "uzunluk", "karmasiklik", "kisisel-veri", "gitleaks", "iz", "katalog", "belge-kontrol", "test"]
+cekirdek = ["lint", "ruff-taban", "sinir", "uzunluk", "karmasiklik", "tip", "kisisel-veri", "gitleaks", "iz", "katalog", "belge-kontrol", "test"]

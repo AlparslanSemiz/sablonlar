@@ -48,6 +48,15 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
                 self.assertEqual(kontrol.returncode, 0, kontrol.stdout[-2000:] + kontrol.stderr[-2000:])
         self.assertTrue((self.urun / ".iz").is_dir(), "kontrol iz adim gunlugu yazmadi")
 
+    def test_tip_kapisi_olmayan_metodu_yakalar(self) -> None:
+        self.kos("python3", "betikler/gorev.py", "kur")
+        dosya = self.urun / "src" / "iskelet" / "tip_hatasi.py"
+        dosya.write_text("def buyut(ad: str) -> str:\n    return ad.uper()\n", encoding="utf-8")
+        self.addCleanup(dosya.unlink)
+        tip = self.kos(".venv/bin/python", "betikler/gorev.py", "tip")
+        self.assertEqual(tip.returncode, 1, tip.stdout + tip.stderr)
+        self.assertIn("reportAttributeAccessIssue", tip.stdout)
+
     def test_bicim_urun_adina_bagli_degil(self) -> None:
         """Kisa ve uzun urun adiyla da `lint` yesil (uretilen satir boyu ada gore kirilmamali)."""
         for ad in ("ab", "cok-uzun-bir-urun-adi-ornegi"):

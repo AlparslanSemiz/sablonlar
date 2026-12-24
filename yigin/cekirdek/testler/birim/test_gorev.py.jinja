@@ -1,5 +1,7 @@
 """Gorev girisinin testleri: kontrol sirasi, ilk kirmizida durma, bilinmeyen hedef."""
 
+from collections.abc import Sequence
+
 import pytest
 
 from betikler import gorev
@@ -17,7 +19,7 @@ def test_kontrol_adimlari_kapi_sirasiyla() -> None:
 def test_ilk_kirmizida_durur() -> None:
     kosulan: list[list[str]] = []
 
-    def sahte(argv: list[str], _env: dict[str, str]) -> int:
+    def sahte(argv: Sequence[str], _env: dict[str, str]) -> int:
         kosulan.append(list(argv))
         return 3
 
@@ -33,7 +35,7 @@ def test_bilinmeyen_hedef_kullanim_hatasi(capsys: pytest.CaptureFixture[str]) ->
 def test_adim_hedefi_arguman_ekler() -> None:
     kosulan: list[list[str]] = []
 
-    def sahte(argv: list[str], _env: dict[str, str]) -> int:
+    def sahte(argv: Sequence[str], _env: dict[str, str]) -> int:
         kosulan.append(list(argv))
         return 0
 
