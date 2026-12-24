@@ -35,7 +35,7 @@ kapi = { atolye = true, cekirdek = false, aciklama = "check_gates (G2.x'te cekir
 tip = { atolye = true, cekirdek = true }
 bagimlilik = { atolye = true, cekirdek = false }
 olu-kod = { atolye = true, cekirdek = false }
-denetim = { atolye = true, cekirdek = false }
+denetim = { atolye = true, cekirdek = true }
 mutasyon = { atolye = true, cekirdek = false }
 test-kapi = { atolye = true, cekirdek = false }
 belge = { atolye = true, cekirdek = true }

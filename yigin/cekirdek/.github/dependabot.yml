@@ -1,0 +1,12 @@
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+    # pyproject.toml `exclude-newer` ile ayni sure; kisa olursa PR'daki kilit cozulemez.
+    cooldown:
+      default-days: 7
+    groups:
+      python-dependencies:
+        patterns: ["*"]

@@ -10,6 +10,7 @@ Cikis: 0 tamam, ilk basarisiz adimin kodu, 2 kullanim, 127 arac yok.
 """
 
 import importlib.util
+import json
 import os
 import shutil
 import sys
@@ -20,6 +21,9 @@ from subprocess import run
 KOK = Path(__file__).resolve().parent.parent
 PY = sys.executable
 ARGUMANLI = 2  # `gorev.py adim <ad>`: hedef + tek arguman
+UV_KOSAMADI = 2  # `uv audit`: 1 = bulgu var, 2 = komut kosamadi
+# Claude Code izin kurallari (gitignore bicimi, her derinlikte); `!` istisnasi en sonda durmali
+ENV_YASAGI = ("Read(.env)", "Read(.env.*)", "Read(!.env.example)")
 RUFF = ".venv/bin/ruff"
 COG = ".venv/bin/cog"
 BELGELER = ("README.md", "docs/rehber/yeni-adim.md")  # cog bolumleri buralarda
@@ -59,6 +63,7 @@ ACIKLAMA = {
     "belge": "README ve rehberdeki cog bolumlerini koddan uretir",
     "belge-kontrol": "cog bolumleri bayatsa kirmizi",
     "ajan": "ajan kayit: kanca, ara, isaretle, bayat (kontrol kapisi degil)",
+    "denetim": "bilinen acik taramasi (uv audit; ag ister, kontrol kapisi degil)",
     "kontrol": "tek kapi (KONTROL sirasi), her adim iz gunlugune yazilir",
 }
 
@@ -71,7 +76,7 @@ def hedefler() -> dict[str, list[Adim]]:
     # -m: birlestirme commit'leri; --text: .gitattributes'in ikili saydigi dosyalar
     gitleaks = ["git", "--log-opts=-m --text HEAD"] if (KOK / ".git").exists() else ["dir"]
     return {
-        "kur": [(["uv", "sync", "--locked"], {})],  # ardindan kanca_kur(), hazir_arac() (main)
+        "kur": [(["uv", "sync", "--locked"], {})],  # ardindan main: kanca, .env yasagi, hazir arac
         "test": [([PY, "-m", "pytest"], {})],
         "test-hizli": [([PY, "-m", "pytest", "testler/birim", "--no-cov"], {})],
         "lint": [([RUFF, "format", "--check", "."], {}), ([RUFF, "check", "."], {})],
@@ -89,6 +94,7 @@ def hedefler() -> dict[str, list[Adim]]:
         "belge": [([COG, "-r", *BELGELER], {})],
         "belge-kontrol": [([COG, "--check", *BELGELER], {})],
         "ajan": [],  # `ajan kanca|ara|isaretle|bayat`: ajan kayit paketine yonlenir
+        "denetim": [(["uv", "audit", "--locked", "--preview-features", "audit-command"], {})],
         "kontrol": [],  # KONTROL sirasiyla birlesir
     }
 
@@ -132,6 +138,26 @@ def kanca_kur() -> None:
         )
 
 
+def env_yasagi() -> None:
+    """`kur`: ajanin .env okumasini yasaklar; `.claude/settings.json`daki oteki ayarlar kalir.
+
+    Dosya sablonda durmaz: builtalready ayni dosyaya yazar, `copier update` cakisirdi.
+    """
+    yol = KOK / ".claude" / "settings.json"
+    try:
+        ayar = json.loads(yol.read_text(encoding="utf-8")) if yol.is_file() else {}
+    except ValueError:
+        sys.stderr.write("UYARI: .claude/settings.json bozuk JSON: .env yasagi eklenmedi\n")
+        return
+    yasak = ayar.setdefault("permissions", {}).setdefault("deny", [])
+    eksik = [kural for kural in ENV_YASAGI if kural not in yasak]
+    if eksik:
+        yasak += eksik
+        yol.parent.mkdir(exist_ok=True)
+        yol.write_text(json.dumps(ayar, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        sys.stderr.write("BILGI: .claude/settings.json: .env okuma yasagi eklendi, commit edin\n")
+
+
 def hazir_arac() -> None:
     """`kur` sonu: builtalready kuruluysa becerisini ve oturum kancalarini `.claude/`a yazar.
 
@@ -153,6 +179,17 @@ def hazir_arac() -> None:
     )  # fmt: skip
     if durum.stdout.strip():
         sys.stderr.write("BILGI: .claude/ degisti: commit edin (copier update temiz agac ister)\n")
+
+
+def _hata_notu(hedef: str, kod: int) -> None:
+    """uv kaynakli hatayi aciklar: eski uv pyproject'i okuyamaz, `uv audit` onizleme komutudur."""
+    if hedef == "kur":
+        sys.stderr.write("HATA: uv sync basarisiz; uv 0.9.17'den eskiyse once uv'yi guncelle\n")
+    if hedef == "denetim" and kod == UV_KOSAMADI:
+        sys.stderr.write(
+            "HATA: denetim kosamadi: ag yok, uv.lock bayat ya da bu uv surumunde `uv audit`"
+            " (onizleme komutu) yok ya da degismis; uv'yi guncelleyip yeniden dene\n"
+        )
 
 
 def _kapilari_kos(kos: Kos) -> int:
@@ -184,9 +221,11 @@ def main(argv: list[str] | None = None, kos: Kos = _kos) -> int:
         sys.stderr.write("+ " + " ".join(komut) + "\n")
         kod = kos(komut, env)
         if kod:
+            _hata_notu(hedef, kod)
             return kod
     if hedef == "kur" and kos is _kos:
         kanca_kur()
+        env_yasagi()
         hazir_arac()
     return 0
 

@@ -45,3 +45,11 @@ def test_adim_hedefi_arguman_ekler() -> None:
 
 def test_kontrol_katalog_ve_belge_kontrolu_icerir() -> None:
     assert {"katalog", "belge-kontrol"} <= set(gorev.KONTROL)
+
+
+@pytest.mark.parametrize(("kod", "ileti"), [(0, False), (1, False), (2, True)])
+def test_denetim_kosamazsa_aciklar(
+    kod: int, ileti: bool, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert gorev.main(["denetim"], lambda _argv, _env: kod) == kod
+    assert ("denetim kosamadi" in capsys.readouterr().err) is ileti
