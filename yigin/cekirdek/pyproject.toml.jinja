@@ -27,6 +27,7 @@ requires = ["uv_build>=0.13.9,<0.14"]
 build-backend = "uv_build"
 
 [tool.uv]
+required-version = ">=0.9.17"  # goreli `exclude-newer` suresini taniyan ilk surum
 # Yeni surum bekleme suresi: ele gecirilmis paket genelde ilk gunlerde yakalanir. Acil yama icin tek
 # pakete istisna: exclude-newer-package = { paket = false }; yama 7 gunu doldurunca sil.
 exclude-newer = "7 days"

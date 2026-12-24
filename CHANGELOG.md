@@ -9,7 +9,7 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 - **Düzeltme (dondurulmuş yığın):** astro-site `lychee.toml` `include_fragments = true` değeri lychee 0.24.2'de geçersizdi, bağlantı denetimi hiç başlamıyordu; `"anchor-only"` oldu (eski `true` davranışı). Ayar okununca form uçları (`/api/...`, Worker'da) kırık dosya sayılıyordu; hariç tutuldu.
 - `cekirdek`: push öncesi yerel kapı. `lefthook.yml` `git push`tan önce `kontrol` koşar, kırmızıysa push durur; sınanan ile gönderilen ayrıysa (commit'lenmemiş değişiklik, başka dal) `betikler/pre-push/push_kapisi.py` durdurur. `gitleaks` kapısı depoda klasörü değil commit geçmişini tarar: git dışı `.env` push'u durdurmaz, sonradan silinmiş sır yakalanır. `gorev.py kur` kancayı kurar (`lefthook` sistemde kurulu olmalı; yoksa ya da klasör git deposu değilse uyarır, kurulum kırılmaz).
 - `cekirdek`: `tip` kapısı (basedpyright, `standard`; `src`, `betikler`, `ajan`, `testler`), `kontrol` içinde `karmasiklik`tan sonra. Bulduğu altı tip hatası düzeltildi (katalog satır tipi, testlerdeki sahte koşucu imzası). `ortak/adlar.toml` güncellendi. Mevcut üründe `copier update` sonrası kapı ürünün kendi tip hatalarını da gösterebilir.
-- `cekirdek`: tedarik zinciri. `[tool.uv] exclude-newer = "7 days"` (yeni yayımlanan sürüm kilide girmez), `gorev.py denetim` (`uv audit`; önizleme komutu, koşamazsa açık ileti), `.github/dependabot.yml` (uv, haftalık, `cooldown` 7 gün).
+- `cekirdek`: tedarik zinciri. `[tool.uv] exclude-newer = "7 days"` (yeni yayımlanan sürüm kilide girmez; uv 0.9.17+ gerekir, `required-version`), `gorev.py denetim` (`uv audit`; önizleme komutu, koşamazsa açık ileti), `.github/dependabot.yml` (uv, haftalık, `cooldown` 7 gün).
 
 ## v0.6.3 (2026-12-22)
 

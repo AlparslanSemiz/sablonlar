@@ -159,7 +159,9 @@ def hazir_arac() -> None:
 
 
 def _hata_notu(hedef: str, kod: int) -> None:
-    """`uv audit` onizleme komutudur: kosamadiysa bunu acik bulgusundan ayirir."""
+    """uv kaynakli hatayi aciklar: eski uv pyproject'i okuyamaz, `uv audit` onizleme komutudur."""
+    if hedef == "kur":
+        sys.stderr.write("HATA: uv sync basarisiz; uv 0.9.17'den eskiyse once uv'yi guncelle\n")
     if hedef == "denetim" and kod == UV_KOSAMADI:
         sys.stderr.write(
             "HATA: denetim kosamadi: ag yok, uv.lock bayat ya da bu uv surumunde `uv audit`"
