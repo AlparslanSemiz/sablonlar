@@ -33,7 +33,7 @@ Gerekli: `uv` (copier `uvx` ile gelir; sürüm `copier.yml` içindeki `_min_copi
 ```sh
 uvx copier@9.19.1 copy gh:AlparslanSemiz/sablonlar ~/dev/urunum
 # ya da yerel kopyadan, belirli etiketle:
-uvx copier@9.19.1 copy --vcs-ref v0.6.3 ~/dev/sablonlar ~/dev/urunum
+uvx copier@9.19.1 copy --vcs-ref v0.7.0 ~/dev/sablonlar ~/dev/urunum
 ```
 
 Sorular:
@@ -126,12 +126,12 @@ Karar defteri `iz/defter.jsonl` (dondurulmuş yığınlar; çekirdekte yok) ür�
 
 ```sh
 cd ~/dev/urunum
-uvx copier@9.19.1 update --vcs-ref v0.6.3 --data ci_surum=v0.6.3
+uvx copier@9.19.1 update --vcs-ref v0.7.0 --data ci_surum=v0.7.0
 ```
 
 Şablonun değişen dosyaları üründeki yerel değişikliklerle birleştirilir. Çakışma olursa dosyada `<<<<<<<` işaretleri (ya da `.rej` dosyası) kalır; elle çözülür, işaretler temizlenir, sonra `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) koşulur ve commit atılır. `ci_surum` cevabı kendiliğinden değişmez; `--data ci_surum=<etiket>` ile CI'nin çağırdığı iş akışı etiketi de yükseltilir. Güncelleme bitince copier `_message_after_update` mesajını basar: `npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`) çalıştır; tip ya da openapi farkında `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile.
 
-Çekirdek ürünlerde karar defteri v0.6.3'ten sonra kalktı: güncelleme `iz/defter.py`yi siler, `iz/defter.jsonl` olduğu gibi kalır ama artık doğrulanmaz. Yeni kararlar `docs/adr/` altına yazılır; `iz.ekle` ya da `iz.dogrula` çağıran ürün kodu varsa kaldırılır.
+Çekirdek ürünlerde karar defteri v0.7.0'da kalktı: güncelleme `iz/defter.py`yi siler, `iz/defter.jsonl` olduğu gibi kalır ama artık doğrulanmaz. Yeni kararlar `docs/adr/` altına yazılır; `iz.ekle` ya da `iz.dogrula` çağıran ürün kodu varsa kaldırılır.
 
 `copier.yml`'deki `_migrations` bugün boş bir listedir (yorumlu örnek iskeleti içerir). Sürüm geçişi komut gerektirirse oraya eklenir; komut çalıştıran geçiş copier'da `--trust` ister, çünkü kullanıcının makinesinde şablonun yazdığı komutu çalıştırır. Bu yüzden `--trust` yalnız şablon kaynağına güvenildiğinde ve geçiş listesi okunduktan sonra verilir; şu anda gerekmez.
 
