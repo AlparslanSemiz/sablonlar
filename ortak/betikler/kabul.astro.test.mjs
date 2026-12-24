@@ -181,7 +181,7 @@ test("astro üretimi: prototipte lighthouserc.json ve lychee.toml dosyası bile 
   const ci = readFileSync(join(urun, ".github", "workflows", "ci.yml"), "utf8");
   assert.match(ci, /site-denetim\.yml@v\d+\.\d+\.\d+/);
   assert.ok(existsSync(join(urun, "stryker.config.json")) && existsSync(join(urun, "package-lock.json")));
-  assert.match(readFileSync(join(urun, "lychee.toml"), "utf8"), /exclude = \['\^https:\/\/urun\\\.example\\\.com'\]/);
+  assert.match(readFileSync(join(urun, "lychee.toml"), "utf8"), /exclude = \['\^https:\/\/urun\\\.example\\\.com', '\^file:/);
 });
 
 test("astro üretimi: site.config.json geçerli JSON, tırnak/ters bölü kaçışlı; yer tutucu mimari_denetim'i kırar, doldurulunca yeşil", () => {

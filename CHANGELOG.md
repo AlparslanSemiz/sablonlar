@@ -3,6 +3,11 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## Yayımlanmadı
+
+- **Düzeltme:** taze çekirdek üründe `kontrol` ilk koşuda yeşil, ikincide kırmızıydı: gitleaks, testlerdeki parçalı sahte anahtarları derlenmiş `.pyc` dosyasında birleşmiş buluyordu. `.gitleaks.toml` yalnız `__pycache__/*.pyc` dosyalarını atlar; varsayılan kurallar aynen geçerlidir. `test_cekirdek` artık `kontrol`ü iki kez koşar.
+- **Düzeltme (dondurulmuş yığın):** astro-site `lychee.toml` `include_fragments = true` değeri lychee 0.24.2'de geçersizdi, bağlantı denetimi hiç başlamıyordu; `"anchor-only"` oldu (eski `true` davranışı). Ayar okununca form uçları (`/api/...`, Worker'da) kırık dosya sayılıyordu; hariç tutuldu.
+
 ## v0.6.3 (2026-12-22)
 
 Çekirdek ürünün `kur` adımı hazır araç aramayı (`builtalready`) kurar; ajan kayıt maskelemesi ve JSONL okuma sertleştirildi; ilk günden kırmızı veren üç hata (ürün adına bağlı biçim, `gorev.py ajan`, masaüstü sürüm iş akışı) düzeltildi. Ürünlerde `copier update --vcs-ref v0.6.3` ile alınır; `ci_surum` öntanımı `v0.6.0` kalır (çekirdek ürün iş akışı çağırmaz).

@@ -39,11 +39,13 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
             self.assertEqual(iz.read_text(encoding="utf-8").strip(), f"init {self.urun.resolve()}")
             self.assertIn("UYARI: builtalready init basarisiz", kur.stderr)
 
-    def test_kur_ve_kontrol_yesil(self) -> None:
+    def test_kur_ve_kontrol_iki_kez_yesil(self) -> None:
         kur = self.kos("python3", "betikler/gorev.py", "kur")
         self.assertEqual(kur.returncode, 0, kur.stdout + kur.stderr)
-        kontrol = self.kos(".venv/bin/python", "betikler/gorev.py", "kontrol")
-        self.assertEqual(kontrol.returncode, 0, kontrol.stdout[-2000:] + kontrol.stderr[-2000:])
+        for kosu in (1, 2):  # ikinci kosu ilkinin urettigi onbellekleri (__pycache__, .iz) de gorur
+            with self.subTest(kosu=kosu):
+                kontrol = self.kos(".venv/bin/python", "betikler/gorev.py", "kontrol")
+                self.assertEqual(kontrol.returncode, 0, kontrol.stdout[-2000:] + kontrol.stderr[-2000:])
         self.assertTrue((self.urun / ".iz").is_dir(), "kontrol iz adim gunlugu yazmadi")
 
     def test_bicim_urun_adina_bagli_degil(self) -> None:
