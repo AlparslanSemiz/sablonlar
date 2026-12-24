@@ -11,6 +11,7 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 - `cekirdek`: `tip` kapısı (basedpyright, `standard`; `src`, `betikler`, `ajan`, `testler`), `kontrol` içinde `karmasiklik`tan sonra. Bulduğu altı tip hatası düzeltildi (katalog satır tipi, testlerdeki sahte koşucu imzası). `ortak/adlar.toml` güncellendi. Mevcut üründe `copier update` sonrası kapı ürünün kendi tip hatalarını da gösterebilir.
 - `cekirdek`: tedarik zinciri. `[tool.uv] exclude-newer = "7 days"` (yeni yayımlanan sürüm kilide girmez; uv 0.9.17+ gerekir, `required-version`), `gorev.py denetim` (`uv audit`; önizleme komutu, koşamazsa açık ileti), `.github/dependabot.yml` (uv, haftalık, `cooldown` 7 gün).
 - `cekirdek`: `kur`, `.claude/settings.json`a ajan için `.env` okuma yasağı ekler (`.env.example` okunur); dosyadaki öteki ayarlar ve kancalar kalır. Mevcut üründe `copier update`ten sonra `kur` çalıştırılır.
+- `duman.yml` artık yalnız elle başlatılır: haftalık zamanlama kaldırıldı (dondurulmuş yığınlar için sürekli kırmızı bildirim üretiyordu).
 
 ## v0.6.3 (2026-12-22)
 
