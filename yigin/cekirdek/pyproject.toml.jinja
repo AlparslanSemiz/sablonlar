@@ -10,6 +10,7 @@ dependencies = []
 
 [dependency-groups]
 dev = [
+    "basedpyright==1.40.2",
     "cogapp>=3.6.0",
     "complexipy==9.0.0",
     "import-linter==2.17",
@@ -24,6 +25,12 @@ dev = [
 [build-system]
 requires = ["uv_build>=0.13.9,<0.14"]
 build-backend = "uv_build"
+
+[tool.uv]
+required-version = ">=0.9.17"  # goreli `exclude-newer` suresini taniyan ilk surum
+# Yeni surum bekleme suresi: ele gecirilmis paket genelde ilk gunlerde yakalanir. Acil yama icin tek
+# pakete istisna: exclude-newer-package = { paket = false }; yama 7 gunu doldurunca sil.
+exclude-newer = "7 days"
 
 [tool.uv.build-backend]
 module-name = "{{ paket }}"
@@ -62,6 +69,11 @@ known-local-folder = ["testler", "betikler"]
 # Gorev ve kapi betikleri: sabit arac adlari, kabuk yok, argv listesi
 "betikler/*.py" = ["S603", "S607"]
 "ajan/*.py" = ["PLR2004"]
+
+[tool.basedpyright]
+typeCheckingMode = "standard"
+pythonVersion = "3.12"
+include = ["src", "betikler", "ajan", "testler"]  # iz/: sablondan kopya, ruff'ta da haric
 
 [tool.complexipy]
 paths = ["src", "betikler", "ajan"]

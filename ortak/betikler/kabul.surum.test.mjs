@@ -1,5 +1,5 @@
 // Kabul testleri: sürüm v0.4.0 (copier.yml, CHANGELOG, README), önceki sürümden güncelleme adımı
-// (betikler/gorev.py), günlük duman iş akışı, üretilen kurallar metni. Yalnız kabul
+// (betikler/gorev.py), duman iş akışı, üretilen kurallar metni. Yalnız kabul
 // ölçütlerinden türetilir; makine durumuna bağlı değildir (repo yolu testin konumundan bulunur).
 // Güncelleme adımının gerçek koşusu (copier, geçici klon) kökteki `python3 betikler/gorev.py kontrol` ile doğrulanır.
 import assert from "node:assert/strict";
@@ -86,15 +86,14 @@ test("13: 'guncelle' adımı npm update ya da uv lock --upgrade + uv sync ile en
 });
 
 // --- Ölçüt 14: duman.yml ------------------------------------------------------------------------
-test("14: duman.yml yalnız schedule ve workflow_dispatch ile tetiklenir; pull_request/push yok", () => {
+test("14: duman.yml yalnız elle (workflow_dispatch) tetiklenir; schedule/pull_request/push yok", () => {
   const yol = join(".github", "workflows", "duman.yml");
   assert.ok(existsSync(join(KOK, yol)), "duman.yml yok");
   const m = oku(yol);
   const on = /^on:\n([\s\S]*?)(?=^\S)/m.exec(m)?.[1] ?? "";
   const tetikler = [...on.matchAll(/^ {2}([a-z_]+):/gm)].map((e) => e[1]).sort();
-  assert.deepEqual(tetikler, ["schedule", "workflow_dispatch"]);
+  assert.deepEqual(tetikler, ["workflow_dispatch"]);
   assert.doesNotMatch(m, /pull_request|^\s*push:/m);
-  assert.match(m, /cron:/);
 });
 
 test("14: duman.yml kombinasyon matrisini dizinden okur, en yeni bağımlılıklarla üretir, kontrol koşar; hatayı iş kırmızısıyla bildirir", () => {
