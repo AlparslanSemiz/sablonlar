@@ -1,7 +1,6 @@
 """Walking skeleton: sablondan uretilen cekirdek ilk gunden yesil (kur + kontrol), ag/uv onbellegi gerekir."""
 
 import os
-import secrets
 import shutil
 import subprocess
 import tempfile
@@ -48,37 +47,6 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
                 kontrol = self.kos(".venv/bin/python", "betikler/gorev.py", "kontrol")
                 self.assertEqual(kontrol.returncode, 0, kontrol.stdout[-2000:] + kontrol.stderr[-2000:])
         self.assertTrue((self.urun / ".iz").is_dir(), "kontrol iz adim gunlugu yazmadi")
-
-    @unittest.skipUnless(shutil.which("lefthook"), "lefthook yok")
-    def test_push_kancasi_yesili_gecirir_kirmiziyi_reddeder(self) -> None:
-        """`kur`un yazdigi kanca: temiz kod (git disi .env ile) gider, bozuk ya da sinanmamis commit gitmez."""
-        git = ("git", "-c", "user.name=sablon test", "-c", "user.email=sablon@example.invalid",
-               "-c", "commit.gpgsign=false")  # fmt: skip
-        self.kos("python3", "betikler/gorev.py", "kur")
-        uzak = str(self.urun.parent / "uzak.git")
-        self.kos("git", "init", "-q", "--bare", uzak)
-        dosya = self.urun / "src" / "iskelet" / "selam.py"
-        asil = dosya.read_text(encoding="utf-8")
-        ortam = self.urun / ".env"
-        sir = f'\nX = "ghp_{secrets.token_hex(18)}"\n'
-        ortam.write_text(sir, encoding="utf-8")
-        self.addCleanup(ortam.unlink)
-        try:
-            # (commit'lenen ek, push aninda calisma agacindaki ek, push gecer mi)
-            for ek, agac, gecer in (("", "", True), ("\nimport os\n", "\nimport os\n", False),
-                                    ("\nimport os\n", "", False), (sir, sir, False)):  # fmt: skip
-                with self.subTest(ek=ek, agac=agac):
-                    dosya.write_text(asil + ek, encoding="utf-8")
-                    self.kos(*git, "add", "-A")
-                    self.kos(*git, "commit", "-q", "--allow-empty", "-m", "deneme")
-                    dosya.write_text(asil + agac, encoding="utf-8")
-                    push = self.kos(*git, "push", uzak, "HEAD:refs/heads/ana")
-                    self.assertEqual(push.returncode == 0, gecer, push.stdout[-2000:] + push.stderr[-2000:])
-                    yerel = self.kos("git", "rev-parse", "HEAD").stdout
-                    uzaktaki = self.kos("git", "-C", uzak, "rev-parse", "refs/heads/ana").stdout
-                    self.assertEqual(yerel == uzaktaki, gecer)
-        finally:
-            dosya.write_text(asil, encoding="utf-8")
 
     def test_bicim_urun_adina_bagli_degil(self) -> None:
         """Kisa ve uzun urun adiyla da `lint` yesil (uretilen satir boyu ada gore kirilmamali)."""

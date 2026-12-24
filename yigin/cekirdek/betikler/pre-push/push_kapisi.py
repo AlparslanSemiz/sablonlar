@@ -1,15 +1,16 @@
-"""Push oncesi on denetim: `kontrol`un sinadigi agac ile gonderilen commit ayni mi?
+"""Push oncesi kapi: sinanan agac ile gonderilen commit ayniysa `kontrol`u kosar.
 
 lefthook pre-push cagirir; git stdin satiri: `<yerel ref> <sha> <uzak ref> <sha>`.
 Tek kural: yalniz temiz agactaki HEAD gonderilir (uzak dal silme serbest, izlenmeyen dosya engel
-degil). Baska dal, eski etiket ya da commit'lenmemis degisiklik kirmizidir. Cikis: 0 ayni, 1 farkli.
+degil). Baska dal, eski etiket ya da commit'lenmemis degisiklik kirmizidir.
+Cikis: 1 farkli, degilse `kontrol`un kodu.
 """
 
 import subprocess
 import sys
 from pathlib import Path
 
-KOK = Path(__file__).resolve().parent.parent
+KOK = Path(__file__).resolve().parents[2]
 
 
 def _git(*args: str) -> str:
@@ -34,7 +35,10 @@ def main() -> int:
     bulunan = sorunlar("" if sys.stdin.isatty() else sys.stdin.read())
     for sorun in bulunan:
         sys.stderr.write(f"PUSH KIRMIZI: {sorun}\n")
-    return 1 if bulunan else 0
+    if bulunan:
+        return 1
+    kontrol = [sys.executable, "betikler/gorev.py", "kontrol"]
+    return subprocess.run(kontrol, cwd=KOK, check=False).returncode
 
 
 if __name__ == "__main__":

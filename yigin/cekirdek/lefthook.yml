@@ -1,9 +1,11 @@
 # Push oncesi yerel kapi: kirmizi `kontrol` push'u durdurur. Kurulum: `gorev.py kur` (lefthook install).
+# `commands` degil `scripts`: lefthook, izlenen uzak dala gore degisen dosya gormezse komutlari atlar
+# (baska dal, bos ya da yalniz silen commit); betikleri atlamaz.
+# Betik git'te calistirilabilir (755) durmali: lefthook degilse izni degistirir, agac kirlenir.
+assert_lefthook_installed: true
+source_dir: betikler
 pre-push:
-  piped: true # sirayla kosar, ilk kirmizida durur
-  commands:
-    1-gonderilen:
-      run: uv run --locked python betikler/push_kapisi.py
+  scripts:
+    push_kapisi.py:
+      runner: uv run --locked python
       use_stdin: true
-    2-kontrol:
-      run: uv run --locked python betikler/gorev.py kontrol
