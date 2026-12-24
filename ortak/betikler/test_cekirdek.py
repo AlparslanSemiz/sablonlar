@@ -48,6 +48,30 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
                 self.assertEqual(kontrol.returncode, 0, kontrol.stdout[-2000:] + kontrol.stderr[-2000:])
         self.assertTrue((self.urun / ".iz").is_dir(), "kontrol iz adim gunlugu yazmadi")
 
+    @unittest.skipUnless(shutil.which("lefthook"), "lefthook yok")
+    def test_push_kancasi_yesili_gecirir_kirmiziyi_reddeder(self) -> None:
+        """`kur`un yazdigi kanca: temiz kod ciplak depoya gider, bozuk kodla push reddedilir."""
+        git = ("git", "-c", "user.name=sablon test", "-c", "user.email=sablon@example.invalid",
+               "-c", "commit.gpgsign=false")  # fmt: skip
+        self.kos("python3", "betikler/gorev.py", "kur")
+        uzak = str(self.urun.parent / "uzak.git")
+        self.kos("git", "init", "-q", "--bare", uzak)
+        dosya = self.urun / "src" / "iskelet" / "selam.py"
+        asil = dosya.read_text(encoding="utf-8")
+        try:
+            for ek, gecer in (("", True), ("\nimport os\n", False)):
+                with self.subTest(gecer=gecer):
+                    dosya.write_text(asil + ek, encoding="utf-8")
+                    self.kos(*git, "add", "-A")
+                    self.kos(*git, "commit", "-q", "--allow-empty", "-m", "deneme")
+                    push = self.kos(*git, "push", uzak, "HEAD:refs/heads/ana")
+                    self.assertEqual(push.returncode == 0, gecer, push.stdout[-2000:] + push.stderr[-2000:])
+                    yerel = self.kos("git", "rev-parse", "HEAD").stdout
+                    uzaktaki = self.kos("git", "-C", uzak, "rev-parse", "refs/heads/ana").stdout
+                    self.assertEqual(yerel == uzaktaki, gecer)
+        finally:
+            dosya.write_text(asil, encoding="utf-8")
+
     def test_bicim_urun_adina_bagli_degil(self) -> None:
         """Kisa ve uzun urun adiyla da `lint` yesil (uretilen satir boyu ada gore kirilmamali)."""
         for ad in ("ab", "cok-uzun-bir-urun-adi-ornegi"):

@@ -7,6 +7,7 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 
 - **Düzeltme:** taze çekirdek üründe `kontrol` ilk koşuda yeşil, ikincide kırmızıydı: gitleaks, testlerdeki parçalı sahte anahtarları derlenmiş `.pyc` dosyasında birleşmiş buluyordu. `.gitleaks.toml` yalnız `__pycache__/*.pyc` dosyalarını atlar; varsayılan kurallar aynen geçerlidir. `test_cekirdek` artık `kontrol`ü iki kez koşar.
 - **Düzeltme (dondurulmuş yığın):** astro-site `lychee.toml` `include_fragments = true` değeri lychee 0.24.2'de geçersizdi, bağlantı denetimi hiç başlamıyordu; `"anchor-only"` oldu (eski `true` davranışı). Ayar okununca form uçları (`/api/...`, Worker'da) kırık dosya sayılıyordu; hariç tutuldu.
+- `cekirdek`: push öncesi yerel kapı. `lefthook.yml` `git push`tan önce `kontrol` koşar, kırmızıysa push durur; `gorev.py kur` kancayı kurar (`lefthook` sistemde kurulu olmalı; yoksa ya da klasör git deposu değilse uyarır, kurulum kırılmaz).
 
 ## v0.6.3 (2026-12-22)
 
