@@ -86,6 +86,28 @@ class CekirdekUctanUcaTesti(unittest.TestCase):
         lint = self.kos("../.venv/bin/python", "../betikler/gorev.py", "lint", cwd=self.urun / "src")
         self.assertEqual(lint.returncode, 0, lint.stdout[-1500:] + lint.stderr[-1500:])
 
+    def test_eski_urunun_dolu_defteri_guncellemede_silinmez(self) -> None:
+        """v0.6.3 defter dosyasini sablondan veriyordu; yeni sablonda yok ama urunun kaydi kalir."""
+        git = ("git", *cekirdek_uret.GIT_AYAR)
+        sablon, eski = self.urun.parent / "sablon", self.urun.parent / "eski"
+        cek = self.kos(*git, "fetch", "-q", str(cekirdek_uret.KOK), "tag", "v0.6.3", cwd=sablon)
+        if cek.returncode:
+            self.skipTest("v0.6.3 etiketi yok (sig klon)")
+        self.kos(*git, "commit", "-q", "--allow-empty", "-m", "yeni", cwd=sablon)  # etiket basina bir commit
+        self.kos(*git, "tag", "v9.9.9", cwd=sablon)
+        copier = cekirdek_uret.copier_komutu()
+        self.kos(*copier, "copy", "--vcs-ref", "v0.6.3", "--defaults", "--data", "yigin=python-cli",
+                 "--data", "seviye=cekirdek", "--data", "ad=eski", str(sablon), str(eski))  # fmt: skip
+        defter = eski / "iz" / "defter.jsonl"
+        self.assertEqual(defter.read_text(encoding="utf-8"), "")
+        defter.write_text('{"karar": "x"}\n', encoding="utf-8")
+        for args in (("init", "-q"), ("add", "-A"), ("commit", "-q", "-m", "ilk")):
+            self.kos(*git, *args, cwd=eski)
+        sonuc = self.kos(*copier, "update", "--defaults", "--vcs-ref", "v9.9.9", cwd=eski)
+        self.assertEqual(sonuc.returncode, 0, sonuc.stderr[-2000:])
+        self.assertFalse((eski / "iz" / "defter.py").exists(), "guncelleme uygulanmadi")
+        self.assertEqual(defter.read_text(encoding="utf-8"), '{"karar": "x"}\n')
+
     def test_cli_uctan_uca(self) -> None:
         self.kos("python3", "betikler/gorev.py", "kur")
         sonuc = self.kos(".venv/bin/python", "-m", "iskelet", "selamla", "Dünya")

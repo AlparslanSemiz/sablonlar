@@ -36,7 +36,6 @@ KONTROL = [
     "tip",
     "kisisel-veri",
     "gitleaks",
-    "iz",
     "katalog",
     "belge-kontrol",
     "test",
@@ -57,7 +56,6 @@ ACIKLAMA = {
     "tip": "tip denetimi (basedpyright, standard)",
     "kisisel-veri": "kisisel veri taramasi",
     "gitleaks": "sir taramasi (commit gecmisi; git deposu degilse klasor)",
-    "iz": "iz karar defteri hash zinciri dogrulamasi",
     "katalog": "adim katalogunu dogrular (test, bagimlilik dongusu, girdi/cikti)",
     "adim": "`adim <ad>`: katalog satiri ve son iz kayitlari",
     "belge": "README ve rehberdeki cog bolumlerini koddan uretir",
@@ -88,7 +86,6 @@ def hedefler() -> dict[str, list[Adim]]:
         "tip": [([".venv/bin/basedpyright"], {})],
         "kisisel-veri": [([PY, "betikler/kisisel_veri.py"], {})],
         "gitleaks": [(["gitleaks", *gitleaks, "--redact", "-v", "."], {})],
-        "iz": [([PY, "-m", "iz", "defter-dogrula", "iz/defter.jsonl"], {})],
         "katalog": [([PY, "betikler/katalog.py", "katalog"], {})],
         "adim": [([PY, "betikler/katalog.py", "adim"], {})],  # gorev.py adim <ad>
         "belge": [([COG, "-r", *BELGELER], {})],
