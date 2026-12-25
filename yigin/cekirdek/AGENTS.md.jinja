@@ -6,7 +6,6 @@
 
 - `python3 betikler/gorev.py kur`: `uv sync --locked` (ilk kurulum, yeni urunde ilk is); push oncesi kancayi kurar (`lefthook.yml`: `git push` once `kontrol` kosar, kirmiziysa durur; atlatilmaz); `builtalready` kuruluysa becerisini ve oturum kancalarini `.claude/` altina yazar. `.claude/` commit edilir. Kural: yeni bir yetenek yazmadan once `builtalready` becerisiyle hazir araci ara
 - `.venv/bin/python betikler/gorev.py kontrol`: tek kapi. Sirayla `lint`, `ruff-taban`, `sinir`, `uzunluk`, `karmasiklik`, `tip`, `kisisel-veri`, `gitleaks`, `katalog`, `belge-kontrol`, `test`. Her degisiklikten sonra calistir; kirmiziysa merge yok. Her kapi `.iz/` adim gunlugune yazilir; kayitsiz adim kirmizidir.
-- `python3 betikler/gorev.py ajan ara <metin> | isaretle <aXXXX/bN> <durum> | bayat`: ajan kaydi (`.cache/ajan/`, git disi); ajan yalniz `aday` yazar, kod degisince bulgu `bayat` olur.
 - `denetim`: bilinen acik taramasi (`uv audit`, ag ister; `kontrol` icinde degil). 7 gunden yeni paket surumu kilide girmez (`exclude-newer`); suresi kisaltilmaz, acil yama icin `exclude-newer-package`.
 - `test-hizli` (yalniz birim), `test` (hepsi + kapsama), `lint`, `format`, tek tek kapilar ayni adla.
 

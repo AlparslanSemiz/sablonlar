@@ -11,7 +11,7 @@ data/
 dist/
 # iz adim gunlugu (git disi)
 .iz/
-# ajan kayit (git disi; ozet isteğe bagli kayit/ajan/ altinda git'te)
+# yerel onbellek (eski ajan kayitlari da burada kalir; commit'e girmesin)
 .cache/
 # Claude Code kisisel ayari (git disi); .claude/ altindaki beceri ve settings.json git'te
 .claude/settings.local.json
