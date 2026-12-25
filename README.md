@@ -131,7 +131,7 @@ uvx copier@9.19.1 update --vcs-ref v0.7.0 --data ci_surum=v0.7.0
 
 Çekirdek ürünlerde karar defteri v0.7.0'da kalktı: güncelleme `iz/defter.py`yi siler, `iz/defter.jsonl` olduğu gibi kalır ama artık doğrulanmaz. Yeni kararlar `docs/adr/` altına yazılır; `iz.ekle` ya da `iz.dogrula` çağıran ürün kodu varsa kaldırılır.
 
-Çekirdek ürünlerde ajan kaydı v0.7.0'dan sonraki sürümde kalktı: güncelleme `ajan/` klasörünü siler, `.cache/ajan/` altındaki kayıtlar kalır ve git dışı kalmayı sürdürür (`.cache/` `.gitignore`da); gerekmiyorsa silinir. `.claude/settings.json`a `-m ajan kanca` komutu elle eklendiyse silinir; kalırsa her alt ajan bitişinde zararsız bir hata verir.
+Çekirdek ürünlerde ajan kaydı v0.8.0'da kalktı: güncelleme `ajan/` klasörünü siler, `.cache/ajan/` altındaki kayıtlar kalır ve git dışı kalmayı sürdürür (`.cache/` `.gitignore`da); gerekmiyorsa silinir. `.claude/settings.json`a `-m ajan kanca` komutu elle eklendiyse silinir; kalırsa her alt ajan bitişinde zararsız bir hata verir.
 
 `copier.yml`'deki `_migrations` bugün boş bir listedir (yorumlu örnek iskeleti içerir). Sürüm geçişi komut gerektirirse oraya eklenir; komut çalıştıran geçiş copier'da `--trust` ister, çünkü kullanıcının makinesinde şablonun yazdığı komutu çalıştırır. Bu yüzden `--trust` yalnız şablon kaynağına güvenildiğinde ve geçiş listesi okunduktan sonra verilir; şu anda gerekmez.
 
