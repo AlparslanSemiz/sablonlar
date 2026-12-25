@@ -3,6 +3,10 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## Yayımlanmadı
+
+- **Kırıcı (çekirdek):** ajan kaydı çıkarıldı (`ajan/`, `gorev.py ajan`, örnek kanca ayarı ve testleri): kullanılmadı, `kontrol`ü yavaşlatıyordu. Yalnız onun testleri için duran `.gitleaks.toml` istisnası ve `.gitignore`daki `.cache/` satırı da kalktı. Mevcut üründe `.cache/ajan/` kayıtları silinmez; elle kurulmuş kanca elle kaldırılır (README "Şablon düzeltmelerini almak").
+
 ## v0.7.0 (2026-12-24)
 
 Çekirdek ürüne push öncesi yerel kapı, tip kapısı, tedarik zinciri bekleme süresi ve ajan için `.env` yasağı geldi; karar defteri `docs/adr/` ile değişti. **Kırıcı (çekirdek):** `iz.ekle`/`iz.dogrula` ve `gorev.py iz` kalktı, uv 0.9.17+ zorunlu, push kapısı için `lefthook` kurulu olmalı. Ürünlerde `copier update --vcs-ref v0.7.0` ile alınır, ardından `python3 betikler/gorev.py kur` çalıştırılır; `ci_surum` öntanımı `v0.6.0` kalır (çekirdek ürün iş akışı çağırmaz, ürünlerin çağırdığı iş akışları v0.6.3'ten beri değişmedi).

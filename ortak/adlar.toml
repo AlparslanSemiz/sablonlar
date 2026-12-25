@@ -19,7 +19,6 @@ kontrol = { atolye = true, cekirdek = true }
 gitleaks = { atolye = false, cekirdek = true, aciklama = "gitleaks dir; atolyede commit oncesi kancada" }
 katalog = { atolye = false, cekirdek = true, aciklama = "adim katalogu dogrulamasi (kayit/adimlar.toml); atolyede kurallar/*.toml ve asama.toml ayri" }
 adim = { atolye = false, cekirdek = true, aciklama = "adim <ad>: katalog satiri ve son iz kayitlari (G2.4)" }
-ajan = { atolye = false, cekirdek = true, aciklama = "ajan kayit: kanca, ara, isaretle, bayat (G2.3); kontrol kapisi degil" }
 # Atolyeye ozgu (cekirdege girmez; icerigi fizik/okuma/belge hattina baglidir):
 arac-kur = { atolye = true, cekirdek = false }
 kur-okuma = { atolye = true, cekirdek = false }

@@ -68,15 +68,14 @@ known-local-folder = ["testler", "betikler"]
 "testler/**" = ["S101", "S603", "PLR2004", "ARG001"]
 # Gorev ve kapi betikleri: sabit arac adlari, kabuk yok, argv listesi
 "betikler/*.py" = ["S603", "S607"]
-"ajan/*.py" = ["PLR2004"]
 
 [tool.basedpyright]
 typeCheckingMode = "standard"
 pythonVersion = "3.12"
-include = ["src", "betikler", "ajan", "testler"]  # iz/: sablondan kopya, ruff'ta da haric
+include = ["src", "betikler", "testler"]  # iz/: sablondan kopya, ruff'ta da haric
 
 [tool.complexipy]
-paths = ["src", "betikler", "ajan"]
+paths = ["src", "betikler"]
 max-complexity-allowed = {{ esik_karmasiklik }}
 
 [tool.pytest.ini_options]

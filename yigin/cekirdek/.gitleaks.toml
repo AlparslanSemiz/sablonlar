@@ -1,9 +1,0 @@
-# gitleaks ayari: varsayilan kurallar aynen gecerli, yalniz derlenmis Python onbellegi atlanir.
-# Neden: derleyici, testlerdeki parcali sahte anahtarlari ("ghp_" + "a" * 36) .pyc icinde birlestirir;
-# `kontrol` ikinci kosuda kirmizi olurdu. __pycache__ git disidir, kaynagi (.py) yine taranir.
-[extend]
-useDefault = true
-
-[[allowlists]]
-description = "Derlenmis Python onbellegi (git disi)"
-paths = ['''(^|/)__pycache__/[^/]+\.pyc$''']
