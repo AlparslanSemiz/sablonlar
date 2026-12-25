@@ -5,7 +5,7 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 
 ## Yayımlanmadı
 
-- **Kırıcı (çekirdek):** ajan kaydı çıkarıldı (`ajan/`, `gorev.py ajan`, örnek kanca ayarı ve testleri): kullanılmadı, `kontrol`ü yavaşlatıyordu. Yalnız onun testleri için duran `.gitleaks.toml` istisnası ve `.gitignore`daki `.cache/` satırı da kalktı. Mevcut üründe `.cache/ajan/` kayıtları silinmez; elle kurulmuş kanca elle kaldırılır (README "Şablon düzeltmelerini almak").
+- **Kırıcı (çekirdek):** ajan kaydı çıkarıldı (`ajan/`, `gorev.py ajan`, örnek kanca ayarı ve testleri): kullanılmadı, `kontrol`ü yavaşlatıyordu. Yalnız onun testleri için duran `.gitleaks.toml` istisnası da kalktı; `.gitignore`daki `.cache/` satırı kalır (eski kayıtlar commit'e girmesin). Mevcut üründe `.cache/ajan/` kayıtları silinmez; elle kurulmuş kanca elle kaldırılır (README "Şablon düzeltmelerini almak").
 
 ## v0.7.0 (2026-12-24)
 
