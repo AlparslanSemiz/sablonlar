@@ -1,34 +1,63 @@
-extends Node2D
-## Ana sahne: ince kabuk. Oyun kurallari {{ ozellik_sinif }} icinde (sahneden bagimsiz, GUT ile test edilir).
+class_name Ana
+extends Control
+## Ana sahne: ince kabuk. Girdiyi kurala, kuralın sonucunu görüntüye bağlar.
 
-var _{{ ozellik_py }}: {{ ozellik_sinif }} = {{ ozellik_sinif }}.new()
+var tur: {{ ozellik_sinif }}
+## Pencere pikselinde çentiksiz alan; test kendi çentiğini buradan verir.
+var guvenli_oku: Callable = _cihazin_guvenli_alani
 
-@onready var _etiket: Label = $Etiket
+@onready var _baslik: Label = $Baslik
+@onready var _tahta: {{ ozellik_sinif }}Gorunum = $Tahta
+@onready var _dugme: Button = $Dugme
 
 
 func _ready() -> void:
-	_{{ ozellik_py }}.degisti.connect(_on_degisti)
-	_yaz()
+	_tahta.hucre_secildi.connect(_on_hucre_secildi)
+	_dugme.pressed.connect(_on_yeni_tur)
+	resized.connect(_yerlestir)
+	_yerlestir()
+	_on_yeni_tur()
 
 
-func _unhandled_input(olay: InputEvent) -> void:
-	if olay.is_action_pressed("ui_accept"):
-		_{{ ozellik_py }}.ekle(1)
+## Test, robot ve ekran görüntüsü aynı turu görsün diye tohum dışarıdan verilebilir.
+func basla(tohum: int) -> void:
+	tur = {{ ozellik_sinif }}.new(tohum)
+	_yenile()
 
 
-## Surum tek kaynaktan: project.godot application/config/version.
-static func surum() -> String:
-	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
+func _yerlestir() -> void:
+	var pencere: Window = get_window()
+	var taslak: Vector2i = Yerlesim.taslak(pencere.size)
+	if pencere.content_scale_size != taslak:
+		pencere.content_scale_size = taslak  # boyut değişir, `resized` buraya döner
+	var piksel: Rect2 = guvenli_oku.call()
+	var sahneye: Transform2D = pencere.get_screen_transform().affine_inverse()
+	var duzen: Yerlesim = Yerlesim.sec(size, sahneye * piksel)
+	_yerine_koy(_baslik, duzen.baslik)
+	_yerine_koy(_tahta, duzen.tahta)
+	_yerine_koy(_dugme, duzen.dugme)
 
 
-func etiket_metni() -> String:
-	var ad: String = str(ProjectSettings.get_setting("application/config/name"))
-	return "%s v%s | %d" % [ad, surum(), _{{ ozellik_py }}.deger()]
+## Bilgisayarda ve webde pencerenin tamamı kullanılır (boş alan).
+func _cihazin_guvenli_alani() -> Rect2:
+	return DisplayServer.get_display_safe_area() if OS.has_feature("mobile") else Rect2i()
 
 
-func _on_degisti(_yeni: int) -> void:
-	_yaz()
+func _yerine_koy(parca: Control, kutu: Rect2) -> void:
+	parca.position = kutu.position
+	parca.size = kutu.size
 
 
-func _yaz() -> void:
-	_etiket.text = etiket_metni()
+func _on_hucre_secildi(hucre: int) -> void:
+	if tur.oyna(hucre):
+		_yenile()
+
+
+func _on_yeni_tur() -> void:
+	basla(randi())
+
+
+func _yenile() -> void:
+	var durum: String = "Tur bitti" if tur.bitti_mi() else "Kalan hamle %d" % tur.hamle
+	_baslik.text = "Puan %d\n%s" % [tur.puan, durum]
+	_tahta.goster(tur)

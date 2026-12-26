@@ -154,6 +154,23 @@
     ]
    }
   },
+  "godot-oyun-prototip-lonca": {
+   "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\ngodot_render: mobile\nitch_hedef: ‹itch-kullanici›/urun\nozellik: skor\nseviye: prototip\nyer: lonca\nyigin: godot-oyun\n",
+   "liste": {
+    "ortak.kalinti": [
+     "kalinti-sol-isaret|python3 scripts/check_gates.py|isareti '<{7}'",
+     "kalinti-sag-isaret|python3 scripts/check_gates.py|isareti '>{7}'",
+     "kalinti-orta-cizgi|python3 scripts/check_gates.py|isareti '={7}'",
+     "kalinti-rej|python3 scripts/check_gates.py|\\.rej dosyasi",
+     "kalinti-orig|python3 scripts/check_gates.py|\\.orig dosyasi",
+     "kalinti-cli|python3 scripts/kapi_ek.py kalinti|CAKISMA KALINTISI"
+    ],
+    "ortak.zizmor": [
+     "zizmor-pull-request-target|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|dangerous-triggers",
+     "zizmor-sabitlenmemis-eylem|python3 scripts/arac.py zizmor --offline --no-progress .github/workflows|unpinned-uses"
+    ]
+   }
+  },
   "hono-ssr-prototip": {
    "cevaplar": "ad: urun\nci_surum: v0.4.0\ndeploy: true\nozellik: notlar\nseviye: prototip\nyigin: hono-ssr\n",
    "liste": {

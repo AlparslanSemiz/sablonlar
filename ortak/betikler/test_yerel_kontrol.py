@@ -58,6 +58,13 @@ class IsAkisiTesti(Temel):
         self.assertEqual(kod, 1)
         self.assertEqual(len(self.komutlar), 2)
 
+    def test_linux_disinda_acik_atlama(self) -> None:
+        self.akis()
+        with mock.patch.object(yk.sys, "platform", "win32"):
+            self.assertEqual(yk.is_akisi(self.kok, self.kosucu(), self.yaz), 0)
+        self.assertEqual(self.komutlar, [])
+        self.assertIn("ATLANDI: is-akisi", self.mesajlar[0])
+
     def test_ag_yoksa_acik_atlama_kirmizi_degil(self) -> None:
         self.akis()
         hata = "arac.py: actionlint 1.7.12 indirilemedi: https://x"

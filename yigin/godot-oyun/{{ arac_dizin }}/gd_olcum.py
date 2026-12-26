@@ -1,9 +1,9 @@
-"""GDScript olcum kapisi: fonksiyon uzunlugu, ic ice blok ve dongusel karmasiklik (gdlint'te olmayanlar).
+"""GDScript olcum kapisi: fonksiyon uzunlugu, ic ice blok, karmasiklik (gdlint'te olmayanlar).
 
 Esikler yalniz .kapi-esikler.toml'dan okunur (ortak/esikler.toml kopyasi; tek kaynak).
 Uzunluk ve derinlik girinti tabanlidir; karmasiklik `gdradon cc` (gdtoolkit) ciktisindan okunur.
 Testler (tests/) ve eklentiler (addons/) taranmaz. Hic dosya taranmazsa kapi kirmizidir.
-Kullanim: python scripts/gd_olcum.py [--kok src]
+Kullanim: python gd_olcum.py [--kok src]
 """
 
 from __future__ import annotations
@@ -31,7 +31,9 @@ class Esikler:
 
 def esikleri_oku(yol: Path = Path(".kapi-esikler.toml")) -> Esikler:
     veri = tomllib.loads(yol.read_text(encoding="utf-8"))
-    return Esikler(int(veri["fonksiyon_satir"]), int(veri["ic_ice_blok"]), int(veri["bilissel_karmasiklik"]))
+    return Esikler(
+        int(veri["fonksiyon_satir"]), int(veri["ic_ice_blok"]), int(veri["bilissel_karmasiklik"])
+    )
 
 
 def girinti(satir: str) -> int:
@@ -89,9 +91,15 @@ def dosya_olc(yol: Path, esik: Esikler) -> list[str]:
 def karmasiklik(dosyalar: list[Path], esik: int) -> list[str]:
     arac = shutil.which("gdradon")
     if arac is None:
-        return ["gdradon bulunamadi (uv sync --locked)"]
-    cikti = subprocess.run([arac, "cc", *map(str, dosyalar)], capture_output=True, text=True, check=False)
-    hatalar = [f"gdradon cikis kodu {cikti.returncode}: {cikti.stderr.strip()}"] if cikti.returncode else []
+        return ["gdradon bulunamadi (gdtoolkit)"]
+    cikti = subprocess.run(
+        [arac, "cc", *map(str, dosyalar)], capture_output=True, encoding="utf-8", check=False
+    )
+    hatalar = (
+        [f"gdradon cikis kodu {cikti.returncode}: {cikti.stderr.strip()}"]
+        if cikti.returncode
+        else []
+    )
     dosya = ""
     for satir in cikti.stdout.splitlines():
         m = RADON.match(satir)
@@ -111,7 +119,9 @@ def main(argv: list[str] | None = None) -> int:
     if not dosyalar:
         print("OLCUM KAPISI KIRMIZI: taranan .gd dosyasi 0", file=sys.stderr)
         return 1
-    hatalar = [h for f in dosyalar for h in dosya_olc(f, esik)] + karmasiklik(dosyalar, esik.karmasiklik)
+    hatalar = [h for f in dosyalar for h in dosya_olc(f, esik)] + karmasiklik(
+        dosyalar, esik.karmasiklik
+    )
     for h in hatalar:
         print(f"OLCUM KAPISI KIRMIZI: {h}", file=sys.stderr)
     print(f"olcum: {len(dosyalar)} dosya, {len(hatalar)} ihlal")

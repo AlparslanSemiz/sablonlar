@@ -1,0 +1,21 @@
+{%- set moduller = {
+  '__main__': ['Oyun araçlarının `python -m` girişi; yalnız bağlayıcı.', 'python argparse subcommands'],
+  'gorev': ['Oyunun kapılarını sırayla koşar, dört hedefe paketler; işi gdtoolkit, GUT ve Godot yapar.', 'godot project task runner lint test export'],
+  'godot': ["Godot, GUT ve dışa aktarma şablonlarını sağlamasıyla kurar, Godot'yu süreli ve ayrı adb kapısıyla koşar; sürüm yöneticileri (GodotEnv, gdvm) koşuyu denetlemez.", 'godot version manager export templates'],
+  'kapi': ['Katman, tohum, tip uyarısı, varlık lisansı ve hedef kuralları bu şablona özgüdür; gdlint bunları denetlemez.', 'gdscript architecture layer lint'],
+  'gd_olcum': ["İşlev boyu ve iç içe blok tavanı; karmaşıklığı gdradon'dan okur, gdtoolkit bu iki ölçüyü vermez.", 'gdscript linter complexity'],
+  'olcme': ["gdmutant'ı koşar ve hükmü JSON raporundan okur (araç yaşayan bozmada 0 döner); iki yönde ekran görüntüsü alır.", 'gdscript mutation testing'],
+  'robot': ['Stratejileri iki süreçte oynatır; belirlenimsizliği, takılmayı ve denge eşiğini kırmızı yapar.', 'godot automated playtesting'],
+  'telefon': ["Web sürümünü trustme sertifikasıyla yerel ağda HTTPS sunar; miniserve ve dufs ayrı ikili ister.", 'python https server self signed certificate'],
+} -%}
+{% for modul, (neden, aranan) in moduller.items() -%}
+# HÜKÜM: KALSIN (sablonlar godot-oyun çıktısı; düzeltme şablona gider)
+[[yazilan]]
+ad = "{{ ad }}-{{ modul | replace('_', '-') | trim('-') }}"
+yol = "urunler/{{ paket }}/arac/{{ modul }}.py"
+neden = "{{ neden }}"
+aranan = ["{{ aranan }}"]
+son_bakis = "2026-12-26"
+bakis_sikligi = "ceyreklik"
+
+{% endfor %}

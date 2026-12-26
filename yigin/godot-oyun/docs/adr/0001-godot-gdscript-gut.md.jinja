@@ -1,21 +1,22 @@
-# 0001: Godot 4.7, statik tipli GDScript, GUT ve gdtoolkit
+# 0001: Godot 4.8, statik tipli GDScript, GUT ve gdtoolkit
 
 - Durum: kabul
-- Tarih: 2026-11-19
+- Tarih: 2026-11-19 (2026-12-26: 4.8, mobil öncelik, dört hedef)
 
 ## Bağlam
 
-Kişisel, küçük masaüstü oyunları; hızlı başlangıç, ekran açmayan test, Linux + Windows dağıtımı, itch.io.
+Küçük oyunlar önce telefonda, tutan oyun aynı koddan Steam'de; hızlı başlangıç, ekran açmayan ve makinenin yazabildiği test.
 
 ## Karar
 
-- Godot 4.7 (sürüm `scripts/godot.py` `GODOT_SURUM`; CI resmî SHA512 ile indirir). Görüntüleyici `{{ godot_render }}`
-  (mobile: düşük GPU isteği, küçük oyunlar; forward_plus: gelişmiş 3D ışık).
-- GDScript statik tipli; tipsiz bildirim derleme hatası. C# yok (dışa aktarım ve CI ağırlaşır).
-- GUT 9.7.1 (Godot 4.7 dalı), depoya gömülmez: sha256 sabit etiket arşivinden `addons/gut/`.
+- Godot 4.8 (sürüm `scripts/godot.py` `GODOT_SURUM`; CI resmî SHA512 ile indirir). Görüntüleyici `{{ godot_render }}`
+  (gl_compatibility: her hedefte aynı görüntü, web yalnız bunu çalıştırır; mobile: Vulkan; forward_plus: gelişmiş 3D ışık).
+- GDScript statik tipli; tipsiz bildirim derleme hatası. C# yok (Godot 4'te web'e çıkmaz, dışa aktarım ağırlaşır).
+- GUT 9.7.1 (4.7 dalı; 4.8'de denendi), depoya gömülmez: sha256 sabit etiket arşivinden `addons/gut/`.
   gdUnit4 düşünüldü; tek eklentili, bağımlılıksız GUT daha hafif.
 - gdtoolkit 4.5.0: gdformat + gdlint; gdlint'te olmayan fonksiyon uzunluğu, iç içe blok ve karmaşıklık `scripts/gd_olcum.py`.
 - Görev girişi Python (`scripts/gorev.py`), Make/shell yok [K36].
+- Robot oyuncu bizim küçük betiğimiz: Godot'ya uygun, sahnesiz ve belirlenimci hazır araç bulunmadı. Bozma testi hazır: gdmutant.
 - Yayın (butler) geri alınamaz: komut hazırlanır, `--onayla` olmadan koşmaz; CI'da yayın işi yok.
 
 ## Sonuç

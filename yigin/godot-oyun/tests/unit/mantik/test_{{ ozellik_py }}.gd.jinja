@@ -1,0 +1,137 @@
+extends GutTest
+## Kurallar sahnesiz sınanır. Beklenen sayılar elle hesaplanmıştır, koddan okunmaz.
+## `boz` yalnız bu klasörü koşar: burası hızlı kalır, sahne açan test ../sahne'ye yazılır.
+
+const TOHUM: int = 7
+
+var _tur: {{ ozellik_sinif }}
+
+
+func before_each() -> void:
+	_tur = {{ ozellik_sinif }}.new(TOHUM)
+
+
+## 6x6 dama kurar (hiçbir komşu aynı renk değil), verilen hücreleri verilen renge boyar.
+func _boya(hucreler: Array[int], renk: int) -> void:
+	for hucre: int in 36:
+		_tur.taslar[hucre] = (hucre + floori(hucre / 6.0)) % 2
+	for hucre: int in hucreler:
+		_tur.taslar[hucre] = renk
+
+
+func _sirali(hucreler: Array[int]) -> Array[int]:
+	hucreler.sort()
+	return hucreler
+
+
+func test_ayni_tohum_ayni_tur_farkli_tohum_farkli_tur() -> void:
+	assert_eq({{ ozellik_sinif }}.new(TOHUM).iz(), _tur.iz())
+	assert_ne({{ ozellik_sinif }}.new(TOHUM + 1).iz(), _tur.iz())
+
+
+func test_tur_36_tas_4_renk_20_hamle_ile_baslar() -> void:
+	assert_eq(_tur.puan, 0)
+	assert_eq(_tur.hamle, 20)
+	assert_eq(_tur.taslar.size(), 36)
+	var renkler: Array[int] = []
+	for tohum: int in 5:
+		for renk: int in {{ ozellik_sinif }}.new(tohum).taslar:
+			if renk not in renkler:
+				renkler.append(renk)
+	assert_eq(_sirali(renkler), [0, 1, 2, 3] as Array[int])
+
+
+func test_iz_puan_hamle_ve_taslari_tasir() -> void:
+	_boya([], 0)
+	_tur.puan = 12
+	assert_string_starts_with(_tur.iz(), "12|20|[0, 1, 0, 1, 0, 1, 1, 0,")
+
+
+func test_grup_dort_yone_yayilir_capraza_ve_satir_sonundan_yayilmaz() -> void:
+	_boya([7, 8, 9, 14, 20, 13, 21, 27], 3)
+	assert_eq(_sirali(_tur.grup(27)), [7, 8, 9, 13, 14, 20, 21, 27] as Array[int])
+	_boya([5, 6], 3)
+	assert_eq(_tur.grup(5), [5] as Array[int], "5 satır sonu, 6 alt satırın başı")
+	assert_eq(_tur.grup(6), [6] as Array[int])
+	_boya([0, 7], 3)
+	assert_eq(_tur.grup(0), [0] as Array[int], "çapraz komşu değildir")
+
+
+func test_grup_kosede_ve_kenarda_tasmaz() -> void:
+	_boya([0, 6, 35, 29], 3)
+	assert_eq(_sirali(_tur.grup(0)), [0, 6] as Array[int])
+	assert_eq(_sirali(_tur.grup(6)), [0, 6] as Array[int])
+	assert_eq(_sirali(_tur.grup(35)), [29, 35] as Array[int])
+	_boya([4, 5], 3)
+	assert_eq(_sirali(_tur.grup(4)), [4, 5] as Array[int])
+	assert_eq(_tur.grup(-1), [] as Array[int])
+	assert_eq(_tur.grup(36), [] as Array[int])
+
+
+func test_buyuk_grup_katlanarak_kazandirir() -> void:
+	_boya([0, 1], 3)
+	assert_eq(_tur.oynanir_hucreler(), [0, 1] as Array[int])
+	assert_true(_tur.oyna(0))
+	assert_eq(_tur.puan, 2, "2 taş: 2 x 1")
+	assert_eq(_tur.hamle, 19)
+	_boya([30, 31, 32, 33], 3)
+	assert_true(_tur.oyna(33))
+	assert_eq(_tur.puan, 14, "2 + 4 taş: 4 x 3")
+	assert_eq(_tur.hamle, 18)
+
+
+func test_ustteki_taslar_sirayla_iner_bosluk_ustten_dolar() -> void:
+	_boya([19, 25], 3)
+	_tur.taslar[1] = 2
+	assert_true(_tur.oyna(25))
+	# İkinci sütun yukarıdan 2 0 1 | 3 3 | 0 idi; 3'ler patladı, kalanlar sırayla iki kat indi.
+	assert_eq([13, 19, 25, 31].map(func(h: int) -> int: return _tur.taslar[h]), [2, 0, 1, 0])
+	assert_true(_tur.taslar[1] in [0, 1, 2, 3] and _tur.taslar[7] in [0, 1, 2, 3])
+	assert_eq([0, 6, 12].map(func(h: int) -> int: return _tur.taslar[h]), [0, 1, 0], "komşu sütun")
+
+
+func test_yeni_taslar_her_renkten_ve_birbirinden_bagimsiz_gelir() -> void:
+	var renkler: Array[int] = []
+	var ayri: int = 0
+	for tohum: int in 20:
+		_tur = {{ ozellik_sinif }}.new(tohum)
+		_boya([19, 25], 3)
+		assert_true(_tur.oyna(25))
+		for renk: int in [_tur.taslar[1], _tur.taslar[7]]:
+			if renk not in renkler:
+				renkler.append(renk)
+		ayri += int(_tur.taslar[1] != _tur.taslar[7])
+	assert_eq(_sirali(renkler), [0, 1, 2, 3] as Array[int])
+	assert_between(ayri, 8, 19, "dört renkte ikisi 20 turun yaklaşık 15'inde ayrıdır")
+
+
+func test_oynanir_hucreler_tekrarsiz() -> void:
+	_boya([7, 8, 13, 14], 3)
+	assert_eq(_tur.oynanir_hucreler(), [7, 8, 13, 14] as Array[int], "hepsinin iki komşusu var")
+
+
+func test_tek_tas_ve_tahta_disi_hamle_yemez() -> void:
+	_boya([0, 1], 3)
+	_tur.puan = 12
+	var once: String = _tur.iz()
+	for hucre: int in [2, 26, -1, 36]:
+		assert_false(_tur.oyna(hucre))
+	assert_eq(_tur.iz(), once)
+
+
+func test_grup_kalmayinca_tur_biter() -> void:
+	_boya([0, 1], 3)
+	assert_false(_tur.bitti_mi())
+	_boya([], 0)
+	assert_true(_tur.bitti_mi())
+
+
+func test_hamle_bitince_tur_biter() -> void:
+	_boya([0, 1], 3)
+	_tur.hamle = 1
+	assert_false(_tur.bitti_mi())
+	assert_true(_tur.oyna(0))
+	_boya([0, 1], 3)
+	assert_true(_tur.bitti_mi())
+	assert_false(_tur.oyna(0))
+	assert_eq(_tur.puan, 2, "biten turda puan artmaz")

@@ -3,6 +3,21 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## v0.9.0 (2026-12-26)
+
+`godot-oyun` yeniden bakımda: Lonca oyun kolunun her yeni oyunu bu yığından başlar.
+
+- **godot-oyun:** Godot 4.8; ikili (Linux, Windows) ve dışa aktarma şablonları resmî SHA512 ile sabit. `sablon-kur [dosya.tpz]` inmiş arşivi kullanır, yalnız gereken dokuz dosyayı açar.
+- **godot-oyun:** mobil öncelik. Android, Windows, Linux ve web ön ayarı; `paket [kanal...]`. `export` görevi kalktı: yerine `paket linux windows`. iOS Mac istediği için açık iş (ürün README'si).
+- **godot-oyun:** katmanlar `src/mantik`, `src/gorunum`, `src/ana`; dikey ve yatay düzeni `yerlesim.gd` seçer. Örnek özellik artık oynanan küçük bir taş patlatma oyunu (`ozellik` öntanımı `tahta`).
+- **godot-oyun:** `robot` (belirlenimci, altın izli, `kontrol` içinde), `boz` (gdmutant ile bozma testi, ayrı görev), `goruntu` (iki yönde PNG), `telefon` (yerel ağda HTTPS önizleme). `kapi` artık katman (dosya ve üst katman erişimi dahil), tohum, tip uyarısı düzeyi, kural sınıfının testi, varlık kaydı ve hedefleri de denetler.
+- **godot-oyun:** yeni sorular `yer` (`ayri-repo` | `lonca`) ve `uygulama_kimligi`; `godot_render` öntanımı `gl_compatibility`.
+- **godot-oyun:** düzen çentik ve sistem çubuklarının dışında kalır; yatay telefonda taslak döner, dokunma hedefi 48 dp'nin, yazı 12 sp'nin altına inmez.
+- **godot-oyun:** her Godot koşusu sürelidir ve ayrı adb kapısı kullanır; Godot kapanırken geliştiricinin telefon bağlantısını kesmez.
+- **godot-oyun, ayrı repo, Windows:** `kontrol` Windows'ta da koşar: `iz/defter.py` `msvcrt` kilidi, lefthook yoksa uyarı. `is-akisi` Linux dışında açık `ATLANDI` yazar (bütün yığınlar).
+- **godot-oyun, Lonca:** üretim sonda `omurga/kaynaklar.toml` kayıtlarını hazır basar.
+- **Kırıcı (godot-oyun, eski ürün):** `copier update` örnek özelliği `src/<ozellik>/`den `src/mantik/`e taşır, `ana.gd`yi ve testlerini yeniden yazar; kendi oyununu yazmış ürün buradaki çakışmayı elle çözer, görsellerini `varliklar.toml`a yazar.
+
 ## v0.8.0 (2026-12-25)
 
 Çekirdek üründen ajan kaydı çıktı. **Kırıcı (çekirdek):** `ajan/` ve `gorev.py ajan` kalktı. Ürünlerde `copier update --vcs-ref v0.8.0` ile alınır; `ci_surum` öntanımı `v0.6.0` kalır.

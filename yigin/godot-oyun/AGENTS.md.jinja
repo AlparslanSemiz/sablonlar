@@ -1,15 +1,19 @@
 # AGENTS.md
 
-{{ ad }}: Godot 4.7 masaüstü oyunu (Linux + Windows), statik tipli GDScript. Görüntüleyici: **{{ godot_render }}**. Seviye: **{{ seviye }}**{% if seviye == 'prototip' %} (dışa aktarım `kontrol`ün parçası değil){% endif %}. Ajan ve insan aynı çıtayı görür.
+{{ ad }}: mobil öncelikli Godot 4.8 oyunu (Android, Windows, Linux, web tek koddan), statik tipli GDScript. Görüntüleyici: **{{ godot_render }}**. Seviye: **{{ seviye }}**{% if seviye == 'prototip' %} (dışa aktarım `kontrol`ün parçası değil){% endif %}. Ajan ve insan aynı çıtayı görür.
 
 ## Komutlar
 
-- `uv run python -m scripts.gorev kurulum`: `uv sync --locked`, GUT 9.7.1 (sha256 sabit, `addons/gut/` git dışı), lefthook. Godot 4.7 PATH'te (`godot`/`godot4`) ya da `GODOT=yol`; yoksa `uv run python -m scripts.gorev godot-kur [--sablonlar]` resmî SHA512 ile `.arac/` altına indirir.
-- `uv run python -m scripts.gorev kontrol`: tek kapı. Sırayla `kapi`, `bicim`, `lint`, `olcum`, `pytest`, `iz`, `test`, `duman`{% if seviye == 'urun' %}, `export`{% endif %}. Her değişiklikten sonra çalıştır; kırmızıysa merge yok. Her kapı ayrı iz adımıdır; sonda `python -m iz kontrol --gerekli <kapılar>` koşar (kayıtsız kapı kırmızı) [K37].
-- `kapi`: `scripts/kapi.py`; gdlintrc eşikleri `.kapi-esikler.toml`dan gevşek değil, `untyped_declaration=2` (tipsiz bildirim derleme hatası) açık, sürüm yalnız `project.godot`ta.
+- `uv run python -m scripts.gorev kurulum`: `uv sync --locked`, lefthook (yoksa uyarı), Godot 4.8 (`GODOT=yol`, PATH, `.arac/`, `~/tools/godot`; yoksa resmî SHA512 ile `.arac/` altına iner), GUT 9.7.1 (sha256 sabit, `addons/gut/` git dışı). `sablon-kur [dosya.tpz]`: dışa aktarma şablonları.
+- `uv run python -m scripts.gorev kontrol`: tek kapı. Sırayla `kapi`, `bicim`, `lint`, `olcum`, `pytest`, `iz`, `is-akisi`, `araclar`, `test`, `duman`, `robot`{% if seviye == 'urun' %}, `paket linux windows`{% endif %}. Her değişiklikten sonra çalıştır; kırmızıysa merge yok. Her kapı ayrı iz adımıdır; sonda `python -m iz kontrol --gerekli <kapılar>` koşar (kayıtsız kapı kırmızı) [K37].
+- `kapi`: `scripts/kapi.py`; gdlintrc eşikleri `.kapi-esikler.toml`dan gevşek değil, tip uyarıları `project.godot`taki düzeyin altına inmemiş, `override.cfg` yok, `@warning_ignore` aynı satırda gerekçeli, kod yalnız `src/mantik`, `src/gorunum`, `src/ana` ve `tests` altında, sürüm yalnız `project.godot`ta, dört hedefin ön ayarı var, `src/mantik` yalnız `RefCounted`/`Resource` genişletir, ekrana, girdiye, dosyaya, platforma, üst katmana, autoload'a ve tohumsuz rastgeleliğe bağlı değil ve her sınıfı bir kural testinde geçiyor, her varlık `varliklar.toml`da.
 - `bicim` / `bicim:duzelt`: gdformat; `lint`: gdlint + ruff (görev betikleri); `olcum`: `scripts/gd_olcum.py` (fonksiyon ≤ {{ esik_fonksiyon }} satır, iç içe blok ≤ {{ esik_ic_ice }}, döngüsel karmaşıklık ≤ {{ esik_karmasiklik }}).
 - `test`: `godot --headless --audio-driver Dummy --import`, sonra GUT (`tests/unit/`, `.gutconfig.json`, JUnit `build/gut.xml`). `duman`: ana sahne başsız 60 kare; `SCRIPT ERROR`/`ERROR:` kırmızı.
-- `export [linux] [windows]`: başsız dışa aktarım `build/<kanal>/`; çıktılar sha256 ile iz adım günlüğüne yazılır (`python -m iz koken build/linux/{{ ad }}.x86_64`).
+- `robot [tur]`: `tests/robot/` stratejileri aynı tohumlarla iki süreçte oynar; iz farkı, takılan tur, birbirinin aynı turlar ya da `EN_AZ_PUAN`-`EN_COK_PUAN` (`strateji.gd`) dışı ortalama kırmızı. Altın iz (`tests/robot/altin_iz.txt.xz`) kural davranışı değişince ilk farkı tur ve adımla söyler; bilerek değiştiyse önce kural testi, sonra `robot --iz-yaz --neden "<metin>"` (neden `altin_iz_nedenleri.txt`ye eklenir), aynı commit. Oyuncunun yapabildiği her hamle türünü en az bir strateji oynar. Yeni kuralı robot da oynayabilmeli.
+- `boz [taban]` / `boz --hepsi`: `src/mantik`i gdmutant ile bozar, `tests/unit/mantik` yakalamazsa kırmızı. Kural değiştiren her PR'da koş; dakikalar sürdüğü için `kontrol`de değil. Yaşayan bozma testle öldürülür; eşdeğerse satırına `# gdmutant: ignore[kural] gerekçe` yazılır (gerekçesiz atlama da kırmızı).
+- `goruntu`: dikey 390x844 ve yatay 1280x720 PNG, `build/goruntu/`. Görünümü değiştirince koş ve iki resme de bak.
+- `telefon`: web sürümünü yerel ağda HTTPS ile sunar.
+- `paket [android] [windows] [linux] [web]`: başsız dışa aktarım `build/<kanal>/` (Android deneme imzalı; SDK ister). Çıktılar sha256 ile iz adım günlüğüne yazılır (`python -m iz koken build/linux/{{ ad }}.x86_64`).
 - `yayinla`: itch.io butler komutlarını (`{{ itch_hedef }}:linux|windows`, `--userversion` = `project.godot` sürümü) **yalnız yazdırır**. Yayın geri alınamaz: `yayinla --onayla` yalnız insan elle koşar; CI ve ajan koşmaz.
 - Godot gerektiren görevler Godot yoksa kırmızıdır; yalnız `GODOT_YOKSA_ATLA=1` iken açık `atlandi: godot yok` mesajıyla atlanır (sessiz geçiş yok).
 
@@ -21,16 +25,18 @@
 |---|---|
 | Dosya ≤ {{ esik_dosya }} satır, parametre ≤ {{ esik_parametre }} | gdlint (`gdlintrc`) |
 | Fonksiyon ≤ {{ esik_fonksiyon }} satır, iç içe blok ≤ {{ esik_ic_ice }}, karmaşıklık ≤ {{ esik_karmasiklik }} (döngüsel, gdradon) | `scripts/gd_olcum.py` |
-| Statik tip | `project.godot` `untyped_declaration=2`, `unsafe_*` hata; `kapi` kapatılmasını kırar |
+| Katman, tohum, varlık kaydı, hedefler | `scripts/kapi.py` |
+| Statik tip | `project.godot` `untyped_declaration` ve `unsafe_*` (yalnız `unsafe_cast` uyarı) hata; `kapi` düzeyin düşürülmesini ve gerekçesiz `@warning_ignore`u kırar |
 | Kapı gevşetilmesi | `scripts/kapi.py` (`uv run python -m scripts.gorev kapi`) |
 
 ## Çalışma kuralları
 
-- Önce test, sonra kod. Oyun kuralları sahneden bağımsız `RefCounted` sınıflarda (`src/<ozellik>/`), GUT birim testiyle; sahne betikleri ince kabuk.
+- Önce test, sonra kod. Oyun kuralları sahneden bağımsız `RefCounted` sınıflarda (`src/mantik/`), GUT birim testiyle; `src/gorunum/` çizer, `src/ana/` bağlar. Dikey/yatay kararı yalnız `src/gorunum/yerlesim.gd`de; iki yön de test edilir. Kural testi `tests/unit/mantik/`e, sahne açan test `tests/unit/sahne/`ye.
+- Beklenen değer elle hesaplanmış sayıdır, koddan okunmaz. `user://` kaydının yolu dışarıdan alınır; test gerçek oyuncu kaydına dokunmaz.
 - Her değişken, parametre ve dönüş tipli (`var x: int`, `-> void`); `Variant` yalnız motor API'si zorunlu kılınca.
 - Sürüm yalnız `project.godot` `config/version`; `export_presets.cfg`ye sürüm yazılmaz.
 - `.uid` ve `.import` dosyaları commit'lenir; `.godot/`, `build/`, `addons/gut/` git dışı.
-- Ekran açan komut yok: Godot hep `--headless --audio-driver Dummy`.
+- Ekran açan komut yok: Godot `--headless --audio-driver Dummy`; yalnız `goruntu` pencere açar, o da ekranın dışında.
 - Karar ve istisna `iz/defter.jsonl`a (`iz.ekle`), makine sonuçları `.iz/` adım günlüğüne [K37].
 - Sır (BUTLER_API_KEY dahil) repoya ve loga girmez. Actions tam commit SHA ile sabitlenir.
 - Şablondan gelen dosyalar (`.copier-answers.yml`, ortak kurallar, lefthook, `iz/`) elle bölünmez; düzeltme şablona yapılır, `copier update` ile alınır.

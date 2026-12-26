@@ -1,13 +1,61 @@
+{%- set komut = 'uv run python -m ' ~ arac_paketi ~ ('' if yer == 'lonca' else '.gorev') -%}
 # {{ ad }}
 
-Godot 4.7 masaüstü oyunu (Linux + Windows). Şablon: `AlparslanSemiz/sablonlar` yığın `godot-oyun`; kurallar ve komutlar `AGENTS.md`.
+Mobil öncelikli Godot 4.8 oyunu; aynı koddan Android, Windows (Steam yolu), Linux ve web. Şablon: `AlparslanSemiz/sablonlar`, yığın `godot-oyun`{% if yer != 'lonca' %}; kurallar `AGENTS.md`{% endif %}.
+Örnek oyun: aynı renkli komşu taşlara dokun, patlat; 20 hamlede en çok puan. Ses ve kayıt (ilerleme saklama) şablonda yoktur.
 
-```sh
-uv run python -m scripts.gorev kurulum
-uv run python -m scripts.gorev kontrol
-uv run python -m scripts.gorev export
-uv run python -m scripts.gorev yayinla
-```
+## Komutlar{% if yer == 'lonca' %} (repo kökünden){% endif %}
 
-`yayinla` itch.io butler komutlarını yalnız yazdırır; yayın geri alınamaz, `--onayla` ile elle koşulur.
-Sürüm tek kaynak: `project.godot` → `application/config/version`.
+| Komut | Ne yapar |
+|---|---|
+| `{{ komut }} kurulum` | {% if yer != 'lonca' %}uv ortamı, lefthook, {% endif %}Godot 4.8 (yoksa `.arac/`e iner) ve GUT 9.7.1; sağlaması doğrulanarak |
+| `… kontrol` | Bütün kapılar: kural, biçim, lint, ölçüm, pytest, GUT, duman, robot |
+| `… robot --iz-yaz --neden "<metin>"` | Bilerek yapılan kural değişikliğinden sonra altın izi yeniler; ayrılan tur sayısını ve ilk farkı yazar, nedeni `tests/robot/altin_iz_nedenleri.txt`ye ekler. Nedensiz yenilemez |
+| `… test` · `… robot [tur]` | GUT testleri · her strateji aynı tohumlarla iki süreçte oynar; iz farklıysa, tur takılırsa, turlar aynıysa, ortalama puan sınır dışıysa ya da oyun altın izi yinelemiyorsa kırmızı (ilk farkı tur ve adımla söyler) |
+| `… boz [taban]` · `… boz --hepsi` | Kuralları tek tek bozar; testin fark etmediği her bozma kırmızıdır. Öntanım `origin/main`e göre değişen satırlar; satır silinmiş, kural testi değişmiş ya da `origin/main` yoksa hepsi. Rapor `build/boz.html` |
+| `… goruntu` | Dikey (390x844) ve yatay (1280x720) ekran görüntüsü, `build/goruntu/`; ekranı olan makinede, pencere ekran dışında açılır |
+| `… sablon-kur [dosya.tpz]` | Dışa aktarma şablonları; inmiş arşiv verilirse 1,3 GB yeniden inmez |
+| `… paket [android] [windows] [linux] [web]` | `build/<kanal>/`; ad verilmezse dördü. Android deneme imzalıdır, mağazaya gitmez |
+| `… telefon` | Web sürümünü derler ve aynı Wi-Fi'daki telefona HTTPS ile sunar |
+| `… yayinla` | itch.io komutlarını yalnız yazdırır; yayın geri alınamaz, `--onayla` ile insan koşar |
+
+Godot `GODOT` değişkeninde, PATH'te, `.arac/`de ya da `~/tools/godot`'ta aranır. Android paketi için Godot editör ayarında Android SDK, Java ve deneme anahtarı tanımlı olmalıdır.
+
+## Kod
+
+- `src/mantik`: kurallar. Ekranı, girdiyi, platformu ve saati bilmez; rastgelelik tohumludur. `kapi` zorlar; kapı dalgınlığı yakalar, kasıtlı kandırmayı (ör. `Expression`, `source_code`) denetçi yakalar. Tohumu unutulan üreteci `test` ve `robot` yakalar.
+- `src/gorunum`: çizim. Dikey ve yatay düzeni yalnız `yerlesim.gd` seçer.
+- `src/ana`: ana sahne; girdiyi kurala, sonucu görüntüye bağlar.
+- `tests/unit/mantik` hızlı kural testleri (`boz` bunları koşar) · `tests/unit/sahne` sahneyi açan testler · `tests/robot` robot oyuncu ve ekran görüntüsü · `tests/py` görev betikleri.
+- `varliklar.toml`: her görsel, ses ve yazı tipinin kaynağı ve lisansı.
+
+{% if yer == 'lonca' %}`arac/` ve `tests/py/` elle düzenlenmez, düzeltme şablona yapılır ve `copier update` ile gelir. Her `arac/` modülünün `omurga/kaynaklar.toml`da bir `[[yazilan]]` kaydı olur; hazır metni üretim (`copier copy`) sonda basar.
+
+{% endif %}Sürümün tek kaynağı `project.godot` → `application/config/version`.
+
+## Örneği kendi oyununla değiştir
+
+| Dosya | Ne olur |
+|---|---|
+| `src/mantik/{{ ozellik_py }}.gd` | Kendi kuralların |
+| `src/gorunum/{{ ozellik_py }}_gorunum.gd` | Kendi çizimin; dokunulan yeri sinyalle bildirir |
+| `src/gorunum/yerlesim.gd` | Kutular senin parçaların olur; `taslak`, güvenli alan ve iki yön kalır |
+| `src/ana/ana.gd`, `src/ana/ana.tscn` | Kendi parçaların; `basla(tohum)`, `tur` ve `_yerlestir` kalır |
+| `tests/unit/mantik/test_{{ ozellik_py }}.gd` | Kendi kural testlerin; her `src/mantik` sınıfı bir testte geçer |
+| `tests/unit/sahne/test_ana.gd`, `test_yerlesim.gd` | Kendi parçaların; 48 dp hedef, 12 sp yazı, çentik ve tek dokunma sinyali sınavı kalır |
+| `tests/robot/strateji.gd` | Kendi stratejilerin ve denge sınırın (`EN_AZ_PUAN`, `EN_COK_PUAN`). **Oyuncunun yapabildiği her hamle türünü** en az bir strateji oynar: altın iz yalnız oynananı korur. Sonra `robot --iz-yaz --neden "<metin>"` |
+| `tests/robot/goruntu.gd` | Yalnız görüntüden önce oynanan hamleler |
+
+Robot (`tests/robot/robot.gd`) kural sınıfından şunu ister: `_init(tohum: int)`, `puan: int`, `bitti_mi() -> bool`, `oyna(hamle) -> bool` (geçersiz hamle `false`), `iz() -> String` (turun tam durumu). `Strateji.sec(tur)` sıradaki hamleyi döner. Sınıf adı değişince `robot.gd`deki ad da değişir.
+
+## Oyunu büyütürken
+
+- Beklenen değer testte elle hesaplanmış sayıdır; koddaki sabiti okuyan test bozmayı yakalamaz.
+- Kayıt `src/ana`ya yazılır (`src/mantik` dosya açamaz). Dosya yolu dışarıdan verilir (`_init(yol: String = "user://...")`); test kendi geçici yolunu verir, oyuncunun kaydını ezmez.
+- Aynı yerde anlam değiştiren düğme (ör. "Sıradaki" → "Yardım") geçişte kısa süre kapalı kalır; yoksa ikinci dokunuş yanlış işi yapar.
+
+## Açık işler
+
+- **iOS:** dışa aktarma Mac, Xcode ve Apple geliştirici hesabı ister; ön ayarı yoktur.
+- **Mağaza imzası:** Play için AAB ve sürüm anahtarı gerekir; anahtar repoya girmez. Paket kimliği `{{ uygulama_kimligi }}` ilk yayından sonra değişmez.
+- **Steam:** Windows ve Linux paketleri hazırdır; Steamworks (başarım, bulut kayıt) bağlı değildir.

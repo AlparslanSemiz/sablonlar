@@ -10,14 +10,37 @@ _answers_file: .copier-answers.yml
 # Karar defteri ürünündür (K37): boş başlar, copier update onu ezmez.
 _skip_if_exists:
   - iz/defter.jsonl
+  # Oyunun altın izi: örnek iz yalnız ilk üretimde gelir, `robot --iz-yaz --neden` yeniler.
+  - tests/robot/altin_iz.txt.xz
 # Çekirdekte defter yok (kararlar docs/adr/): dosya üretilmez, eski üründeki dolu defteri update silmez.
 _exclude:
   - "{% if seviye == 'cekirdek' %}iz/defter.jsonl{% endif %}"
+  # godot-oyun, yer=lonca: oyun urunler/<ad>/ altında bir Python paketidir; ortamı, CI'yi, sır taramasını,
+  # kancayı ve kararları Lonca'nın kendi kapısı görür, iç içe ikinci kopya üretilmez.
+  - "{% if yer == 'lonca' %}/pyproject.toml{% endif %}"
+  - "{% if yer == 'lonca' %}/uv.lock{% endif %}"
+  - "{% if yer == 'lonca' %}/.python-version{% endif %}"
+  - "{% if yer == 'lonca' %}/.github{% endif %}"
+  - "{% if yer == 'lonca' %}/lefthook.yml{% endif %}"
+  - "{% if yer == 'lonca' %}/iz{% endif %}"
+  - "{% if yer == 'lonca' %}/scripts{% endif %}"
+  - "{% if yer == 'lonca' %}/docs{% endif %}"
+  - "{% if yer == 'lonca' %}/AGENTS.md{% endif %}"
+  - "{% if yer == 'lonca' %}/CLAUDE.md{% endif %}"
+  - "{% if yer == 'lonca' %}/LICENSE{% endif %}"
+  - "{% if yigin == 'godot-oyun' and yer != 'lonca' %}/__init__.py{% endif %}"
+  - "{% if yigin == 'godot-oyun' and yer != 'lonca' %}/scripts/__main__.py{% endif %}"
+
+# Lonca kipinde üretimden sonra: yapıştırılacak kayıtlar (Lonca'nın kontrolü kayıtsız modülde kırmızıdır).
+_message_after_copy: |
+  {% if yer == 'lonca' %}Lonca'nın `omurga/kaynaklar.toml` dosyasının sonuna ekle, sonra kökte `uv run cog -r -I . alanlar/yetenekler.md` koş:
+
+  {% include 'ortak/lonca-kayit.toml.jinja' %}{% endif %}
 
 # Güncellemeden (copier update) sonra gösterilir: kapıları çalıştır, üretilen anlık görüntüleri yenile.
 _message_after_update: >-
-  Güncelleme bitti. Önce `{% if seviye == 'cekirdek' %}.venv/bin/python betikler/gorev.py kontrol{% elif yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır; tip ya da openapi farkında
-  `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.
+  Güncelleme bitti. Önce `{% if seviye == 'cekirdek' %}.venv/bin/python betikler/gorev.py kontrol{% elif yer == 'lonca' %}uv run python -m {{ arac_paketi }} kontrol{% elif yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır{% if yigin == 'godot-oyun' %} ve commit'le.{% else %}; tip ya da openapi farkında
+  `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.{% endif %}
   Çakışma kaldıysa `git diff --name-only --diff-filter=U` ve `*.rej` dosyalarına bak.
 
 # Sürüm geçişi betikleri. Boş: şu ana kadar hiçbir sürüm geçişi komut gerektirmedi. Komut çalıştıran
@@ -54,10 +77,13 @@ ozellik:
   type: str
   help: İlk özelliğin adı (örnek özellik bu adla üretilir)
   default: >-
-    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks', 'astro-site': 'iletisim', 'godot-oyun': 'skor', 'ts-kutuphane': 'metin', 'hono-ssr': 'notlar'}[yigin] }}
+    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks', 'astro-site': 'iletisim', 'godot-oyun': 'tahta', 'ts-kutuphane': 'metin', 'hono-ssr': 'notlar'}[yigin] }}
   validator: >-
     {% if not (ozellik | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
     Özellik adı slug olmalı: küçük harfle başlar; küçük harf, rakam ve tek tire içerir.
+    {% endif %}
+    {% if yigin == 'godot-oyun' and ozellik in ['ana', 'yerlesim', 'strateji'] %}
+    '{{ ozellik }}' godot-oyun şablonunun kendi sınıf adıdır; başka bir ad seç.
     {% endif %}
 
 seviye:
@@ -163,15 +189,39 @@ ana_dil:
   default: en
   when: "{{ yigin == 'astro-site' }}"
 
+yer:
+  type: str
+  help: >-
+    Oyunun yeri. ayri-repo: kendi reposu (uv ortamı, CI, lefthook, iz defteri üretilir; komut
+    `uv run python -m scripts.gorev`). lonca: Lonca reposunda `urunler/<ad, - yerine _>/`; o dosyalar
+    üretilmez, komut `uv run python -m urunler.<ad>.arac`
+  choices:
+    ayri-repo: ayri-repo
+    lonca: lonca
+  default: ayri-repo
+  when: "{{ yigin == 'godot-oyun' }}"
+
+uygulama_kimligi:
+  type: str
+  help: "Android paket kimliği (ters alan adı). Mağazada ilk yayından sonra DEĞİŞTİRİLEMEZ"
+  default: "com.{{ 'lonca' if yer == 'lonca' else 'example' }}.{{ ad | replace('-', '_') }}"
+  when: "{{ yigin == 'godot-oyun' }}"
+  validator: >-
+    {% if not (uygulama_kimligi | regex_search('^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$')) %}
+    Paket kimliği ters alan adı olmalı (ör. com.ornek.oyun): küçük harf, rakam, _ ve nokta.
+    {% endif %}
+
 godot_render:
   type: str
   help: >-
-    Godot görüntüleyicisi. mobile: küçük 2D/3D oyunlar, düşük GPU isteği, hızlı açılış (öntanım);
-    forward_plus: gelişmiş 3D ışık ve efekt gerektiğinde
+    Godot görüntüleyicisi. gl_compatibility: telefon, web, Windows ve Linux aynı görüntüyü verir (öntanım;
+    web yalnız bunu çalıştırır); mobile: Vulkan'lı telefon ve bilgisayar; forward_plus: gelişmiş 3D ışık ve
+    efekt, bilgisayar
   choices:
+    gl_compatibility: gl_compatibility
     mobile: mobile
     forward_plus: forward_plus
-  default: mobile
+  default: gl_compatibility
   when: "{{ yigin == 'godot-oyun' }}"
 
 itch_hedef:
@@ -201,6 +251,17 @@ paket:
   type: str
   when: false
   default: "{{ ad | replace('-', '_') }}"
+
+# godot-oyun görev betiklerinin dizini ve Python paketi: ayrı repoda scripts/, Lonca'da urunler/<paket>/arac/.
+arac_dizin:
+  type: str
+  when: false
+  default: "{{ 'arac' if yer == 'lonca' else 'scripts' }}"
+
+arac_paketi:
+  type: str
+  when: false
+  default: "{{ 'urunler.' ~ paket ~ '.arac' if yer == 'lonca' else 'scripts' }}"
 
 ozellik_py:
   type: str

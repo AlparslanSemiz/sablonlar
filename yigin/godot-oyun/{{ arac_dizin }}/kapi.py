@@ -1,0 +1,175 @@
+"""Kapi uyumu (stdlib): esik, statik tip, surum, katman, varlik ve hedef kurallari korunuyor.
+
+- gdlintrc: max-file-lines ve function-arguments-number .kapi-esikler.toml esiklerini asmaz
+- project.godot: tip uyarilari hata ve kapatilmamis, surum semver, Godot ana surumu
+- export_presets.cfg: Windows file_version/product_version bos (bossa config/version kullanilir),
+  Android, Windows, Linux ve web on ayari var (tek kod, dort hedef)
+- kod yalniz src/{mantik,gorunum,ana} ve tests altinda; override.cfg, gerekcesiz susturma yok
+- src/mantik: ekran, girdi, platform, dosya, ust katman ve tohumsuz rastgelelik yok; her dosyanin
+  sinif adi tests/unit/mantik altindaki bir testte gecer
+Dalginligi yakalar; kasitli kandirmayi (Expression, source_code...) denetci yakalar.
+- varliklar.toml: her gorsel, ses, yazi tipi ve modelin kaynagi ile lisansi yazili
+"""
+
+from __future__ import annotations
+
+import re
+import tomllib
+from pathlib import Path
+
+from . import godot as gd
+
+LINT_ESIKLERI = {"max-file-lines": "dosya_satir", "function-arguments-number": "parametre"}
+HEDEFLER = ("Android", "Windows Desktop", "Linux", "Web")
+MANTIK_TABANI = {"RefCounted", "Resource"}  # ve src/mantik'in kendi siniflari
+TABAN = re.compile(r"\bextends\s+([^\s:]+)")
+SINIF = re.compile(r"^class_name\s+(\w+)", re.MULTILINE)
+IC_SINIF = re.compile(r"^\s*class\s+(\w+)", re.MULTILINE)
+PLATFORM = re.compile(
+    r"\b(Input\w*|DisplayServer|RenderingServer|JavaScriptBridge|Engine|OS|Time)\."
+    r"|\bget_(?:viewport|tree|window)\b"
+    r"|\b(?:FileAccess|DirAccess|ConfigFile|ResourceLoader|ResourceSaver|ClassDB)\b"
+    r"|(?<![.\w])(?:pre)?load\(|\bNode\w*\.new\("
+)
+METIN_YORUM = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|#.*""")
+# Genel uretec: nesnesiz randi() ve dizilerin shuffle()/pick_random()'u tohum almaz.
+TOHUMSUZ = re.compile(
+    r"(?<![.\w])rand(?:i|f|fn|i_range|f_range)\(|\brandomize\(|\.(?:shuffle|pick_random)\("
+    r"|\bRandomNumberGenerator\.new\(\)\.|\bCrypto\b"
+)
+VARLIK = re.compile(r"\.(?:svg|png|jpe?g|webp|wav|ogg|mp3|ttf|otf|woff2?|glb|gltf)$", re.IGNORECASE)
+URETILEN = frozenset((".godot", ".arac", ".venv", "addons", "build"))
+KOD_YERI = re.compile(r"(?:src/(?:mantik|gorunum|ana)|tests)/.*\.gd")  # C# hicbir yerde
+SUSTURMA = re.compile(r"@warning_ignore(?!_restore)")
+UYARI = re.compile(r"^gdscript/warnings/([\w./]+)=(.*)$", re.MULTILINE)
+UYARILAR = {
+    **dict.fromkeys(("untyped_declaration", "unsafe_property_access", "unsafe_method_access"), 2),
+    **{"unsafe_call_argument": 2, "unsafe_cast": 1},
+}
+
+
+def gdlintrc_denetle(kok: Path, esikler: dict[str, int]) -> list[str]:
+    metin = (kok / "gdlintrc").read_text(encoding="utf-8")
+    hatalar: list[str] = []
+    for anahtar, esik_adi in LINT_ESIKLERI.items():
+        m = re.search(rf"^{re.escape(anahtar)}: *(\d+)\s*$", metin, re.MULTILINE)
+        if not m:
+            hatalar.append(f"gdlintrc: {anahtar} yok")
+        elif int(m.group(1)) > esikler[esik_adi]:
+            hatalar.append(f"gdlintrc: {anahtar} {m.group(1)} > {esik_adi} {esikler[esik_adi]}")
+    return hatalar
+
+
+def proje_denetle(kok: Path) -> list[str]:
+    metin = (kok / "project.godot").read_text(encoding="utf-8")
+    uyari = {ad: {"true": 1, "1": 1, "2": 2}.get(d, 0) for ad, d in UYARI.findall(metin)}
+    en_az = dict.fromkeys(uyari, 1) | UYARILAR  # yazilmis hicbir uyari kapatilamaz
+    hatalar = [
+        f"project.godot: statik tip kapisi gevsek: gdscript/warnings/{ad} en az {duzey} olmali"
+        for ad, duzey in en_az.items()
+        if uyari.get(ad, 0) < duzey
+    ]
+    try:
+        surum = gd.oyun_surumu(kok / "project.godot")
+        if not gd.SEMVER_RE.match(surum):
+            hatalar.append(f"project.godot: config/version semver degil: {surum}")
+    except gd.GodotHatasi as e:
+        hatalar.append(str(e))
+    ana = gd.ana_surum(gd.GODOT_SURUM)
+    if not re.search(
+        rf'^config/features=PackedStringArray\("{re.escape(ana)}"', metin, re.MULTILINE
+    ):
+        hatalar.append(f"project.godot: config/features Godot {ana} degil (godot.py GODOT_SURUM)")
+    return hatalar
+
+
+def export_denetle(kok: Path) -> list[str]:
+    metin = (kok / "export_presets.cfg").read_text(encoding="utf-8")
+    return [
+        f"export_presets.cfg: {m.group(1)} elle yazilmis ({m.group(2)}); kaynak project.godot"
+        for m in re.finditer(
+            r'^application/((?:file|product)_version)="([^"]+)"', metin, re.MULTILINE
+        )
+    ]
+
+
+def hedef_denetle(kok: Path) -> list[str]:
+    metin = (kok / "export_presets.cfg").read_text(encoding="utf-8")
+    return [
+        f"export_presets.cfg: {hedef} on ayari yok"
+        for hedef in HEDEFLER
+        if f'platform="{hedef}"' not in metin
+    ]
+
+
+def yer_denetle(kok: Path) -> list[str]:
+    ezen = (kok / "override.cfg").exists()
+    hatalar = ["override.cfg: project.godot ayarlarini ezer; sil"] if ezen else []
+    for y in sorted((*kok.rglob("*.gd"), *kok.rglob("*.cs"))):
+        yol = y.relative_to(kok)
+        if yol.parts[0] in URETILEN:
+            continue
+        if not KOD_YERI.fullmatch(yol.as_posix()):
+            hatalar.append(f"{yol.as_posix()}: kod burada olamaz")
+        for no, satir in enumerate(y.read_text(encoding="utf-8").splitlines(), 1):
+            kod, _, neden = METIN_YORUM.sub(lambda m: '""' if m[1] else m[0], satir).partition("#")
+            if SUSTURMA.search(kod) and not neden.strip():
+                hatalar.append(f"{yol.as_posix()}:{no}: gerekcesiz @warning_ignore (ayni satira)")
+    return hatalar
+
+
+def _kodlar(dizin: Path, desen: str = "*.gd") -> dict[str, str]:
+    """{dosya: kod}; yorum cikar, metnin ici bosalir (metindeki `#` ve `OS.` yaniltmasin)."""
+    return {
+        y.name: METIN_YORUM.sub(lambda m: '""' if m[1] else "", y.read_text(encoding="utf-8"))
+        for y in sorted(dizin.rglob(desen))
+    }
+
+
+def mantik_denetle(kok: Path) -> list[str]:
+    kodlar = _kodlar(kok / "src/mantik")
+    hatalar = [] if kodlar else ["src/mantik: kural dosyasi yok"]
+    izinli = MANTIK_TABANI.union(*(SINIF.findall(k) + IC_SINIF.findall(k) for k in kodlar.values()))
+    ust = [_kodlar(kok / "src" / katman) for katman in ("gorunum", "ana")]
+    ust_adlar = {ad for katman in ust for kod in katman.values() for ad in SINIF.findall(kod)}
+    proje = (kok / "project.godot").read_text(encoding="utf-8").partition("[autoload]")[2]
+    ust_adlar |= set(re.findall(r"^(\w+)=", proje.partition("\n[")[0], re.MULTILINE))
+    testler = "\n".join(_kodlar(kok / "tests/unit/mantik", "test_*.gd").values())
+    for ad, kod in kodlar.items():
+        kelimeler = set(re.findall(r"\w+", kod))
+        tabanlar = set(TABAN.findall(kod))
+        siniflar = SINIF.findall(kod)
+        kosullar = {
+            "ekrana, girdiye, dosyaya ya da platforma bagli": PLATFORM.search(kod),
+            "yalniz RefCounted, Resource ya da kural sinifi genisletir": tabanlar - izinli,
+            "ust katmani (src/gorunum, src/ana, autoload) kullanir": kelimeler & ust_adlar,
+            "tohumsuz rastgelelik": TOHUMSUZ.search(kod),
+            "class_name yok": not siniflar,
+            "sinif adi hicbir kural testinde gecmiyor": not re.search(
+                rf"\b(?:{'|'.join(siniflar)})\b", testler
+            ),
+        }
+        hatalar += [f"src/mantik/{ad}: {neden}" for neden, var in kosullar.items() if var]
+    return hatalar
+
+
+def varlik_denetle(kok: Path) -> list[str]:
+    veri = tomllib.loads((kok / "varliklar.toml").read_text(encoding="utf-8")).get("varlik", [])
+    kayitli = {v["yol"] for v in veri if v.get("kaynak") and v.get("lisans")}
+    var = {
+        y.relative_to(kok).as_posix()
+        for y in kok.rglob("*")
+        if VARLIK.search(y.name) and not URETILEN & set(y.relative_to(kok).parts)
+    }
+    return [f"varliklar.toml: {y} kaynagi ve lisansi yok" for y in sorted(var - kayitli)] + [
+        f"varliklar.toml: {v['yol']} dosyasi yok" for v in veri if v["yol"] not in var
+    ]
+
+
+def denetle(kok: Path) -> list[str]:
+    veri = tomllib.loads((kok / ".kapi-esikler.toml").read_text(encoding="utf-8"))
+    hatalar = gdlintrc_denetle(kok, {k: int(v) for k, v in veri.items()})
+    denetimler = (proje_denetle, export_denetle, hedef_denetle, yer_denetle, mantik_denetle)
+    for denetim in (*denetimler, varlik_denetle):
+        hatalar += denetim(kok)
+    return hatalar

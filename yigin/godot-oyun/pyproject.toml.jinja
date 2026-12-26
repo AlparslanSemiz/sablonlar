@@ -21,7 +21,7 @@ pythonpath = ["."]
 testpaths = ["tests/py"]
 
 [tool.ruff]
-line-length = 120
+line-length = 100
 target-version = "py312"
 extend-exclude = ["iz"]
 
@@ -29,6 +29,10 @@ extend-exclude = ["iz"]
 preview = true
 explicit-preview-rules = true
 select = ["E", "W", "F", "I", "UP", "B", "PL", "PLR0913", "PLR0917", "PLR1702"]
+
+# Bicim 100 (Lonca ile ayni); lint 120: ortak betiklerin (arac.py) belge satirlari uzun
+[tool.ruff.lint.pycodestyle]
+max-line-length = 120
 
 [tool.ruff.lint.pylint]
 max-args = {{ esik_parametre }}

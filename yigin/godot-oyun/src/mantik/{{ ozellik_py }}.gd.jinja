@@ -1,0 +1,100 @@
+class_name {{ ozellik_sinif }}
+extends RefCounted
+## Örnek oyun: aynı renkli komşu taşları patlat, 20 hamlede en çok puanı topla.
+## Ekranı, girdiyi ve platformu bilmez; aynı tohum ve aynı hamleler hep aynı turu verir.
+
+const SUTUN: int = 6
+const SATIR: int = 6
+const RENK: int = 4
+const HAMLE: int = 20
+
+var puan: int = 0
+var hamle: int = HAMLE
+## Satır satır renkler; 0 sol üst köşe.
+var taslar: PackedInt32Array = PackedInt32Array()
+
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _init(tohum: int) -> void:
+	_rng.seed = tohum
+	for hucre: int in SUTUN * SATIR:
+		taslar.append(_yeni_tas())
+
+
+## Hamle bitince ya da patlatacak grup kalmayınca tur biter.
+func bitti_mi() -> bool:
+	return hamle <= 0 or oynanir_hucreler().is_empty()
+
+
+func oynanir_hucreler() -> Array[int]:
+	var sonuc: Array[int] = []
+	for hucre: int in taslar.size():
+		for komsu: int in _komsular(hucre):
+			if taslar[komsu] == taslar[hucre]:
+				sonuc.append(hucre)
+				break
+	return sonuc
+
+
+## Grubu patlatır; büyük grup katlanarak kazandırır. Tek taş ya da biten tur false döner.
+func oyna(hucre: int) -> bool:
+	var patlayan: Array[int] = grup(hucre)
+	if hamle <= 0 or patlayan.size() < 2:
+		return false
+	puan += patlayan.size() * (patlayan.size() - 1)
+	hamle -= 1
+	_cokert(patlayan)
+	return true
+
+
+## Hücreye kenardan bağlı aynı renkli taşlar (kendisi dahil); tahta dışında boş.
+func grup(hucre: int) -> Array[int]:
+	var bulunan: Array[int] = []
+	if hucre < 0 or hucre >= taslar.size():
+		return bulunan
+	bulunan.append(hucre)
+	var bakilacak: Array[int] = [hucre]
+	while not bakilacak.is_empty():
+		var yer: int = bakilacak.pop_back()
+		for komsu: int in _komsular(yer):
+			if taslar[komsu] == taslar[hucre] and komsu not in bulunan:
+				bulunan.append(komsu)
+				bakilacak.append(komsu)
+	return bulunan
+
+
+## Turun tam durumu; robot iki koşuyu bununla karşılaştırır.
+func iz() -> String:
+	return "%d|%d|%s" % [puan, hamle, taslar]
+
+
+func _komsular(hucre: int) -> Array[int]:
+	var sonuc: Array[int] = []
+	if hucre % SUTUN > 0:
+		sonuc.append(hucre - 1)
+	if hucre % SUTUN < SUTUN - 1:
+		sonuc.append(hucre + 1)
+	if hucre >= SUTUN:
+		sonuc.append(hucre - SUTUN)
+	if hucre + SUTUN < taslar.size():
+		sonuc.append(hucre + SUTUN)
+	return sonuc
+
+
+## Patlayanlar kalkar, üstündekiler sırasını koruyarak iner, sütun üstten yeni taşla dolar.
+func _cokert(patlayan: Array[int]) -> void:
+	for sutun: int in SUTUN:
+		var kalan: Array[int] = []
+		for satir: int in SATIR:
+			var yer: int = satir * SUTUN + sutun
+			if yer not in patlayan:
+				kalan.append(taslar[yer])
+		while kalan.size() < SATIR:
+			kalan.push_front(_yeni_tas())
+		for satir: int in SATIR:
+			taslar[satir * SUTUN + sutun] = kalan[satir]
+
+
+func _yeni_tas() -> int:
+	return _rng.randi_range(0, RENK - 1)
