@@ -1,0 +1,113 @@
+extends GutTest
+## Sahne iki yönde de gerçek dokunma ve fare olayıyla oynanır.
+
+const ANA: PackedScene = preload("res://src/ana/ana.tscn")
+const TOHUM: int = 7
+const TELEFON: Vector2i = Vector2i(390, 844)
+## GUT'un kendi arayüzü 128. katmandadır; altında kalan sahneye dokunma ulaşmaz.
+const GUT_USTU: int = 129
+const BILGISAYAR: Vector2i = Vector2i(1280, 720)
+
+var _ana: Ana
+var _ilk_boyut: Vector2i
+
+
+func before_all() -> void:
+	_ilk_boyut = get_window().size
+
+
+func after_all() -> void:
+	get_window().size = _ilk_boyut
+
+
+func _ac(boyut: Vector2i) -> void:
+	get_window().size = boyut
+	var katman: CanvasLayer = add_child_autofree(CanvasLayer.new())
+	katman.layer = GUT_USTU
+	_ana = ANA.instantiate()
+	katman.add_child(_ana)
+	_ana.basla(TOHUM)
+	await wait_process_frames(2)
+
+
+## Parçanın içindeki noktanın pencere pikseli karşılığı.
+func _piksel(parca: String, yer: Vector2) -> Vector2:
+	var kutu: Control = _ana.get_node(parca)
+	return kutu.get_viewport().get_screen_transform() * kutu.get_global_transform() * yer
+
+
+func _tahtada(hucre: int) -> Vector2:
+	var tahta: {{ ozellik_sinif }}Gorunum = _ana.get_node("Tahta")
+	return _piksel("Tahta", tahta.hucre_kutusu(hucre).get_center())
+
+
+func _dokun(yer: Vector2) -> void:
+	for basili: bool in [true, false]:
+		var olay: InputEventScreenTouch = InputEventScreenTouch.new()
+		olay.position = yer
+		olay.pressed = basili
+		Input.parse_input_event(olay)
+		await wait_process_frames(2)
+
+
+func _tikla(yer: Vector2) -> void:
+	for basili: bool in [true, false]:
+		var olay: InputEventMouseButton = InputEventMouseButton.new()
+		olay.button_index = MOUSE_BUTTON_LEFT
+		olay.position = yer
+		olay.global_position = yer
+		olay.pressed = basili
+		Input.parse_input_event(olay)
+		await wait_process_frames(2)
+
+
+func test_dikey_ekranda_dokunma_tek_hamle_oynar() -> void:
+	await _ac(TELEFON)
+	assert_true(Yerlesim.sec(_ana.size).dikey)
+	await _dokun(_tahtada(_ana.tur.oynanir_hucreler()[0]))
+	assert_eq(_ana.tur.hamle, 19)
+	var baslik: Label = _ana.get_node("Baslik")
+	assert_string_contains(baslik.text, "Kalan hamle 19")
+
+
+func test_yatay_ekranda_fare_tek_hamle_oynar() -> void:
+	await _ac(BILGISAYAR)
+	assert_false(Yerlesim.sec(_ana.size).dikey)
+	await _tikla(_tahtada(_ana.tur.oynanir_hucreler()[0]))
+	assert_eq(_ana.tur.hamle, 19)
+
+
+func test_ekran_donunce_tur_surer_duzen_degisir() -> void:
+	await _ac(TELEFON)
+	var iz: String = _ana.tur.iz()
+	get_window().size = BILGISAYAR
+	await wait_process_frames(2)
+	var tahta: Control = _ana.get_node("Tahta")
+	assert_eq(tahta.size.x, 812.0, "720 yükseklik taslakta 844; 844 - 2 x 16")
+	assert_false(Yerlesim.sec(_ana.size).dikey)
+	assert_eq(_ana.tur.iz(), iz)
+
+
+func test_yeni_tur_dugmesi_turu_sifirlar() -> void:
+	await _ac(TELEFON)
+	var eski: {{ ozellik_sinif }} = _ana.tur
+	await _dokun(_piksel("Dugme", Vector2(20, 20)))
+	assert_ne(_ana.tur, eski)
+	assert_ne(_ana.tur.iz(), eski.iz())
+	assert_eq(_ana.tur.hamle, 20)
+
+
+func test_biten_tur_yazilir() -> void:
+	await _ac(TELEFON)
+	_ana.tur.hamle = 1
+	await _dokun(_tahtada(_ana.tur.oynanir_hucreler()[0]))
+	var baslik: Label = _ana.get_node("Baslik")
+	assert_string_contains(baslik.text, "Tur bitti")
+
+
+func test_hucre_yeri_gidis_donus_ayni() -> void:
+	await _ac(TELEFON)
+	var tahta: {{ ozellik_sinif }}Gorunum = _ana.get_node("Tahta")
+	for hucre: int in _ana.tur.taslar.size():
+		assert_eq(tahta.hucre_bul(tahta.hucre_kutusu(hucre).get_center()), hucre)
+	assert_eq(tahta.hucre_bul(Vector2(-1, 5)), -1)

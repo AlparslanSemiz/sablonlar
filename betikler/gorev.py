@@ -37,7 +37,7 @@ VARSAYILAN_ADIMLAR = "uret,kur,kontrol,kir,update,eski,onceki"
 PYTEST_SURUM = "9.1.1"  # ortak/iz Python testleri (uvx)
 E2E_KOMBINASYONLARI = ("vite-react-urun", "astro-site-urun", "hono-ssr-urun")
 E2E_YIGINLARI = ("vite-react", "astro-site", "hono-ssr")
-YENI_ANAHTARLAR = ("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil", "godot_render", "itch_hedef")
+YENI_ANAHTARLAR = ("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil", "godot_render", "itch_hedef", "uygulama_kimligi")
 YENI_DOSYALAR = ("worker-configuration.d.ts", "docs/openapi.json", ".size-limit.json")
 GIT_AYAR = [
     "-c", "user.name=sablon test", "-c", "user.email=sablon@example.invalid",
@@ -54,6 +54,23 @@ def kir_yorumlayici(betik: Path) -> list[str]:
     if betik.suffix != ".py":
         raise Hata(f"kapı kırma betiği Python olmalı: {betik.name}")
     return [sys.executable]
+
+
+# yer=lonca ürünü tek başına yaşamaz: Lonca'nın kökü (uv ortamı) ve urunler paketi yerine geçen en küçük iskelet.
+LONCA_PYPROJECT = """[project]
+name = "lonca-iskelet"
+version = "0"
+requires-python = ">=3.12"
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = ["pytest==9.2.0"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+"""
 
 
 class Hata(Exception):
@@ -167,7 +184,8 @@ class Deneme:
         self.copier = shlex.split(self.env["COPIER"]) if self.env.get("COPIER") else ["uvx", f"copier@{copier_surumu(kok)}"]
         self.tmp = Path(tempfile.mkdtemp())
         self.sablon = self.tmp / "sablon"
-        self.urun = hedef or self.tmp / "urun"
+        self.lonca = self._lonca_mi()
+        self.urun = hedef or self.tmp / ("lonca/urunler/urun" if self.lonca else "urun")
 
     def _veri_dosyasi_dogrula(self, yol: Path | None) -> Path | None:
         if yol is None:
@@ -182,6 +200,10 @@ class Deneme:
         self.veri += ["--data-file", str(yol)]
         return yol
 
+    def _lonca_mi(self) -> bool:
+        dosya = self.veri_dosyasi.read_text(encoding="utf-8") if self.veri_dosyasi else ""
+        return "yer=lonca" in self.veri or anahtar_oku(dosya, "yer") == "lonca"
+
     # --- yardımcılar ---
     def adim_baslik(self, metin: str) -> None:
         self.yaz(f"\n== {metin}")
@@ -193,6 +215,13 @@ class Deneme:
         sonuc = self._kos(argv, cwd=cwd, env=env)
         if sonuc.returncode != 0:
             raise Hata(f"komut başarısız ({sonuc.returncode}): {shlex.join(argv)}")
+
+    def _gorev(self, *gorev: str) -> tuple[list[str], Path]:
+        """Ürünün görev komutu ve koşacağı dizin (Lonca kipinde iskeletin kökü)."""
+        if self.lonca:
+            paket = f"urunler.{self.urun.name}.arac"
+            return ["uv", "run", "python", "-m", paket, *gorev], self.urun.parents[1]
+        return [*urun_komutu(self.yigin, gorev[0]), *gorev[1:]], self.urun
 
     def git(self, dizin: Path, *args: str, yakala: bool = False) -> subprocess.CompletedProcess[str]:
         return self.kos(["git", "-C", str(dizin), *GIT_AYAR, *args], yakala=yakala, zaman_asimi=self.zaman_asimi)
@@ -251,8 +280,13 @@ class Deneme:
             self._kos_zorunlu(["uv", "sync", "--locked", "-q"], cwd=self.urun)
         if self.yigin == "godot-oyun":
             # Node yok; GUT sabit sha256 ile addons/gut altına (git dışı).
-            self._kos_zorunlu(["uv", "sync", "--locked", "-q"], cwd=self.urun)
-            self._kos_zorunlu(urun_komutu(self.yigin, "gut-kur"), cwd=self.urun)
+            komut, dizin = self._gorev("gut-kur")
+            if self.lonca:
+                (dizin / "pyproject.toml").write_text(LONCA_PYPROJECT, encoding="utf-8")
+                (dizin / "urunler/__init__.py").touch()
+            else:
+                self._kos_zorunlu(["uv", "sync", "--locked", "-q"], cwd=dizin)
+            self._kos_zorunlu(komut, cwd=dizin)
             return
         self._kos_zorunlu(["npm", "ci", "--ignore-scripts", "--silent"], cwd=self.urun)
 
@@ -264,30 +298,33 @@ class Deneme:
         self._kos_zorunlu(["npm", "run", "e2e"], cwd=self.urun)
 
     def kontrol(self) -> None:
-        komut = urun_komutu(self.yigin, "kontrol")
+        komut, dizin = self._gorev("kontrol")
         self.adim_baslik(" ".join(komut))
         if self.yigin == "godot-oyun":
-            self.godot_kontrol(komut)
+            self.godot_kontrol(komut, dizin)
             return
-        self._kos_zorunlu(komut, cwd=self.urun)
+        self._kos_zorunlu(komut, cwd=dizin)
 
     def godot_var_mi(self) -> bool:
         return any(shutil.which(a, path=self.env.get("PATH")) for a in ("godot4", "godot")) or bool(self.env.get("GODOT"))
 
-    def godot_kontrol(self, komut: list[str]) -> None:
-        """Godot yoksa Godot gerektiren adımlar açık mesajla atlanır; varsa test, duman ve dışa aktarım gerçekten koşar."""
+    def godot_kontrol(self, komut: list[str], dizin: Path) -> None:
+        """Godot yoksa Godot gerektiren adımlar açık mesajla atlanır; varsa test, duman, robot ve paket gerçekten koşar.
+
+        Android paketi burada koşmaz: SDK, Java ve deneme anahtarı yalnız editör ayarı olan makinede vardır.
+        """
         if not self.godot_var_mi():
-            self.yaz("atlandı: godot yok (test, duman, export; PATH'te godot/godot4 ya da GODOT yok)")
-            self._kos_zorunlu(komut, cwd=self.urun, env={"GODOT_YOKSA_ATLA": "1"})
+            self.yaz("atlandı: godot yok (test, duman, robot, paket; PATH'te godot/godot4 ya da GODOT yok)")
+            self._kos_zorunlu(komut, cwd=dizin, env={"GODOT_YOKSA_ATLA": "1"})
             return
-        self._kos_zorunlu(komut, cwd=self.urun, env={"GODOT_YOKSA_ATLA": "0"})
-        self.adim_baslik("godot dışa aktarım (Linux + Windows, başsız) ve yayın komutu (koşmaz)")
-        self._kos_zorunlu(urun_komutu(self.yigin, "export"), cwd=self.urun)
-        for dosya in ("build/linux", "build/windows"):
+        self._kos_zorunlu(komut, cwd=dizin, env={"GODOT_YOKSA_ATLA": "0"})
+        self.adim_baslik("godot paketleri (Linux, Windows, web; başsız) ve yayın komutu (koşmaz)")
+        self._kos_zorunlu(self._gorev("paket", "linux", "windows", "web")[0], cwd=dizin)
+        for dosya in ("build/linux", "build/windows", "build/web"):
             if not any((self.urun / dosya).iterdir()):
                 raise Hata(f"dışa aktarım çıktısı yok: {dosya}")
         # Kombinasyonda itch_hedef öntanımlı yer tutucudur: yayinla reddetmeli, butler hiç koşmamalı.
-        sonuc = self._kos(urun_komutu(self.yigin, "yayinla"), cwd=self.urun, yakala=True)
+        sonuc = self._kos(self._gorev("yayinla")[0], cwd=dizin, yakala=True)
         self.yaz(sonuc.stdout or "")
         if sonuc.returncode == 0 or "yer tutucu" not in (sonuc.stdout or ""):
             raise Hata("yayinla yer tutucu itch hedefini reddetmedi")
@@ -295,7 +332,7 @@ class Deneme:
     def guncelle(self) -> None:
         self.adim_baslik("en yeni bağımlılıklar (npm update / uv lock --upgrade + uv sync)")
         temiz = {k: v for k, v in self.env.items() if k not in ("UV_LOCKED", "UV_FROZEN")}
-        if self.yigin in PY_YIGINLARI:
+        if self.yigin in PY_YIGINLARI and not self.lonca:
             self._kos_zorunlu(["uv", "lock", "--upgrade"], cwd=self.urun, env=temiz)
             self._kos_zorunlu(["uv", "sync", "-q"], cwd=self.urun, env=temiz)
         if self.yigin != "godot-oyun":

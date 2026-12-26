@@ -1,0 +1,48 @@
+extends SceneTree
+## Robot oyuncu: sahnesiz, tohumlu turlar oynar; bütün stratejiler tek süreçte, strateji başına bir
+## JSON satırı. godot --headless -s tests/robot/robot.gd -- <strateji başına tur>
+
+const EN_COK_ADIM: int = 2000
+
+var _takilan: int = 0
+var _puan: int = 0
+
+
+func _initialize() -> void:
+	var adet: int = int(OS.get_cmdline_user_args()[0])
+	for ad: String in Strateji.ADLAR:
+		_olc(ad, adet)
+	quit()
+
+
+func _olc(ad: String, adet: int) -> void:
+	_takilan = 0
+	_puan = 0
+	var izler: Dictionary[String, bool] = {}
+	for tohum: int in range(1, adet + 1):
+		izler[_oyna(ad, tohum)] = true
+	var ozet: Dictionary[String, Variant] = {
+		"ad": ad,
+		"tur": adet,
+		"farkli": izler.size(),
+		"takilan": _takilan,
+		"puan": _puan,
+		"iz": "".join(izler.keys()).sha256_text(),
+	}
+	print("ROBOT ", JSON.stringify(ozet))
+
+
+## Bir turu sonuna dek oynar; her hamlenin durumundan çıkan izi döner.
+func _oyna(ad: String, tohum: int) -> String:
+	var tur: {{ ozellik_sinif }} = {{ ozellik_sinif }}.new(tohum)
+	var strateji: Strateji = Strateji.new(ad, tohum)
+	var durumlar: PackedStringArray = [tur.iz()]
+	for adim: int in EN_COK_ADIM:
+		if tur.bitti_mi():
+			_puan += tur.puan
+			return "\n".join(durumlar).sha256_text()
+		if not tur.oyna(strateji.sec(tur)):
+			break
+		durumlar.append(tur.iz())
+	_takilan += 1
+	return "\n".join(durumlar).sha256_text()

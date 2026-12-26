@@ -1,0 +1,26 @@
+class_name Strateji
+extends RefCounted
+## Robotun oynama biçimleri; yalnız oyuncunun ekranda gördüğü bilgiyi kullanır.
+## Yeni strateji: ADLAR'a ad, sec() içine dal.
+
+const ADLAR: Array[String] = ["rastgele", "acgozlu"]
+
+var ad: String
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _init(strateji_adi: String, tohum: int) -> void:
+	assert(strateji_adi in ADLAR, "bilinmeyen strateji: " + strateji_adi)
+	ad = strateji_adi
+	_rng.seed = tohum
+
+
+func sec(tur: {{ ozellik_sinif }}) -> int:
+	var hucreler: Array[int] = tur.oynanir_hucreler()
+	if ad == "rastgele":
+		return hucreler[_rng.randi_range(0, hucreler.size() - 1)]
+	var en_iyi: int = hucreler[0]
+	for hucre: int in hucreler:
+		if tur.grup(hucre).size() > tur.grup(en_iyi).size():
+			en_iyi = hucre
+	return en_iyi

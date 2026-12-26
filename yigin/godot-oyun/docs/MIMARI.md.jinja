@@ -1,11 +1,16 @@
 # Mimari: {{ ad }}
 
-- Motor: Godot 4.7, GDScript statik tipli (`untyped_declaration` ve `unsafe_*` uyarıları hata). Görüntüleyici `{{ godot_render }}`.
-- Katmanlar: `src/<ozellik>/` saf oyun kuralları (`RefCounted`, sahne ve motor G/Ç'si yok, GUT birim testi);
-  `src/ana/` sahne ve girdi kabuğu (bağlama tek yerde, ana sahne). Özellikler birbirini doğrudan çağırmaz; sinyalle konuşur.
-- Test: GUT 9.7.1 başsız (`tests/unit/`); görev betikleri pytest (`tests/py/`).
-- Dağıtım: başsız dışa aktarım Linux (`x86_64`, pck gömülü) ve Windows Desktop (`.exe`, pck gömülü); itch.io butler,
-  kanal `linux` / `windows`, yalnız elle (`yayinla --onayla`).
+- Hedef: önce telefon (dikey, dokunma), aynı koddan Windows ve Linux (yatay, Steam yolu) ve web.
+- Motor: Godot 4.8, GDScript statik tipli (`untyped_declaration` ve `unsafe_*` uyarıları hata). Görüntüleyici `{{ godot_render }}`.
+- Katmanlar: `src/mantik/` saf oyun kuralları (`RefCounted`; ekran, girdi, platform, saat yok; tohumlu), `src/gorunum/`
+  çizim ve düzen, `src/ana/` ana sahne (bağlama tek yerde). Bağımlılık ana > görünüm > mantık.
+- Düzen: `yerlesim.gd` ekran boyutundan dikey ya da yatay kutuları verir; başka dosya yön sormaz. Taslak 390x844,
+  `canvas_items` + `expand`; bilgisayarda pencere 1280x720 açılır.
+- Girdi: dokunma motorda fare olayına çevrilir (`emulate_mouse_from_touch`), kod yalnız fare olayını işler.
+- Test: GUT 9.7.1 başsız (`tests/unit/mantik`, `tests/unit/sahne`), belirlenimci robot oyuncu (`tests/robot/`), bozma testi
+  (gdmutant, `boz`), görev betikleri pytest (`tests/py/`).
+- Dağıtım: başsız dışa aktarım Android (deneme imzalı APK), Windows, Linux, web; itch.io butler, kanal `linux` / `windows`,
+  yalnız elle (`yayinla --onayla`). iOS ön ayarı yok: Mac ister, açık iştir (README).
 - Sürüm: `project.godot` `config/version` tek kaynak; Windows `file_version`/`product_version` boş bırakılır (Godot oradan alır).
 - İz [K37]: her görev `.iz/kosular/` adım günlüğüne; dışa aktarım çıktıları sha256 ile; kararlar `iz/defter.jsonl`.
 - Kararlar: `docs/adr/`.

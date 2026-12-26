@@ -1,0 +1,5 @@
+# Oyundaki her görsel, ses, yazı tipi ve model: yol, kaynak, lisans. Kayıtsız dosya `kapi`yı kırar.
+[[varlik]]
+yol = "icon.svg"
+kaynak = "sablonlar deposu; elle yazılmış SVG"
+lisans = "MIT"
