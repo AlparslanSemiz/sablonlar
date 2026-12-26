@@ -99,13 +99,19 @@ def test_robot_belirlenimsiz_takilan_ve_ayni_tur_kirmizi() -> None:
 
 
 def test_altin_iz_ilk_farkin_turunu_ve_adimini_soyler(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
 ) -> None:
     iz = "TUR a tohum 1\nIZ 0\nIZ 2\nTUR a tohum 2\nIZ 0\n"
     monkeypatch.setattr(robot, "ALTIN_IZ", tmp_path / "iz.xz")
     monkeypatch.setattr(robot, "_kos", lambda *_: ([], iz))
     assert "baslamadan, adim 0" in robot.iz_denetle(iz)[0], "dosya yok"
-    robot.iz_yaz("godot")
+    monkeypatch.setattr(robot, "IZ_NEDENLERI", tmp_path / "neden.txt")
+    assert robot.iz_yaz("godot", "") == 1, "nedensiz yazilmaz"
+    assert "2/2 tur ayrildi; ilk fark: baslamadan" in capsys.readouterr().out
+    assert not robot.ALTIN_IZ.exists()
+    assert [robot.iz_yaz("godot", neden) for neden in ("ilk", "ayni iz")] == [0, 0]
+    [kayit] = robot.IZ_NEDENLERI.read_text(encoding="utf-8").splitlines()
+    assert kayit.endswith("| 2/2 tur ayrildi | ilk fark: baslamadan, adim 0 | ilk")
     assert robot.iz_denetle(iz) == []
     [fark] = robot.iz_denetle(iz.replace("IZ 2", "IZ 6"))
     assert "TUR a tohum 1, adim 1\n  beklenen: IZ 2\n  bulunan:  IZ 6" in fark

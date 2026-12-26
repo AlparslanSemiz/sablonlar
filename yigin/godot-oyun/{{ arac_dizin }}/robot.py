@@ -21,6 +21,7 @@ from . import godot as gd
 ONTANIM_TUR = 500
 EN_AZ_TUR = 10  # robot.gd IZ_TOHUMU: altin iz bu kadar turu ister
 ALTIN_IZ = Path("tests/robot/altin_iz.txt.xz")
+IZ_NEDENLERI = Path("tests/robot/altin_iz_nedenleri.txt")
 
 Olcum = dict[str, Any]
 
@@ -49,18 +50,34 @@ def iz_farki(beklenen: str, bulunan: str) -> str | None:
     return None
 
 
-def iz_yaz(godot: str) -> int:
-    """Bilerek yapilan kural degisikliginden sonra altin izi yeniler."""
-    _, iz = _kos(godot, EN_AZ_TUR)
-    ALTIN_IZ.write_bytes(lzma.compress(iz.encode(), preset=9))
-    print(f"altin iz yazildi: {ALTIN_IZ} ({iz.count('TUR ')} tur)")
+def _altin() -> str:
+    return lzma.decompress(ALTIN_IZ.read_bytes()).decode() if ALTIN_IZ.is_file() else ""
+
+
+def iz_yaz(godot: str, neden: str) -> int:
+    """Bilerek yapilan kural degisikliginden sonra altin izi yeniler, nedenini yanina ekler."""
+    eski, (_, yeni) = _altin(), _kos(godot, EN_AZ_TUR)
+    fark = iz_farki(eski, yeni)
+    if fark is None:
+        print("altin iz ayni, yazilmadi")
+        return 0
+    turlar = zip_longest(eski.split("TUR ")[1:], yeni.split("TUR ")[1:])
+    ayrilan = f"{sum(a != b for a, b in turlar)}/{yeni.count('TUR ')} tur ayrildi"
+    print(f"altin iz: {ayrilan}; ilk fark: {fark}")
+    if not neden:
+        print('IZ YAZILMADI: `robot --iz-yaz --neden "<kural neden degisti>"`')
+        return 1
+    ALTIN_IZ.write_bytes(lzma.compress(yeni.encode(), preset=9))
+    ilk = fark.partition("\n")[0]
+    with IZ_NEDENLERI.open("a", encoding="utf-8", newline="\n") as f:
+        f.write(f"{time.strftime('%Y-%m-%d')} | {ayrilan} | ilk fark: {ilk} | {neden}\n")
+    print(f"altin iz yazildi: {ALTIN_IZ}, neden: {IZ_NEDENLERI}")
     return 0
 
 
 def iz_denetle(iz: str) -> list[str]:
-    beklenen = lzma.decompress(ALTIN_IZ.read_bytes()).decode() if ALTIN_IZ.is_file() else ""
-    fark = iz_farki(beklenen, iz)
-    ipucu = "bilerek degistirdiysen `robot --iz-yaz`"
+    fark = iz_farki(_altin(), iz)
+    ipucu = "bilerek degistirdiysen `robot --iz-yaz --neden`"
     return [f"kural davranisi degisti ({ipucu}): {fark}"] if fark else []
 
 

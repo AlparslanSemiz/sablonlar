@@ -163,7 +163,8 @@ def gorev_duman(_: Sequence[str]) -> int:
 
 def gorev_robot(args: Sequence[str]) -> int:
     if "--iz-yaz" in args:
-        return godotlu("robot", robot.iz_yaz)
+        neden = " ".join(a for a in args if a != "--iz-yaz").partition("--neden")[2].strip()
+        return godotlu("robot", lambda godot: robot.iz_yaz(godot, neden))
     tur = int(args[0]) if args else robot.ONTANIM_TUR
     return godotlu("robot", lambda godot: robot.rapor(godot, tur))
 

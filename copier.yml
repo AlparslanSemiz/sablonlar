@@ -10,7 +10,7 @@ _answers_file: .copier-answers.yml
 # Karar defteri ürünündür (K37): boş başlar, copier update onu ezmez.
 _skip_if_exists:
   - iz/defter.jsonl
-  # Oyunun altın izi: örnek iz yalnız ilk üretimde gelir, `robot --iz-yaz` yeniler.
+  # Oyunun altın izi: örnek iz yalnız ilk üretimde gelir, `robot --iz-yaz --neden` yeniler.
   - tests/robot/altin_iz.txt.xz
 # Çekirdekte defter yok (kararlar docs/adr/): dosya üretilmez, eski üründeki dolu defteri update silmez.
 _exclude:
