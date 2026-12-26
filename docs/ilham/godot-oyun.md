@@ -3,6 +3,19 @@
 Amaç: kişisel, küçük masaüstü oyunları için hafif Godot 4.7 yığını (statik tipli GDScript, başsız GUT, gdtoolkit kapıları,
 Linux + Windows başsız dışa aktarım, itch.io butler). Stüdyo şablonu (plumkitegames/game-template) ayrıdır; burada kullanılmadı.
 
+## 2026-12-26: 4.8 ve mobil öncelik
+
+- **Godot 4.8**, resmî `SHA512-SUMS.txt` ile sabit ([sürüm](https://github.com/godotengine/godot/releases/tag/4.8-stable)). GUT 9.7.1 README'si 4.7 der; 4.8'de şablonun
+  testleri geçti. GUT'un 4.8 dalı çıkınca yükseltilir.
+- **Çalışan örnek:** Lonca `urunler/kapma`. Alınan genel parçalar: GUT ve şablon kurulumu, turları sayan robot, HTTPS telefon önizlemesi,
+  varlık kaydı, `build/.gdignore`. Alınmayan (oyuna özgü): gün tablosu, denge eşiği, Playwright dokunuş senaryosu.
+- **Hazır arandı** (`builtalready`): şablon kurucusu (yalnız CI imajları), ekran görüntüsü (editör MCP'leri ve eklentiler; bize iki komut yetiyor),
+  robot oyuncu (`godot_rl_agents` eğitim ister, tur saymaz), yerel HTTPS (`http-server`, `miniserve` sertifikayı dışarıdan
+  ister). Sertifika için [trustme](https://github.com/python-trio/trustme) (MIT/Apache-2.0) alındı, sunucu stdlib.
+- **Bozma testi:** [gdmutant](https://github.com/kphutt/gdmutant) 0.1.13 (MIT), GUT koşucusuyla; kendi bozma betiğimiz yok.
+- **Görüntüleyici** öntanımı `gl_compatibility` oldu: web yalnız onu çalıştırır, dört hedef aynı görüntüyü verir.
+- **Android** APK'sı Gradle'sız, `--export-debug` ile çıkar; Play'in istediği AAB ve sürüm imzası ürünün mağaza işidir.
+
 ## Aday repolar
 
 Yıldız ve son itme tarihi GitHub API'sinden (2026-11-19). Hepsi MIT; NC ya da lisanssız yok (K27: olsaydı yalnız fikir alınırdı).

@@ -10,7 +10,7 @@ Yeni ürünlerin tek kaynaktan başladığı [copier](https://copier.readthedocs
 | `python-cli` | CLI, araç, veri hattı (hedef biçim `seviye=cekirdek`; eski `prototip`/`urun` ağacı dondurulmuş) |
 | `vite-react` | Çevrimdışı uygulama (tek HTML); `platform` katmanı (IndexedDB, dosya, bildirim), PWA, isteğe bağlı Tauri masaüstü kabuğu (`masaustu`) |
 | `astro-site` | Çok dilli (TR/EN/DE), SEO'lu, çerezsiz içerik sitesi: Astro (statik) + Cloudflare Worker (güvenlik başlıkları, e-postasız iletişim formu); seçmeli modüller `blog`, `waitlist`, `alt-alan` |
-| `godot-oyun` | Küçük kişisel masaüstü oyunu: Godot 4.7, statik tipli GDScript (tipsiz bildirim derleme hatası), GUT 9.7.1 başsız test, gdformat/gdlint + `scripts/gd_olcum.py` kapıları, başsız Linux + Windows dışa aktarım, itch.io butler komutu (yalnız `yayinla --onayla` ile elle; CI'da yayın yok). İlham ve kaynaklar: `docs/ilham/godot-oyun.md` |
+| `godot-oyun` | Mobil öncelikli oyun: Godot 4.8, tek koddan Android, Windows (Steam yolu), Linux ve web; dikey/yatay düzen tek dosyada; statik tipli GDScript, GUT 9.7.1, belirlenimci robot oyuncu, bozma testi (gdmutant), iki yönde ekran görüntüsü, gdformat/gdlint ve ölçüm kapıları; ayrı repo ya da Lonca içinde (`yer`); itch.io butler komutu (yalnız `yayinla --onayla` ile elle; CI'da yayın yok). İlham ve kaynaklar: `docs/ilham/godot-oyun.md` |
 | `ts-kutuphane` | npm'de yayımlanan, yalnız ESM TypeScript kütüphanesi: düz `tsc` derleme, vitest, `publint --strict` + are-the-types-wrong paket doğrulaması, `npm version` ile sürüm, yalnız elle tetiklenen yayın (npm trusted publishing, provenance); `mcp` profili: resmî MCP SDK v2 sunucusu |
 | `hono-ssr` | Dinamik web / tam yığın: Hono SSR (`hono/jsx`) + Workers + D1 (AB); e-posta/parola girişi, D1 oturumları, JS'siz formlar (PRG), CSRF, hız sınırı; Playwright e2e (JS açık/kapalı). Seçim ve kaynaklar: `docs/ilham/fullstack-web.md` |
 
@@ -49,7 +49,9 @@ Sorular:
 | `profiller` | hono-workers (`zamanli`, `llm`, `veritabani`), python-cli (`llm`, `belge`, `veritabani`) ve ts-kutuphane (`mcp`): çoklu seçim, öntanım boş |
 | `moduller` | astro-site: `blog`, `waitlist`, `alt-alan` (çoklu seçim, öntanım boş); `alt-alan` seçiliyse `alt_alan` (öntanım `app`) |
 | `masaustu` | vite-react: Tauri masaüstü kabuğu (öntanım hayır) |
-| `godot_render` | godot-oyun: `mobile` (öntanım; küçük oyun, düşük GPU isteği) ya da `forward_plus` (gelişmiş 3D ışık) |
+| `yer` | godot-oyun: `ayri-repo` (öntanım) ya da `lonca` (Lonca'da `urunler/<ad, - yerine _>/`; iç içe pyproject, uv.lock, .github, lefthook, `iz/`, `docs/` üretilmez) |
+| `uygulama_kimligi` | godot-oyun: Android paket kimliği; mağazada ilk yayından sonra değişmez |
+| `godot_render` | godot-oyun: `gl_compatibility` (öntanım; web dahil her hedefte aynı görüntü), `mobile` (Vulkan) ya da `forward_plus` (gelişmiş 3D ışık) |
 | `itch_hedef` | godot-oyun: butler hedefi `kullanici/oyun`; öntanım `‹itch-kullanici›/<ad>` yer tutucusu, doldurulana kadar `yayinla` reddeder |
 | `ana_dil`, `site_sorumlu`, `site_adres` | astro-site: ana dil (hreflang x-default), Impressum/Datenschutz sorumlusu ve adresi. Öntanım `‹...›` yer tutucusudur; şablonda gerçek kişisel bilgi yoktur ve `mimari_denetim` yer tutucuyu (ve wrangler'daki gerçek `account_id`/`database_id` ile gerçek e-posta desenini) kırmızı sayar |
 | `ci_surum` | Ürün CI'sinin çağırdığı iş akışlarının şablon etiketi (öntanımlı `v0.6.0`; `@main` kullanılmaz; v0.6.0 iş akışları üründe `scripts/arac.py` ve `scripts/ci_adim.py` ister) |
@@ -64,7 +66,18 @@ Görev ve kapı adlarının kaynağı atölyedir (`maarif-fizik/betikler/gorev.p
 
 Belgeleme (G2.2) ve adım kataloğu (G2.4) çekirdekte: `kayit/adimlar.toml` kataloğu (`gorev.py katalog`, `gorev.py adim <ad>`), README adım tablosu ve komut listesi cog ile koddan üretilir (`gorev.py belge`; bayatsa `belge-kontrol` kırmızı, `kontrol` içinde), `testler/belge` komut ve yol varlık testi, görev rehberi `docs/rehber/`.
 
-**Dondurulanlar.** Kullanılmayan yığınlar (`hono-workers`, `vite-react`, `astro-site`, `godot-oyun`, `ts-kutuphane`, `hono-ssr`), `python-cli` profilleri (`llm`, `belge`, `veritabani`) ve eski `python-cli` ağacı (`prototip`/`urun` seviyeleri, `scripts.gorev`) silinmedi, dondurulmuştur: bakım yok, yeni özellik yok, yalnız güvenlik düzeltmesi. Dondurma dalı ya da etiketi önerisi Alp kararındadır; o zamana kadar dosyalar yerinde kalır ve kombinasyon testleri koşmaya devam eder. En yeni bağımlılıklarla `duman` koşusu elle başlatılır; yığın yeniden bakıma alınınca zamanlama geri açılır.
+**Dondurulanlar.** Kullanılmayan yığınlar (`hono-workers`, `vite-react`, `astro-site`, `ts-kutuphane`, `hono-ssr`), `python-cli` profilleri (`llm`, `belge`, `veritabani`) ve eski `python-cli` ağacı (`prototip`/`urun` seviyeleri, `scripts.gorev`) silinmedi, dondurulmuştur: bakım yok, yeni özellik yok, yalnız güvenlik düzeltmesi. Dondurma dalı ya da etiketi önerisi Alp kararındadır; o zamana kadar dosyalar yerinde kalır ve kombinasyon testleri koşmaya devam eder. En yeni bağımlılıklarla `duman` koşusu elle başlatılır; yığın yeniden bakıma alınınca zamanlama geri açılır. `godot-oyun` 26.12.2026'da yeniden bakıma alındı: Lonca oyun kolunun başlangıç şablonudur.
+
+## Lonca içinde oyun
+
+```sh
+cd ~/dev/lonca
+uvx copier@9.19.1 copy --data yigin=godot-oyun --data seviye=prototip --data yer=lonca --data ad=yeni-oyun gh:AlparslanSemiz/sablonlar urunler/yeni_oyun
+uv run python -m urunler.yeni_oyun.arac kurulum
+uv run python -m urunler.yeni_oyun.arac kontrol
+```
+
+Dizin adı Python paketidir: `ad` içindeki `-` dizinde `_` olur. `urunler/__init__.py` Lonca'da vardır.
 
 ## Seviyeler
 
@@ -157,8 +170,8 @@ Her `run:` tek satırdır (K36); çok adımlı iş (`check_gates` taban karşıl
 `copier --data-file`). Yeni yığın, profil, modül ya da soru eklemek kök kabulü genişletir: yeni kombinasyon dosyası eklenir,
 kök `python3 betikler/gorev.py kontrol` ve kök CI matrisi (`.github/workflows/ci.yml`, dizini okuyup `fromJSON` ile matris kurar; elle liste yok) onu
 kendiliğinden alır. Mevcut kombinasyonlar: her yığın x iki seviye (ts-kutuphane yalnız prototip: kütüphane ve `mcp`), hono `zamanli`/`llm`/`veritabani`, python `llm`/`belge`/`veritabani`, astro `blog,waitlist,alt-alan`,
-vite-react `masaustu`, `ts-kutuphane-prototip`, `ts-kutuphane-prototip-mcp`, `godot-oyun-prototip` (Godot gerektiren test, duman ve dışa aktarım makinede `godot`/`godot4` ya da `GODOT` yoksa
-açık `atlandı: godot yok` mesajıyla atlanır; varsa gerçekten koşar, Linux + Windows dışa aktarılır ve `yayinla`nın yer tutucu hedefi reddettiği sınanır).
+vite-react `masaustu`, `ts-kutuphane-prototip`, `ts-kutuphane-prototip-mcp`, `godot-oyun-prototip`, `godot-oyun-prototip-lonca` (Godot gerektiren test, duman, robot ve dışa aktarım makinede `godot`/`godot4` ya da `GODOT` yoksa
+açık `atlandı: godot yok` mesajıyla atlanır; varsa gerçekten koşar, Linux, Windows ve web dışa aktarılır ve `yayinla`nın yer tutucu hedefi reddettiği sınanır).
 
 `python3 betikler/gorev.py dene <yigin> <seviye> --veri-dosyasi <dosya>` bir kombinasyonu geçici dizinde üretir, kurar, ürün
 kontrol görevini (`npm run kontrol` (python-cli: `uv run python -m scripts.gorev kontrol`)) (ilk adım `check_gates`) koşar ve (urun seviyesinde) kapıları **bilerek kırar**; sonda `copier update`
