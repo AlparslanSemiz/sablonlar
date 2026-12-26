@@ -72,12 +72,15 @@ Belgeleme (G2.2) ve adım kataloğu (G2.4) çekirdekte: `kayit/adimlar.toml` kat
 
 ```sh
 cd ~/dev/lonca
-uvx copier@9.19.1 copy --data yigin=godot-oyun --data seviye=prototip --data yer=lonca --data ad=yeni-oyun gh:AlparslanSemiz/sablonlar urunler/yeni_oyun
+uvx copier@9.19.1 copy --data yigin=godot-oyun --data seviye=prototip --data yer=lonca --data ad=yeni-oyun --vcs-ref v0.9.0 gh:AlparslanSemiz/sablonlar urunler/yeni_oyun
 uv run python -m urunler.yeni_oyun.arac kurulum
 uv run python -m urunler.yeni_oyun.arac kontrol
 ```
 
 Dizin adı Python paketidir: `ad` içindeki `-` dizinde `_` olur. `urunler/__init__.py` Lonca'da vardır.
+
+- **Kayıt:** Lonca her Python modülü için `omurga/kaynaklar.toml`da `[[yazilan]]` ister. `copier copy` sekiz kaydı bu oyunun adıyla sonda basar (kaynak `ortak/lonca-kayit.toml.jinja`); dosyanın sonuna olduğu gibi yapıştır.
+- **`arac/` ve `tests/py/` elle düzenlenmez:** copier çıktısıdır; düzeltme şablona yapılır, `copier update` ile gelir. Oyuna özgü ayar oyunun dosyasındadır (denge eşiği `tests/robot/strateji.gd`).
 
 ## Seviyeler
 
@@ -129,7 +132,7 @@ Her ürün `ortak/iz`'in kopyasını `iz/` altında taşır (jinja include; tek 
 | TS (hono-workers, vite-react, astro-site, ts-kutuphane, hono-ssr) | `npm run kontrol` = `node scripts/kontrol.ts <kapılar>` (her kapı `npm run <kapı>`) | `kapilariKos` -> `eksikAdimlar` (TS `iz kontrol` eşi; `node iz/cli.ts kontrol --gerekli ...`) |
 | python-cli, godot-oyun | `uv run python -m scripts.gorev kontrol` | `python -m iz kontrol --kosu <koşu> --gerekli <kapılar>` |
 
-Karar defteri `iz/defter.jsonl` (dondurulmuş yığınlar; çekirdekte yok) ürünlerde boş başlar ve `copier.yml` `_skip_if_exists` ile güncellemede ezilmez; `iz` kapısı hash zincirini doğrular. Defter yazımı kilitlidir (Python `fcntl.flock`, TS `O_EXCL` kilit dosyası `iz/defter.jsonl.kilit`); iki dilde eşzamanlı yazma testi vardır. Ayrıntı: `ortak/iz/README.md`.
+Karar defteri `iz/defter.jsonl` (dondurulmuş yığınlar; çekirdekte yok) ürünlerde boş başlar ve `copier.yml` `_skip_if_exists` ile güncellemede ezilmez; `iz` kapısı hash zincirini doğrular. Defter yazımı kilitlidir (Python `fcntl.flock`, Windows'ta `msvcrt`, TS `O_EXCL` kilit dosyası `iz/defter.jsonl.kilit`); iki dilde eşzamanlı yazma testi vardır. Ayrıntı: `ortak/iz/README.md`.
 
 ## Şablon düzeltmelerini almak (`copier update`)
 

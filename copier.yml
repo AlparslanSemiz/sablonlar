@@ -29,6 +29,12 @@ _exclude:
   - "{% if yigin == 'godot-oyun' and yer != 'lonca' %}/__init__.py{% endif %}"
   - "{% if yigin == 'godot-oyun' and yer != 'lonca' %}/scripts/__main__.py{% endif %}"
 
+# Lonca kipinde üretimden sonra: yapıştırılacak kayıtlar (Lonca'nın kontrolü kayıtsız modülde kırmızıdır).
+_message_after_copy: |
+  {% if yer == 'lonca' %}Lonca'nın `omurga/kaynaklar.toml` dosyasının sonuna ekle:
+
+  {% include 'ortak/lonca-kayit.toml.jinja' %}{% endif %}
+
 # Güncellemeden (copier update) sonra gösterilir: kapıları çalıştır, üretilen anlık görüntüleri yenile.
 _message_after_update: >-
   Güncelleme bitti. Önce `{% if seviye == 'cekirdek' %}.venv/bin/python betikler/gorev.py kontrol{% elif yer == 'lonca' %}uv run python -m {{ arac_paketi }} kontrol{% elif yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır; tip ya da openapi farkında

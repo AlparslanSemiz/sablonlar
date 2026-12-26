@@ -62,6 +62,12 @@ BASSIZ = ("--headless", "--audio-driver", "Dummy", "--path", ".")
 # Yalniz `goruntu`: gercek cizim pencere ister; pencere ekranin disinda acilir.
 EKRAN_DISI = ("--position", "6000,6000", "--audio-driver", "Dummy", "--path", ".")
 HATA_RE = re.compile(r"SCRIPT ERROR|^ERROR:|Parse Error", re.MULTILINE)
+SURE = 600  # saniye; asilmasi takilan Godot demektir
+# Godot cikista `adb kill-server` cagirir; gelistiricinin telefon baglantisini kesmesin.
+ORTAM = os.environ | {
+    "ANDROID_ADB_SERVER_PORT": "5999",
+    "ADB_SERVER_SOCKET": "tcp:127.0.0.1:5999",
+}
 YER_TUTUCU = "‹"
 SURUM_RE = re.compile(r'^config/version="([^"]*)"', re.MULTILINE)
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
@@ -93,8 +99,17 @@ def godot_bul() -> str | None:
 
 
 def godot_surumu(godot: str) -> str:
-    sonuc = subprocess.run([godot, "--version"], capture_output=True, text=True, check=False)
-    return sonuc.stdout.strip().splitlines()[-1] if sonuc.stdout.strip() else ""
+    cikti = _sureli([godot, "--version"], 60).stdout.strip()
+    return cikti.splitlines()[-1] if cikti else ""
+
+
+def _sureli(komut: list[str], sure: int) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(
+            komut, capture_output=True, encoding="utf-8", timeout=sure, env=ORTAM, check=False
+        )
+    except subprocess.TimeoutExpired:
+        raise GodotHatasi(f"{sure} sn'de bitmedi, durduruldu: {shlex.join(komut)}") from None
 
 
 def kos(godot: str, *args: str, bayraklar: tuple[str, ...] = BASSIZ) -> tuple[int, str]:
@@ -103,7 +118,7 @@ def kos(godot: str, *args: str, bayraklar: tuple[str, ...] = BASSIZ) -> tuple[in
     Path("build/.gdignore").touch()  # yoksa Godot kendi ciktisini varlik sanip pakete koyar
     komut = [godot, *bayraklar, *args]
     print(f"+ {shlex.join(komut)}", flush=True)
-    sonuc = subprocess.run(komut, capture_output=True, encoding="utf-8", check=False)
+    sonuc = _sureli(komut, SURE)
     cikti = sonuc.stdout + sonuc.stderr
     return sonuc.returncode or int(bool(HATA_RE.search(cikti))), cikti
 

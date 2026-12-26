@@ -49,7 +49,6 @@ PAKETLER = {
     "linux": ("Linux", f"{AD}.x86_64", "--export-release"),
     "web": ("Web", "index.html", "--export-release"),
 }
-MASAUSTU = ("linux", "windows")
 
 # Gorev adi -> sirayla kosan tek satirlik komutlar (ilk kirmizida durur).
 KOMUTLAR: Mapping[str, Sequence[str]] = {
@@ -94,7 +93,7 @@ KONTROL = (
     "duman",
     "robot",
 {%- if seviye == 'urun' %}
-    "export",
+    "paket linux windows",
 {%- endif %}
 )
 
@@ -231,16 +230,19 @@ def gorev_yayinla(args: Sequence[str]) -> int:
         return 0
     eksik = [k[2] for k in komutlar if not Path(k[2]).is_dir()]
     if eksik or shutil.which("butler") is None:
-        sys.stderr.write(f"HATA: once export (eksik: {eksik}) ve butler kurulumu (butler login)\n")
+        sys.stderr.write(f"HATA: once `paket linux windows` (eksik: {eksik}) ve `butler login`\n")
         return 1
     return next((k for k in (subprocess.run(k, check=False).returncode for k in komutlar) if k), 0)
 
 
 def gorev_kurulum(_: Sequence[str]) -> int:
 {%- if not lonca %}
-    for komut in (["uv", "sync", "--locked"], ["lefthook", "install"]):
-        if kod := subprocess.run(komut, check=False).returncode:
-            return kod
+    if kod := calistir_komut("uv sync --locked"):
+        return kod
+    if shutil.which("lefthook") is None:
+        print("UYARI: lefthook yok; commit oncesi kanca kurulmadi")
+    elif kod := calistir_komut("lefthook install"):
+        return kod
 {%- endif %}
     print(gd.godot_kur())
     print(gd.gut_kur())
@@ -283,16 +285,16 @@ ISLEVLER: Mapping[str, Callable[[Sequence[str]], int]] = {
     "boz": gorev_boz,
     "goruntu": gorev_goruntu,
     "paket": gorev_paket,
-    "export": lambda args: gorev_paket(args or MASAUSTU),
     "telefon": gorev_telefon,
     "yayinla": gorev_yayinla,
 }
 
 
-def tek_gorev(ad: str, args: Sequence[str]) -> int:
+def tek_gorev(gorev: str, args: Sequence[str]) -> int:
+    ad, *ek = gorev.split()  # KONTROL girdisi arguman tasiyabilir
     if ad in ISLEVLER:
         try:
-            return ISLEVLER[ad](args)
+            return ISLEVLER[ad]([*ek, *args])
         except gd.GodotHatasi as hata:
             sys.stderr.write(f"HATA: {hata}\n")
             return 1

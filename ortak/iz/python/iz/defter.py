@@ -1,13 +1,34 @@
 """Karar defteri: append-only JSONL, her kayıt öncekinin sha256'sını taşır."""
 from __future__ import annotations
 
-import fcntl
 import hashlib
 import json
 import os
+import sys
+import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, cast
+from typing import IO, Any, cast
+
+if sys.platform == "win32":
+    import msvcrt
+
+    def _kilit(f: IO[str], al: bool) -> None:
+        """Windows kilidi zorunludur (okumayı da engeller): defterin çok ötesindeki tek bayt kilitlenir."""
+        os.lseek(f.fileno(), 0x7FFFFFF0, os.SEEK_SET)
+        while True:
+            try:
+                return msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK if al else msvcrt.LK_UNLCK, 1)
+            except PermissionError:  # başka süreçte; flock gibi sırası gelene dek bekler
+                time.sleep(0.02)
+else:
+    import fcntl
+
+    def _kilit(f: IO[str], al: bool) -> None:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX if al else fcntl.LOCK_UN)
+
 
 Yol = str | os.PathLike[str]
 SIFIR = "0" * 64
@@ -40,40 +61,46 @@ def capa_yaz(yol: Yol, hash_: str) -> None:
     """Son kaydın hash'i ayrı dosyada: kuyruk kesmeyi dogrula() yakalar."""
     c = capa_yolu(yol)
     gecici = c.with_name(c.name + ".tmp")
-    gecici.write_text(hash_ + "\n", encoding="utf-8")
+    gecici.write_text(hash_ + "\n", encoding="utf-8", newline="\n")
     os.replace(gecici, c)
+
+
+@contextmanager
+def _kilitli(p: Path) -> Iterator[IO[str]]:
+    with p.open("a+", encoding="utf-8", newline="\n") as f:
+        _kilit(f, True)
+        try:
+            yield f
+        finally:
+            _kilit(f, False)
 
 
 def ekle(yol: Yol, tur: str, ozne: str, karar: str, gerekce: str, kim: str, anahtar: str,
          zaman: str | None = None) -> dict[str, Any]:
-    """Kilit altında okuyup ekler: süreçler arası okuma+yazma tek parça (flock)."""
+    """Kilit altında okuyup ekler: süreçler arası okuma+yazma tek parça."""
     p = Path(yol)
     p.parent.mkdir(parents=True, exist_ok=True)
-    with p.open("a+", encoding="utf-8") as f:
-        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
-        try:
-            hatalar = dogrula(p)
-            if hatalar:
-                raise DefterHatasi(f"defter bozuk, ekleme reddedildi: {hatalar[0]}")
-            f.seek(0)
-            satirlar = [s for s in f.read().split("\n") if s != ""]
-            onceki = SIFIR
-            for s in satirlar:
-                k = json.loads(s)
-                if k.get("anahtar") == anahtar:
-                    raise DefterHatasi(f"anahtar zaten var: {anahtar}")
-                onceki = k["hash"]
-            zaman = zaman or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-            kayit: dict[str, Any] = dict(sira=len(satirlar) + 1, onceki=onceki, tur=tur, ozne=ozne,
-                                         karar=karar, gerekce=gerekce, kim=kim, anahtar=anahtar, zaman=zaman)
-            kayit["hash"] = ozet(kayit)
-            f.seek(0, os.SEEK_END)
-            f.write(kanonik(kayit) + "\n")
-            f.flush()
-            os.fsync(f.fileno())
-            capa_yaz(p, kayit["hash"])
-        finally:
-            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
+    with _kilitli(p) as f:
+        hatalar = dogrula(p)
+        if hatalar:
+            raise DefterHatasi(f"defter bozuk, ekleme reddedildi: {hatalar[0]}")
+        f.seek(0)
+        satirlar = [s for s in f.read().split("\n") if s != ""]
+        onceki = SIFIR
+        for s in satirlar:
+            k = json.loads(s)
+            if k.get("anahtar") == anahtar:
+                raise DefterHatasi(f"anahtar zaten var: {anahtar}")
+            onceki = k["hash"]
+        zaman = zaman or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        kayit: dict[str, Any] = dict(sira=len(satirlar) + 1, onceki=onceki, tur=tur, ozne=ozne,
+                                     karar=karar, gerekce=gerekce, kim=kim, anahtar=anahtar, zaman=zaman)
+        kayit["hash"] = ozet(kayit)
+        f.seek(0, os.SEEK_END)
+        f.write(kanonik(kayit) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+        capa_yaz(p, kayit["hash"])
     return kayit
 
 

@@ -1,10 +1,11 @@
 """Kapi uyumu (stdlib): esik, statik tip, surum, katman, varlik ve hedef kurallari korunuyor.
 
 - gdlintrc: max-file-lines ve function-arguments-number .kapi-esikler.toml esiklerini asmaz
-- project.godot: tipsiz bildirim hata (untyped_declaration=2), surum semver, Godot ana surumu
+- project.godot: tip uyarilari hata ve kapatilmamis, surum semver, Godot ana surumu
 - export_presets.cfg: Windows file_version/product_version bos (bossa config/version kullanilir),
   Android, Windows, Linux ve web on ayari var (tek kod, dort hedef)
-- src/mantik: ekran, girdi, platform ve tohumsuz rastgelelik yok (kural her hedefte ayni)
+- src/mantik: ekran, girdi, platform, dosya, ust katman ve tohumsuz rastgelelik yok; her dosyanin
+  sinif adi tests/unit/mantik altindaki bir testte gecer
 - varliklar.toml: her gorsel, ses, yazi tipi ve modelin kaynagi ile lisansi yazili
 """
 
@@ -18,20 +19,27 @@ from . import godot as gd
 
 LINT_ESIKLERI = {"max-file-lines": "dosya_satir", "function-arguments-number": "parametre"}
 HEDEFLER = ("Android", "Windows Desktop", "Linux", "Web")
-SAHNE = re.compile(
-    r"^extends\s+(?:Node|Control|CanvasItem|CanvasLayer|Sprite|Area|Label|Button)", re.MULTILINE
-)
+MANTIK_TABANI = {"RefCounted", "Resource"}  # ve src/mantik'in kendi siniflari
+TABAN = re.compile(r"\bextends\s+([^\s:]+)")
+SINIF = re.compile(r"^class_name\s+(\w+)", re.MULTILINE)
+IC_SINIF = re.compile(r"^\s*class\s+(\w+)", re.MULTILINE)
 PLATFORM = re.compile(
     r"\b(Input\w*|DisplayServer|RenderingServer|JavaScriptBridge|Engine|OS|Time)\."
     r"|\bget_(?:viewport|tree|window)\b"
+    r"|\b(?:FileAccess|DirAccess|ConfigFile|ResourceLoader|ResourceSaver)\b|(?<![.\w])(?:pre)?load\("
 )
+METIN_YORUM = re.compile(r"""("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|#.*""")
 # Genel uretec: nesnesiz randi() ve dizilerin shuffle()/pick_random()'u tohum almaz.
 TOHUMSUZ = re.compile(
     r"(?<![.\w])(?:rand(?:i|f|fn|i_range|f_range)|randomize)\(|\.(?:shuffle|pick_random)\("
 )
 VARLIK = re.compile(r"\.(?:svg|png|jpe?g|webp|wav|ogg|mp3|ttf|otf|woff2?|glb|gltf)$", re.IGNORECASE)
 URETILEN = frozenset((".godot", ".arac", ".venv", "addons", "build"))
-TIP_AYARI = "gdscript/warnings/untyped_declaration=2"
+UYARI = re.compile(r"^gdscript/warnings/([\w./]+)=(.*)$", re.MULTILINE)
+UYARILAR = {
+    **dict.fromkeys(("untyped_declaration", "unsafe_property_access", "unsafe_method_access"), 2),
+    **{"unsafe_call_argument": 2, "unsafe_cast": 1},
+}
 
 
 def gdlintrc_denetle(kok: Path, esikler: dict[str, int]) -> list[str]:
@@ -48,9 +56,13 @@ def gdlintrc_denetle(kok: Path, esikler: dict[str, int]) -> list[str]:
 
 def proje_denetle(kok: Path) -> list[str]:
     metin = (kok / "project.godot").read_text(encoding="utf-8")
-    hatalar: list[str] = []
-    if not re.search(rf"^{re.escape(TIP_AYARI)}$", metin, re.MULTILINE):
-        hatalar.append(f"project.godot: statik tip kapisi kapali ({TIP_AYARI} yok)")
+    uyari = {ad: {"true": 1, "1": 1, "2": 2}.get(d, 0) for ad, d in UYARI.findall(metin)}
+    en_az = dict.fromkeys(uyari, 1) | UYARILAR  # yazilmis hicbir uyari kapatilamaz
+    hatalar = [
+        f"project.godot: statik tip kapisi gevsek: gdscript/warnings/{ad} en az {duzey} olmali"
+        for ad, duzey in en_az.items()
+        if uyari.get(ad, 0) < duzey
+    ]
     try:
         surum = gd.oyun_surumu(kok / "project.godot")
         if not gd.SEMVER_RE.match(surum):
@@ -84,15 +96,36 @@ def hedef_denetle(kok: Path) -> list[str]:
     ]
 
 
+def _kodlar(dizin: Path, desen: str = "*.gd") -> dict[str, str]:
+    """{dosya: kod}; yorum cikar, metnin ici bosalir (metindeki `#` ve `OS.` yaniltmasin)."""
+    return {
+        y.name: METIN_YORUM.sub(lambda m: '""' if m[1] else "", y.read_text(encoding="utf-8"))
+        for y in sorted(dizin.rglob(desen))
+    }
+
+
 def mantik_denetle(kok: Path) -> list[str]:
-    dosyalar = sorted((kok / "src/mantik").rglob("*.gd"))
-    hatalar = [] if dosyalar else ["src/mantik: kural dosyasi yok"]
-    for dosya in dosyalar:
-        kod = re.sub(r"#.*", "", dosya.read_text(encoding="utf-8"))
-        if SAHNE.search(kod) or PLATFORM.search(kod):
-            hatalar.append(f"src/mantik/{dosya.name}: ekrana, girdiye ya da platforma bagli")
-        if TOHUMSUZ.search(kod):
-            hatalar.append(f"src/mantik/{dosya.name}: tohumsuz rastgelelik")
+    kodlar = _kodlar(kok / "src/mantik")
+    hatalar = [] if kodlar else ["src/mantik: kural dosyasi yok"]
+    izinli = MANTIK_TABANI.union(*(SINIF.findall(k) + IC_SINIF.findall(k) for k in kodlar.values()))
+    ust = [_kodlar(kok / "src" / katman) for katman in ("gorunum", "ana")]
+    ust_adlar = {ad for katman in ust for kod in katman.values() for ad in SINIF.findall(kod)}
+    testler = "\n".join(_kodlar(kok / "tests/unit/mantik", "test_*.gd").values())
+    for ad, kod in kodlar.items():
+        kelimeler = set(re.findall(r"\w+", kod))
+        tabanlar = set(TABAN.findall(kod))
+        siniflar = SINIF.findall(kod)
+        kosullar = {
+            "ekrana, girdiye, dosyaya ya da platforma bagli": PLATFORM.search(kod),
+            "yalniz RefCounted, Resource ya da kural sinifi genisletir": tabanlar - izinli,
+            "ust katmani (src/gorunum, src/ana) kullanir": kelimeler & ust_adlar,
+            "tohumsuz rastgelelik": TOHUMSUZ.search(kod),
+            "class_name yok": not siniflar,
+            "sinif adi hicbir kural testinde gecmiyor": not re.search(
+                rf"\b(?:{'|'.join(siniflar)})\b", testler
+            ),
+        }
+        hatalar += [f"src/mantik/{ad}: {neden}" for neden, var in kosullar.items() if var]
     return hatalar
 
 

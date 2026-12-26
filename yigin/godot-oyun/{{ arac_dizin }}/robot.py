@@ -2,7 +2,7 @@
 
 Kirmizi: coken surec, takilan tur, iki kosunun izinin farkli olmasi ya da birbirinin ayni turlar.
 Surec acmak pahali, tur ucuz: tur sayisi artinca surec sayisi artmaz.
-Denge olcutu oyuna ozgudur; oyun kendi esigini `sorunlar` icine ekler.
+Denge esigi oyunundur: tests/robot/strateji.gd EN_AZ_PUAN; altinda kalan strateji de kirmizi.
 """
 
 from __future__ import annotations
@@ -10,12 +10,13 @@ from __future__ import annotations
 import json
 import time
 from concurrent.futures import ThreadPoolExecutor
+from typing import Any
 
 from . import godot as gd
 
 ONTANIM_TUR = 500
 
-Olcum = dict[str, int | str]
+Olcum = dict[str, Any]
 
 
 def olcumler(cikti: str) -> list[Olcum]:
@@ -37,6 +38,8 @@ def sorunlar(ilk: Olcum, ikinci: Olcum) -> list[str]:
         bulunan.append(f"{ad}: ayni tohumlar iki kosuda farkli oynadi (belirlenimci degil)")
     if ilk["takilan"]:
         bulunan.append(f"{ad}: {ilk['takilan']} tur takildi")
+    if ilk["puan"] < ilk["en_az"] * ilk["tur"]:
+        bulunan.append(f"{ad}: tur basina puan {ilk['puan'] / ilk['tur']:.1f} < {ilk['en_az']}")
     if ilk["farkli"] != ilk["tur"]:
         bulunan.append(f"{ad}: {ilk['tur']} turun yalniz {ilk['farkli']} tanesi farkli")
     return bulunan
@@ -52,7 +55,7 @@ def rapor(godot: str, tur: int = ONTANIM_TUR) -> int:
     hatalar = []
     print("| strateji | tur | ortalama puan | takilan | iz |\n|---|---|---|---|---|")
     for a, b in zip(ilk, ikinci, strict=True):
-        ortalama = float(a["puan"]) / tur
+        ortalama = a["puan"] / tur
         print(f"| {a['ad']} | {tur} | {ortalama:.1f} | {a['takilan']} | {str(a['iz'])[:12]} |")
         hatalar += sorunlar(a, b)
     print(f"robot: {2 * tur * len(ilk)} tur, 2 surec, {sure:.1f} sn")

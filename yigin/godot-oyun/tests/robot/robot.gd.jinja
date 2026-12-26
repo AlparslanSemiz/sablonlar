@@ -27,6 +27,7 @@ func _olc(ad: String, adet: int) -> void:
 		"farkli": izler.size(),
 		"takilan": _takilan,
 		"puan": _puan,
+		"en_az": Strateji.EN_AZ_PUAN[ad],
 		"iz": "".join(izler.keys()).sha256_text(),
 	}
 	print("ROBOT ", JSON.stringify(ozet))

@@ -3,6 +3,8 @@ extends Control
 ## Ana sahne: ince kabuk. Girdiyi kurala, kuralın sonucunu görüntüye bağlar.
 
 var tur: {{ ozellik_sinif }}
+## Pencere pikselinde çentiksiz alan; test kendi çentiğini buradan verir.
+var guvenli_oku: Callable = _cihazin_guvenli_alani
 
 @onready var _baslik: Label = $Baslik
 @onready var _tahta: {{ ozellik_sinif }}Gorunum = $Tahta
@@ -24,10 +26,21 @@ func basla(tohum: int) -> void:
 
 
 func _yerlestir() -> void:
-	var duzen: Yerlesim = Yerlesim.sec(size)
+	var pencere: Window = get_window()
+	var taslak: Vector2i = Yerlesim.taslak(pencere.size)
+	if pencere.content_scale_size != taslak:
+		pencere.content_scale_size = taslak  # boyut değişir, `resized` buraya döner
+	var piksel: Rect2 = guvenli_oku.call()
+	var sahneye: Transform2D = pencere.get_screen_transform().affine_inverse()
+	var duzen: Yerlesim = Yerlesim.sec(size, sahneye * piksel)
 	_yerine_koy(_baslik, duzen.baslik)
 	_yerine_koy(_tahta, duzen.tahta)
 	_yerine_koy(_dugme, duzen.dugme)
+
+
+## Bilgisayarda ve webde pencerenin tamamı kullanılır (boş alan).
+func _cihazin_guvenli_alani() -> Rect2:
+	return DisplayServer.get_display_safe_area() if OS.has_feature("mobile") else Rect2i()
 
 
 func _yerine_koy(parca: Control, kutu: Rect2) -> void:
