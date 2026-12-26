@@ -244,8 +244,11 @@ def test_kapi_sablon_yesil() -> None:
 @pytest.fixture
 def proje(tmp_path: Path) -> Path:
     dosyalar = ("gdlintrc", "project.godot", "export_presets.cfg", ".kapi-esikler.toml")
-    for ad in (*dosyalar, "varliklar.toml", "icon.svg"):
+    for ad in (*dosyalar, "icon.svg"):
         (tmp_path / ad).write_text((KOK / ad).read_text(encoding="utf-8"), encoding="utf-8")
+    # Oyunun öteki varlıkları kopyalanmaz; kayıt da yalnız kopyalananı söyler.
+    kayit = '[[varlik]]\nyol = "icon.svg"\nkaynak = "deneme"\nlisans = "MIT"\n'
+    (tmp_path / "varliklar.toml").write_text(kayit, encoding="utf-8")
     kural = tmp_path / "src/mantik/kural.gd"
     kural.parent.mkdir(parents=True)
     kural.write_text("class_name Kural\nextends RefCounted\n", encoding="utf-8")
