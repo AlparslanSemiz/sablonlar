@@ -72,15 +72,15 @@ Belgeleme (G2.2) ve adım kataloğu (G2.4) çekirdekte: `kayit/adimlar.toml` kat
 
 ```sh
 cd ~/dev/lonca
-uvx copier@9.19.1 copy --data yigin=godot-oyun --data seviye=prototip --data yer=lonca --data ad=yeni-oyun --vcs-ref v0.9.0 gh:AlparslanSemiz/sablonlar urunler/yeni_oyun
+uvx copier@9.19.1 copy --defaults --data yigin=godot-oyun --data seviye=prototip --data yer=lonca --data ad=yeni-oyun --vcs-ref v0.9.0 gh:AlparslanSemiz/sablonlar urunler/yeni_oyun
 uv run python -m urunler.yeni_oyun.arac kurulum
 uv run python -m urunler.yeni_oyun.arac kontrol
 ```
 
 Dizin adı Python paketidir: `ad` içindeki `-` dizinde `_` olur. `urunler/__init__.py` Lonca'da vardır.
 
-- **Kayıt:** Lonca her Python modülü için `omurga/kaynaklar.toml`da `[[yazilan]]` ister. `copier copy` sekiz kaydı bu oyunun adıyla sonda basar (kaynak `ortak/lonca-kayit.toml.jinja`); dosyanın sonuna olduğu gibi yapıştır.
-- **`arac/` ve `tests/py/` elle düzenlenmez:** copier çıktısıdır; düzeltme şablona yapılır, `copier update` ile gelir. Oyuna özgü ayar oyunun dosyasındadır (denge eşiği `tests/robot/strateji.gd`).
+- **Kayıt:** Lonca her Python modülü için `omurga/kaynaklar.toml`da `[[yazilan]]` ister. `copier copy` sekiz kaydı bu oyunun adıyla sonda basar (kaynak `ortak/lonca-kayit.toml.jinja`); dosyanın sonuna olduğu gibi yapıştır, sonra `uv run cog -r -I . alanlar/yetenekler.md` koş.
+- **`arac/` ve `tests/py/` elle düzenlenmez:** copier çıktısıdır; düzeltme şablona yapılır, `copier update` ile gelir. Oyuna özgü ayar oyunun dosyasındadır (denge sınırı `tests/robot/strateji.gd`).
 
 ## Seviyeler
 

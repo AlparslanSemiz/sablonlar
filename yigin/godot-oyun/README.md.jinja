@@ -10,8 +10,9 @@ Mobil öncelikli Godot 4.8 oyunu; aynı koddan Android, Windows (Steam yolu), Li
 |---|---|
 | `{{ komut }} kurulum` | {% if yer != 'lonca' %}uv ortamı, lefthook, {% endif %}Godot 4.8 (yoksa `.arac/`e iner) ve GUT 9.7.1; sağlaması doğrulanarak |
 | `… kontrol` | Bütün kapılar: kural, biçim, lint, ölçüm, pytest, GUT, duman, robot |
-| `… test` · `… robot [tur]` | GUT testleri · her strateji aynı tohumlarla iki süreçte oynar; iz farklıysa, tur takılırsa, turlar aynıysa ya da ortalama puan `EN_AZ_PUAN` altındaysa kırmızı |
-| `… boz [taban]` · `… boz --hepsi` | Kuralları tek tek bozar; testin fark etmediği her bozma kırmızıdır. Öntanım `origin/main`e göre değişen satırlar; satır silinmiş, test zayıflamış ya da `origin/main` yoksa hepsi. Rapor `build/boz.html` |
+| `… robot --iz-yaz` | Altın izi yeniler; yalnız bilerek yapılan kural değişikliğinden sonra |
+| `… test` · `… robot [tur]` | GUT testleri · her strateji aynı tohumlarla iki süreçte oynar; iz farklıysa, tur takılırsa, turlar aynıysa, ortalama puan sınır dışıysa ya da oyun altın izi yinelemiyorsa kırmızı (ilk farkı tur ve adımla söyler) |
+| `… boz [taban]` · `… boz --hepsi` | Kuralları tek tek bozar; testin fark etmediği her bozma kırmızıdır. Öntanım `origin/main`e göre değişen satırlar; satır silinmiş, kural testi değişmiş ya da `origin/main` yoksa hepsi. Rapor `build/boz.html` |
 | `… goruntu` | Dikey (390x844) ve yatay (1280x720) ekran görüntüsü, `build/goruntu/`; ekranı olan makinede, pencere ekran dışında açılır |
 | `… sablon-kur [dosya.tpz]` | Dışa aktarma şablonları; inmiş arşiv verilirse 1,3 GB yeniden inmez |
 | `… paket [android] [windows] [linux] [web]` | `build/<kanal>/`; ad verilmezse dördü. Android deneme imzalıdır, mağazaya gitmez |
@@ -22,7 +23,7 @@ Godot `GODOT` değişkeninde, PATH'te, `.arac/`de ya da `~/tools/godot`'ta aran�
 
 ## Kod
 
-- `src/mantik`: kurallar. Ekranı, girdiyi, platformu ve saati bilmez; rastgelelik tohumludur. `kapi` zorlar.
+- `src/mantik`: kurallar. Ekranı, girdiyi, platformu ve saati bilmez; rastgelelik tohumludur. `kapi` zorlar; kapı dalgınlığı yakalar, kasıtlı kandırmayı (ör. `Expression`, `source_code`) denetçi yakalar.
 - `src/gorunum`: çizim. Dikey ve yatay düzeni yalnız `yerlesim.gd` seçer.
 - `src/ana`: ana sahne; girdiyi kurala, sonucu görüntüye bağlar.
 - `tests/unit/mantik` hızlı kural testleri (`boz` bunları koşar) · `tests/unit/sahne` sahneyi açan testler · `tests/robot` robot oyuncu ve ekran görüntüsü · `tests/py` görev betikleri.
@@ -42,7 +43,7 @@ Godot `GODOT` değişkeninde, PATH'te, `.arac/`de ya da `~/tools/godot`'ta aran�
 | `src/ana/ana.gd`, `src/ana/ana.tscn` | Kendi parçaların; `basla(tohum)`, `tur` ve `_yerlestir` kalır |
 | `tests/unit/mantik/test_{{ ozellik_py }}.gd` | Kendi kural testlerin; her `src/mantik` sınıfı bir testte geçer |
 | `tests/unit/sahne/test_ana.gd`, `test_yerlesim.gd` | Kendi parçaların; 48 dp hedef, 12 sp yazı, çentik ve tek dokunma sinyali sınavı kalır |
-| `tests/robot/strateji.gd` | Kendi stratejilerin ve denge eşiğin (`EN_AZ_PUAN`) |
+| `tests/robot/strateji.gd` | Kendi stratejilerin ve denge sınırın (`EN_AZ_PUAN`, `EN_COK_PUAN`); sonra `robot --iz-yaz` |
 | `tests/robot/goruntu.gd` | Yalnız görüntüden önce oynanan hamleler |
 
 Robot (`tests/robot/robot.gd`) kural sınıfından şunu ister: `_init(tohum: int)`, `puan: int`, `bitti_mi() -> bool`, `oyna(hamle) -> bool` (geçersiz hamle `false`), `iz() -> String` (turun tam durumu). `Strateji.sec(tur)` sıradaki hamleyi döner. Sınıf adı değişince `robot.gd`deki ad da değişir.

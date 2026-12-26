@@ -4,8 +4,9 @@ extends RefCounted
 ## Yeni strateji: ADLAR'a ad, sec() içine dal.
 
 const ADLAR: Array[String] = ["rastgele", "acgozlu"]
-## Denge eşiği: tur başına en az ortalama puan. Altına düşen strateji `robot`u kırmızı yapar.
-const EN_AZ_PUAN: Dictionary[String, float] = {"rastgele": 100.0, "acgozlu": 200.0}
+## Denge sınırı: tur başına ortalama puan. Dışına çıkan strateji `robot`u kırmızı yapar.
+const EN_AZ_PUAN: Dictionary[String, float] = {"rastgele": 250.0, "acgozlu": 300.0}
+const EN_COK_PUAN: Dictionary[String, float] = {"rastgele": 420.0, "acgozlu": 480.0}
 
 var ad: String
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()

@@ -2,19 +2,25 @@
 
 Kirmizi: coken surec, takilan tur, iki kosunun izinin farkli olmasi ya da birbirinin ayni turlar.
 Surec acmak pahali, tur ucuz: tur sayisi artinca surec sayisi artmaz.
-Denge esigi oyunundur: tests/robot/strateji.gd EN_AZ_PUAN; altinda kalan strateji de kirmizi.
+Denge siniri oyunundur: tests/robot/strateji.gd EN_AZ_PUAN ve EN_COK_PUAN; disina cikan kirmizi.
+Altin iz: strateji basina ilk 10 tohumun adimlari saklanan dosyadakiyle ayni degilse kirmizi.
 """
 
 from __future__ import annotations
 
 import json
+import lzma
 import time
 from concurrent.futures import ThreadPoolExecutor
+from itertools import zip_longest
+from pathlib import Path
 from typing import Any
 
 from . import godot as gd
 
 ONTANIM_TUR = 500
+EN_AZ_TUR = 10  # robot.gd IZ_TOHUMU: altin iz bu kadar turu ister
+ALTIN_IZ = Path("tests/robot/altin_iz.txt.xz")
 
 Olcum = dict[str, Any]
 
@@ -24,12 +30,38 @@ def olcumler(cikti: str) -> list[Olcum]:
     return [json.loads(s.removeprefix(on_ek)) for s in cikti.splitlines() if s.startswith(on_ek)]
 
 
-def _kos(godot: str, tur: int) -> list[Olcum]:
+def _kos(godot: str, tur: int) -> tuple[list[Olcum], str]:
     kod, cikti = gd.kos(godot, "-s", "tests/robot/robot.gd", "--", str(tur))
     bulunan = olcumler(cikti)
     if kod or not bulunan:
         raise gd.GodotHatasi(f"robot coktu (cikis {kod})\n{cikti[-3000:]}")
-    return bulunan
+    satirlar = [s for s in cikti.splitlines() if s.startswith(("TUR ", "IZ "))]
+    return bulunan, "".join(f"{s}\n" for s in satirlar)
+
+
+def iz_farki(beklenen: str, bulunan: str) -> str | None:
+    """Ilk ayrilan adimi soyler; iz ayniysa None."""
+    tur, adim = "baslamadan", 0
+    for eski, yeni in zip_longest(beklenen.splitlines(), bulunan.splitlines(), fillvalue="(yok)"):
+        if eski != yeni:
+            return f"{tur}, adim {adim}\n  beklenen: {eski}\n  bulunan:  {yeni}"
+        tur, adim = (eski, 0) if eski.startswith("TUR ") else (tur, adim + 1)
+    return None
+
+
+def iz_yaz(godot: str) -> int:
+    """Bilerek yapilan kural degisikliginden sonra altin izi yeniler."""
+    _, iz = _kos(godot, EN_AZ_TUR)
+    ALTIN_IZ.write_bytes(lzma.compress(iz.encode(), preset=9))
+    print(f"altin iz yazildi: {ALTIN_IZ} ({iz.count('TUR ')} tur)")
+    return 0
+
+
+def iz_denetle(iz: str) -> list[str]:
+    beklenen = lzma.decompress(ALTIN_IZ.read_bytes()).decode() if ALTIN_IZ.is_file() else ""
+    fark = iz_farki(beklenen, iz)
+    ipucu = "bilerek degistirdiysen `robot --iz-yaz`"
+    return [f"kural davranisi degisti ({ipucu}): {fark}"] if fark else []
 
 
 def sorunlar(ilk: Olcum, ikinci: Olcum) -> list[str]:
@@ -38,21 +70,23 @@ def sorunlar(ilk: Olcum, ikinci: Olcum) -> list[str]:
         bulunan.append(f"{ad}: ayni tohumlar iki kosuda farkli oynadi (belirlenimci degil)")
     if ilk["takilan"]:
         bulunan.append(f"{ad}: {ilk['takilan']} tur takildi")
-    if ilk["puan"] < ilk["en_az"] * ilk["tur"]:
-        bulunan.append(f"{ad}: tur basina puan {ilk['puan'] / ilk['tur']:.1f} < {ilk['en_az']}")
+    ortalama = ilk["puan"] / ilk["tur"]
+    if not ilk["en_az"] <= ortalama <= ilk["en_cok"]:
+        sinir = f"{ilk['en_az']}-{ilk['en_cok']}"
+        bulunan.append(f"{ad}: tur basina puan {ortalama:.1f}, sinir {sinir}")
     if ilk["farkli"] != ilk["tur"]:
         bulunan.append(f"{ad}: {ilk['tur']} turun yalniz {ilk['farkli']} tanesi farkli")
     return bulunan
 
 
 def rapor(godot: str, tur: int = ONTANIM_TUR) -> int:
-    if tur < 1:
-        raise gd.GodotHatasi(f"robot: tur {tur}; en az 1 olmali")
+    if tur < EN_AZ_TUR:
+        raise gd.GodotHatasi(f"robot: tur {tur}; en az {EN_AZ_TUR} olmali")
     basla = time.monotonic()
     with ThreadPoolExecutor() as havuz:
-        ilk, ikinci = havuz.map(lambda _: _kos(godot, tur), range(2))
+        (ilk, iz), (ikinci, _) = havuz.map(lambda _: _kos(godot, tur), range(2))
     sure = time.monotonic() - basla
-    hatalar = []
+    hatalar = iz_denetle(iz)
     print("| strateji | tur | ortalama puan | takilan | iz |\n|---|---|---|---|---|")
     for a, b in zip(ilk, ikinci, strict=True):
         ortalama = a["puan"] / tur

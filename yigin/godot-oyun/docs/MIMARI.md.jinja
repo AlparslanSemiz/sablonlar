@@ -1,7 +1,7 @@
 # Mimari: {{ ad }}
 
 - Hedef: önce telefon (dikey, dokunma), aynı koddan Windows ve Linux (yatay, Steam yolu) ve web.
-- Motor: Godot 4.8, GDScript statik tipli (`untyped_declaration` ve `unsafe_*` uyarıları hata). Görüntüleyici `{{ godot_render }}`.
+- Motor: Godot 4.8, GDScript statik tipli (`untyped_declaration` ve `unsafe_*` uyarıları hata, `unsafe_cast` uyarı). Görüntüleyici `{{ godot_render }}`.
 - Katmanlar: `src/mantik/` saf oyun kuralları (`RefCounted`; ekran, girdi, platform, saat yok; tohumlu), `src/gorunum/`
   çizim ve düzen, `src/ana/` ana sahne (bağlama tek yerde). Bağımlılık ana > görünüm > mantık.
 - Düzen: `yerlesim.gd` ekran boyutundan dikey ya da yatay kutuları verir; başka dosya yön sormaz. Taslak 390x844 (yatayda 844x390),

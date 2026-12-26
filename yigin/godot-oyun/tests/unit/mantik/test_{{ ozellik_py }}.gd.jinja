@@ -90,12 +90,33 @@ func test_ustteki_taslar_sirayla_iner_bosluk_ustten_dolar() -> void:
 	assert_eq([0, 6, 12].map(func(h: int) -> int: return _tur.taslar[h]), [0, 1, 0], "komşu sütun")
 
 
+func test_yeni_taslar_her_renkten_ve_birbirinden_bagimsiz_gelir() -> void:
+	var renkler: Array[int] = []
+	var ayri: int = 0
+	for tohum: int in 20:
+		_tur = {{ ozellik_sinif }}.new(tohum)
+		_boya([19, 25], 3)
+		assert_true(_tur.oyna(25))
+		for renk: int in [_tur.taslar[1], _tur.taslar[7]]:
+			if renk not in renkler:
+				renkler.append(renk)
+		ayri += int(_tur.taslar[1] != _tur.taslar[7])
+	assert_eq(_sirali(renkler), [0, 1, 2, 3] as Array[int])
+	assert_between(ayri, 8, 19, "dört renkte ikisi 20 turun yaklaşık 15'inde ayrıdır")
+
+
+func test_oynanir_hucreler_tekrarsiz() -> void:
+	_boya([7, 8, 13, 14], 3)
+	assert_eq(_tur.oynanir_hucreler(), [7, 8, 13, 14] as Array[int], "hepsinin iki komşusu var")
+
+
 func test_tek_tas_ve_tahta_disi_hamle_yemez() -> void:
 	_boya([0, 1], 3)
+	_tur.puan = 12
+	var once: String = _tur.iz()
 	for hucre: int in [2, -1, 36]:
 		assert_false(_tur.oyna(hucre))
-	assert_eq(_tur.hamle, 20)
-	assert_eq(_tur.puan, 0)
+	assert_eq(_tur.iz(), once)
 
 
 func test_grup_kalmayinca_tur_biter() -> void:
@@ -113,3 +134,4 @@ func test_hamle_bitince_tur_biter() -> void:
 	_boya([0, 1], 3)
 	assert_true(_tur.bitti_mi())
 	assert_false(_tur.oyna(0))
+	assert_eq(_tur.puan, 2, "biten turda puan artmaz")

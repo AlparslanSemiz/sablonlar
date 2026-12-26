@@ -10,6 +10,8 @@ _answers_file: .copier-answers.yml
 # Karar defteri ürünündür (K37): boş başlar, copier update onu ezmez.
 _skip_if_exists:
   - iz/defter.jsonl
+  # Oyunun altın izi: örnek iz yalnız ilk üretimde gelir, `robot --iz-yaz` yeniler.
+  - tests/robot/altin_iz.txt.xz
 # Çekirdekte defter yok (kararlar docs/adr/): dosya üretilmez, eski üründeki dolu defteri update silmez.
 _exclude:
   - "{% if seviye == 'cekirdek' %}iz/defter.jsonl{% endif %}"
@@ -31,14 +33,14 @@ _exclude:
 
 # Lonca kipinde üretimden sonra: yapıştırılacak kayıtlar (Lonca'nın kontrolü kayıtsız modülde kırmızıdır).
 _message_after_copy: |
-  {% if yer == 'lonca' %}Lonca'nın `omurga/kaynaklar.toml` dosyasının sonuna ekle:
+  {% if yer == 'lonca' %}Lonca'nın `omurga/kaynaklar.toml` dosyasının sonuna ekle, sonra kökte `uv run cog -r -I . alanlar/yetenekler.md` koş:
 
   {% include 'ortak/lonca-kayit.toml.jinja' %}{% endif %}
 
 # Güncellemeden (copier update) sonra gösterilir: kapıları çalıştır, üretilen anlık görüntüleri yenile.
 _message_after_update: >-
-  Güncelleme bitti. Önce `{% if seviye == 'cekirdek' %}.venv/bin/python betikler/gorev.py kontrol{% elif yer == 'lonca' %}uv run python -m {{ arac_paketi }} kontrol{% elif yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır; tip ya da openapi farkında
-  `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.
+  Güncelleme bitti. Önce `{% if seviye == 'cekirdek' %}.venv/bin/python betikler/gorev.py kontrol{% elif yer == 'lonca' %}uv run python -m {{ arac_paketi }} kontrol{% elif yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır{% if yigin == 'godot-oyun' %} ve commit'le.{% else %}; tip ya da openapi farkında
+  `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.{% endif %}
   Çakışma kaldıysa `git diff --name-only --diff-filter=U` ve `*.rej` dosyalarına bak.
 
 # Sürüm geçişi betikleri. Boş: şu ana kadar hiçbir sürüm geçişi komut gerektirmedi. Komut çalıştıran

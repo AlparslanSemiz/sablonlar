@@ -32,11 +32,11 @@ def _git(*args: str) -> str | None:
 def boz_kapsami(args: Sequence[str]) -> list[str] | None:
     """Yalniz degisen satirlar mi, hepsi mi (bos liste); None: ne kural ne kural testi degisti.
 
-    Silinen satirda bozulacak satir kalmaz; test zayiflayinca kural satiri degismez: ikisi de hepsi.
+    Silinen satirda bozulacak satir kalmaz, test degisince kural satiri degismez: ikisi de hepsi.
     """
     taban = args[0] if args else "origin/main"
-    kural = _git("diff", "-U0", taban, "--", KURAL)
-    test = _git("diff", "-U0", taban, "--", KURAL_TESTI)
+    fark = ("diff", "-U0", "--no-renames", "--no-color", taban, "--")
+    kural, test = _git(*fark, KURAL), _git(*fark, KURAL_TESTI)
     yeni = _git("ls-files", "--others", "--exclude-standard", "--", KURAL, KURAL_TESTI)
     if "--hepsi" in args or kural is None or test is None:
         return []
@@ -44,8 +44,7 @@ def boz_kapsami(args: Sequence[str]) -> list[str] | None:
         return None
     parcalar = re.findall(r"^@@ -\d+,?(\d*) \+\d+,?(\d*) @@", kural, re.MULTILINE)
     silinen = any(int(eski or 1) > int(yeni_ or 1) for eski, yeni_ in parcalar)
-    zayif = re.search(r"^-(?!--)", test, re.MULTILINE)
-    return [] if yeni or silinen or zayif or not kural else ["--since", taban]
+    return [] if yeni or silinen or test else ["--since", taban]
 
 
 def boz(godot: str, args: Sequence[str]) -> int:
@@ -54,7 +53,7 @@ def boz(godot: str, args: Sequence[str]) -> int:
     if kapsam is None:
         print("boz: bozulacak kural degismedi (hepsi icin `boz --hepsi`)")
         return 0
-    komut = [*GDMUTANT, "--godot", godot, "--jobs", str(min(6, os.cpu_count() or 2))]
+    komut = [*GDMUTANT, "--godot", godot, "--jobs", str(min(4, os.cpu_count() or 2))]
     print(f"+ {shlex.join([*komut, *kapsam])}", flush=True)
     RAPOR.unlink(missing_ok=True)
     basla = time.monotonic()
@@ -63,10 +62,11 @@ def boz(godot: str, args: Sequence[str]) -> int:
     sayim = boz_sayimi(RAPOR.read_text(encoding="utf-8")) if RAPOR.is_file() else Counter()
     if kapsam and not sayim:  # ornegin yalniz yorum degisti
         return boz(godot, ["--hepsi"])
-    kotu = sayim.total() - sum(sayim[d] for d in ("Killed", "Timeout", "Ignored"))
+    yakalanan = sayim["Killed"] + sayim["Timeout"]
+    kotu = sayim.total() - yakalanan - sayim["Ignored"]
     print(f"boz: {sayim.total()} bozma {dict(sayim)}, {time.monotonic() - basla:.0f} sn")
-    if kotu or not sayim:
-        neden = f"{kotu} bozma yakalanmadi ya da kosamadi" if sayim else "rapor yok ya da bos"
+    if kotu or not yakalanan:
+        neden = f"{kotu} bozma yakalanmadi ya da kosamadi" if kotu else "hicbir bozma sinanmadi"
         print(f"BOZ KIRMIZI: {neden}")
         return 1
     return 0
