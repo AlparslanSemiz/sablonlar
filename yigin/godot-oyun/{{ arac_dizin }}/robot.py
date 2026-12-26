@@ -62,15 +62,14 @@ def iz_yaz(godot: str, neden: str) -> int:
         print("altin iz ayni, yazilmadi")
         return 0
     turlar = zip_longest(eski.split("TUR ")[1:], yeni.split("TUR ")[1:])
-    ayrilan = f"{sum(a != b for a, b in turlar)}/{yeni.count('TUR ')} tur ayrildi"
+    ayrilan = f"{sum(a != b for a, b in turlar)} tur ayrıldı"
     print(f"altin iz: {ayrilan}; ilk fark: {fark}")
     if not neden:
         print('IZ YAZILMADI: `robot --iz-yaz --neden "<kural neden degisti>"`')
         return 1
     ALTIN_IZ.write_bytes(lzma.compress(yeni.encode(), preset=9))
-    ilk = fark.partition("\n")[0]
     with IZ_NEDENLERI.open("a", encoding="utf-8", newline="\n") as f:
-        f.write(f"{time.strftime('%Y-%m-%d')} | {ayrilan} | ilk fark: {ilk} | {neden}\n")
+        f.write(f"{time.strftime('%Y-%m-%d')} | {ayrilan} | {neden}\n")
     print(f"altin iz yazildi: {ALTIN_IZ}, neden: {IZ_NEDENLERI}")
     return 0
 
