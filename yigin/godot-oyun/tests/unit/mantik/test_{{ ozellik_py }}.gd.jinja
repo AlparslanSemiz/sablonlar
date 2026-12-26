@@ -114,7 +114,7 @@ func test_tek_tas_ve_tahta_disi_hamle_yemez() -> void:
 	_boya([0, 1], 3)
 	_tur.puan = 12
 	var once: String = _tur.iz()
-	for hucre: int in [2, -1, 36]:
+	for hucre: int in [2, 26, -1, 36]:
 		assert_false(_tur.oyna(hucre))
 	assert_eq(_tur.iz(), once)
 
