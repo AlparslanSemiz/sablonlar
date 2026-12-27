@@ -16,6 +16,13 @@ func acilis(tur: String, durum: Dictionary, ekran: KabukAkisi.Ekran, dil: String
 		_yaz("acilis tur=%s ozet=%s ekran=%s dil=%s" % [tur, ozet(durum), _ad(ekran), dil])
 
 
+## `cihaz`: sistemin iki kaynaktan okunan cevabı (`Cihaz.hareket_ozeti`).
+func hareket(cihaz: String, ayarlar: Ayarlar) -> void:
+	if acik:
+		var durum: Array = [cihaz, int(ayarlar.hareket_secildi), int(ayarlar.az_hareket)]
+		_yaz("hareket %s secildi=%d az=%d" % durum)
+
+
 func geri(once: KabukAkisi.Ekran, sonra: KabukAkisi.Ekran, cikar: bool) -> void:
 	if acik:
 		_yaz("geri %s>%s" % [_ad(once), "CIKIS" if cikar else _ad(sonra)])

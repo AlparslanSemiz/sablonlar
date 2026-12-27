@@ -192,6 +192,7 @@ func _kaydi_yukle() -> void:
 		sonuc = "yeni"
 	_uygula()
 	gunluk.acilis(sonuc, turlar.durum(), akis.ustte(), ayarlar.dil)
+	gunluk.hareket(Cihaz.hareket_ozeti(), ayarlar)
 
 
 func _parca(veri: Dictionary, ad: String) -> Dictionary:

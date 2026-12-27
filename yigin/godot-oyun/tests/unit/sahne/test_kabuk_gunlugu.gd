@@ -24,9 +24,12 @@ func test_deneme_paketinde_her_olay_bir_satirdir() -> void:
 	assert_eq(
 		satirlar[0].get_slice(" dil=", 0), "KABUK acilis tur=yeni ozet=%s ekran=OYUN" % _bir()
 	)
-	assert_eq(satirlar[1], centik)
+	var az: int = int(Cihaz.az_hareket())
+	var hareket: String = "KABUK hareket %s secildi=0 az=%d" % [Cihaz.hareket_ozeti(), az]
+	assert_eq(satirlar[1], hareket)
+	assert_eq(satirlar[2], centik)
 	assert_eq(
-		satirlar.slice(2),
+		satirlar.slice(3),
 		(
 			[
 				"KABUK geri OYUN>DURAKLAT",
@@ -34,6 +37,7 @@ func test_deneme_paketinde_her_olay_bir_satirdir() -> void:
 				"KABUK arkaplan olay=odak ekran=DURAKLAT kayit=tamam ozet=" + ozet,
 				"KABUK arkaplan olay=durdu ekran=DURAKLAT kayit=tamam ozet=" + ozet,
 				"KABUK acilis tur=surdu ozet=%s ekran=MENU dil=tr" % ozet,
+				hareket,
 				centik,
 				"KABUK geri MENU>CIKIS",
 			]
