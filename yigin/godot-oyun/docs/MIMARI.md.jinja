@@ -2,8 +2,9 @@
 
 - Hedef: önce telefon (dikey, dokunma), aynı koddan Windows ve Linux (yatay, Steam yolu) ve web.
 - Motor: Godot 4.8, GDScript statik tipli (`untyped_declaration` ve `unsafe_*` uyarıları hata, `unsafe_cast` uyarı). Görüntüleyici `{{ godot_render }}`.
-- Katmanlar: `src/mantik/` saf oyun kuralları (`RefCounted`; ekran, girdi, platform, saat yok; tohumlu), `src/gorunum/`
-  çizim ve düzen, `src/ana/` ana sahne (bağlama tek yerde). Bağımlılık ana > görünüm > mantık.
+- Katmanlar: `src/kabuk/` oyunun çevresi (aşağıda), `src/mantik/` saf oyun kuralları (`RefCounted`; ekran, girdi, platform, saat yok; tohumlu), `src/gorunum/`
+  çizim ve düzen, `src/ana/` ana sahne (bağlama tek yerde). Bağımlılık ana > görünüm > mantık
+  ve ana > kabuk; kabuk oyunu, oyunun kuralları ve çizimi kabuğu bilmez (`kapi`).
 - Düzen: `yerlesim.gd` ekran boyutundan dikey ya da yatay kutuları verir; başka dosya yön sormaz. Taslak 390x844 (yatayda 844x390),
   `canvas_items` + `expand`; çentik ve sistem çubukları `Yerlesim.sec`e güvenli alan olarak girer; bilgisayarda pencere 1280x720 açılır.
 - Girdi: dokunma motorda fare olayına çevrilir (`emulate_mouse_from_touch`), kod yalnız fare olayını işler.
@@ -14,3 +15,23 @@
 - Sürüm: `project.godot` `config/version` tek kaynak; Windows `file_version`/`product_version` boş bırakılır (Godot oradan alır).
 - İz [K37]: her görev `.iz/kosular/` adım günlüğüne; dışa aktarım çıktıları sha256 ile; kararlar `iz/defter.jsonl`.
 - Kararlar: `docs/adr/`.
+
+## Kabuk
+
+`src/ana/acilis.tscn` ana sahnedir: `Kabuk` düğümü oyunun sahnesini yuvaya açar ve onu yalnız `KabukOyunu` yüzünden tanır.
+
+- `mantik/`: ekran yığını (`KabukAkisi`), ayarlar, kayıt biçimi ve göç, ölçek. Saf; `kapi` ve `boz` kapsamındadır.
+- `kayit/kayit.gd`: tek dosya. Geçici dosyaya yaz, geri oku, eskiyi yedeğe, yeniyi yerine al. SHA-256 özeti yarım ya da bozuk
+  dosyayı yakalar; okuma sırası asıl, geçici, yedek. Godot diske zorla yazdırma (fsync) sunmaz: elektrik kesilirse son kayıt
+  yitebilir, özet bunu anlar ve bir öncekine dönülür.
+- `arayuz/`: ekranlar, kodla kurulur. Ölçü oyunun taslağından bağımsızdır: 1 birim en az 1 dp, bu yüzden 48 birim her ekranda 48 dp'dir.
+- Duraklatma ağacı durdurur (`get_tree().paused`); kabuk `ALWAYS`, oyun `PAUSABLE`. Arkaya geçiş ve odak kaybı da duraklatır ve kaydeder.
+
+Hazır parça arandı (2026-12-27) ve alınmadı; hiçbirinden kod kopyalanmadı, fikirler alındı.
+[Godot-Minimal-Game-Template](https://github.com/Maaack/Godot-Minimal-Game-Template) (3e6867d, MIT) ve
+[Godot-Menus-Template](https://github.com/Maaack/Godot-Menus-Template) (102f37c, MIT) 1280x720 taslaklı, tuş atama ve pencere ayarı
+ağırlıklı masaüstü menüleridir (yaklaşık 6800 ve 5800 satır); [godot-game-settings](https://github.com/zijcht/godot-game-settings)
+(79a996d, MIT) görüntü ve tuş ayarı ile editör paneli çevresinde kuruludur, Godot 4.5 içindir. Üçünde de Android geri hareketi, çentik ve
+arkaya geçiş yoktur; onay penceresi fikri Maaack'tendir. [SaveMadeEasy](https://github.com/AdamKormos/SaveMadeEasy) (0cd7aae, MIT) tipsizdir;
+yedeği ve bozulma denetimi yoktur. En yakını [savestate](https://github.com/youssof20/savestate) (22b912a, MIT): yazıp geri okuma,
+yer değiştirme, yedek ve sürüm geçişi fikirleri ondan geldi, ama yuva, oturum ve editör araçlarıyla yaklaşık 7000 satırdır, bize 120 satır yetti.

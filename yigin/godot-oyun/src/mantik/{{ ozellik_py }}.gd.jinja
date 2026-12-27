@@ -22,6 +22,24 @@ func _init(tohum: int) -> void:
 		taslar.append(_yeni_tas())
 
 
+## `durum`dan aynı turu kurar; biçimi ya da değeri bozuksa null. Kayıt dışarıdan gelir, güvenilmez.
+static func kur(kayit: Dictionary) -> {{ ozellik_sinif }}:
+	var tur: {{ ozellik_sinif }} = {{ ozellik_sinif }}.new(0)  # gdmutant: ignore[numeric] tohumun izi kalmaz, hepsi ezilir
+	for ad: String in tur.durum():
+		if typeof(kayit.get(ad)) != typeof(tur.durum()[ad]):
+			return null
+	tur.puan = kayit["puan"]
+	tur.hamle = kayit["hamle"]
+	tur.taslar = kayit["taslar"]
+	tur._rng.state = kayit["rng"]
+	return tur if tur._gecerli() else null
+
+
+## Kaydedilecek tam durum: `kur` ile kurulan tur aynı hamlelerle aynı sürer.
+func durum() -> Dictionary:
+	return {"puan": puan, "hamle": hamle, "taslar": taslar.duplicate(), "rng": _rng.state}
+
+
 ## Hamle bitince ya da patlatacak grup kalmayınca tur biter.
 func bitti_mi() -> bool:
 	return hamle <= 0 or oynanir_hucreler().is_empty()
@@ -67,6 +85,13 @@ func grup(hucre: int) -> Array[int]:
 ## Turun tam durumu; robot iki koşuyu bununla karşılaştırır.
 func iz() -> String:
 	return "%d|%d|%s" % [puan, hamle, taslar]
+
+
+func _gecerli() -> bool:
+	for tas: int in taslar:
+		if tas < 0 or tas >= RENK:
+			return false
+	return puan >= 0 and hamle >= 0 and hamle <= HAMLE and taslar.size() == SUTUN * SATIR
 
 
 func _komsular(hucre: int) -> Array[int]:

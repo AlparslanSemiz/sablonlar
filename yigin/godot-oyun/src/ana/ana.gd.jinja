@@ -1,7 +1,9 @@
 class_name Ana
-extends Control
-## Ana sahne: ince kabuk. Girdiyi kurala, kuralın sonucunu görüntüye bağlar.
+extends KabukOyunu
+## Oyunun ana sahnesi. Girdiyi kurala, kuralın sonucunu görüntüye, turu kabuğa bağlar.
 
+## Turdan tura kalan en yüksek puan.
+var rekor: int = 0
 var tur: {{ ozellik_sinif }}
 ## Pencere pikselinde çentiksiz alan; test kendi çentiğini buradan verir.
 var guvenli_oku: Callable = _cihazin_guvenli_alani
@@ -12,17 +14,48 @@ var guvenli_oku: Callable = _cihazin_guvenli_alani
 
 
 func _ready() -> void:
+	Ceviri.ekle(Metinler.TABLO)
 	_tahta.hucre_secildi.connect(_on_hucre_secildi)
-	_dugme.pressed.connect(_on_yeni_tur)
+	_dugme.pressed.connect(baslat)
 	resized.connect(_yerlestir)
 	_yerlestir()
-	_on_yeni_tur()
 
 
 ## Test, robot ve ekran görüntüsü aynı turu görsün diye tohum dışarıdan verilebilir.
 func basla(tohum: int) -> void:
 	tur = {{ ozellik_sinif }}.new(tohum)
 	_yenile()
+
+
+func baslat() -> void:
+	basla(randi())
+
+
+func durum() -> Dictionary:
+	return {} if tur == null or tur.bitti_mi() else tur.durum()
+
+
+func surdur(kayit: Dictionary) -> bool:
+	var eski: {{ ozellik_sinif }} = {{ ozellik_sinif }}.kur(kayit)
+	if eski == null:
+		return false
+	tur = eski
+	_yenile()
+	return true
+
+
+## Başlık anahtar değil hazır metindir; dil değişince yeniden yazılır.
+func ayar_degisti(_ayarlar: Ayarlar) -> void:
+	_yenile()
+
+
+func ilerleme() -> Dictionary:
+	return {"rekor": rekor}
+
+
+func ilerleme_yukle(kayit: Dictionary) -> void:
+	if kayit.get("rekor") is int:
+		rekor = kayit["rekor"]
 
 
 func _yerlestir() -> void:
@@ -53,11 +86,12 @@ func _on_hucre_secildi(hucre: int) -> void:
 		_yenile()
 
 
-func _on_yeni_tur() -> void:
-	basla(randi())
-
-
 func _yenile() -> void:
-	var durum: String = "Tur bitti" if tur.bitti_mi() else "Kalan hamle %d" % tur.hamle
-	_baslik.text = "Puan %d\n%s" % [tur.puan, durum]
+	if tur == null:
+		return
+	var satir: String = tr("KALAN_HAMLE") % tur.hamle
+	if tur.bitti_mi():
+		rekor = maxi(rekor, tur.puan)
+		satir = tr("TUR_BITTI") % rekor
+	_baslik.text = "%s\n%s" % [tr("PUAN") % tur.puan, satir]
 	_tahta.goster(tur)

@@ -1,0 +1,169 @@
+extends KabukTesti
+## Gerçek oyunla kabuğun her ekranı: çentikte, iki dilde, her boyda sığar; hedef 48 dp, yazı 12 sp.
+
+const ACILIS: PackedScene = preload("res://src/ana/ana.tscn")
+## Pencere → 1 dp'nin pikseli.
+const EKRANLAR: Dictionary[Vector2i, float] = {
+	Vector2i(360, 640): 1.0,
+	Vector2i(390, 844): 1.0,
+	Vector2i(720, 1600): 2.0,
+	Vector2i(1080, 2400): 2.625,
+	Vector2i(1600, 2560): 2.0,
+	Vector2i(640, 360): 1.0,
+	Vector2i(2400, 1080): 2.625,
+	Vector2i(1280, 720): 1.0,
+}
+## Çentik payı, dp: dikeyde üst ve alt, yatayda iki yan ve alt çubuk.
+const UC: float = 47.0
+const ALT: float = 21.0
+const YOLLAR: Dictionary[String, Array] = {
+	"oyun": [],
+	"duraklat": [KabukArayuzu.Istek.DURAKLAT],
+	"ayarlar": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR],
+	"onay": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.ONAY_ISTE],
+	"menu": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.MENU],
+}
+
+var _yogunluk: float
+var _guvenli: Rect2
+
+
+func _ekranla_ac(ekran: Vector2i) -> void:
+	_yogunluk = EKRANLAR[ekran]
+	var uc: float = UC * _yogunluk
+	_guvenli = Rect2(0, uc, ekran.x, ekran.y - 2 * uc)
+	if ekran.x > ekran.y:
+		_guvenli = Rect2(uc, 0, ekran.x - 2 * uc, ekran.y - ALT * _yogunluk)
+	kaydi_sil()
+	ac(ACILIS, ekran)
+	var ana: Ana = kabuk.oyun
+	for sahibi: Object in [kabuk, ana]:
+		sahibi.set("guvenli_oku", func() -> Rect2: return _guvenli)
+	kabuk.yogunluk_oku = func() -> float: return _yogunluk
+	ana.resized.emit()
+	kabuk._yerlestir()
+	kabuk.ayarlar.az_hareket = true
+
+
+func _git(ekran: String) -> void:
+	while not kabuk.akis.oynaniyor():
+		if kabuk.akis.menude():
+			kabuk._on_istendi(KabukArayuzu.Istek.OYNA)
+		else:
+			kabuk.geri()
+	for istek: KabukArayuzu.Istek in YOLLAR[ekran]:
+		kabuk._on_istendi(istek)
+	await wait_process_frames(3)
+
+
+func _gorunenler() -> Array[Control]:
+	var sonuc: Array[Control] = []
+	for tur: String in ["Button", "Label", "PanelContainer"]:
+		for aday: Node in kabuk._arayuz.find_children("*", tur, true, false):
+			var parca: Control = aday
+			if parca.is_visible_in_tree():
+				sonuc.append(parca)
+	return sonuc
+
+
+func _sigar(parca: Control, nerede: String) -> void:
+	var ad: String = "%s: %s %s" % [nerede, parca.get_class(), parca.get("text")]
+	var kutu: Rect2 = piksel(parca)
+	assert_true(_guvenli.grow(1).encloses(kutu), "%s çentikte ya da dışarıda: %s" % [ad, kutu])
+	var gereken: Vector2 = parca.get_combined_minimum_size()
+	assert_true(
+		parca.size.x >= gereken.x - 0.5 and parca.size.y >= gereken.y - 0.5, ad + " taşıyor"
+	)
+	if parca is Button:
+		assert_gte(minf(kutu.size.x, kutu.size.y) / _yogunluk, 47.9, ad + " parmağa küçük")
+	if parca is Button or parca is Label:
+		var boy: int = parca.get_theme_font_size("font_size")
+		var olcek: float = kutu.size.y / parca.size.y
+		assert_gte(boy * olcek / _yogunluk, 12.0, ad + " yazısı küçük")
+	if parca is AyarSatiri:
+		var satir: AyarSatiri = parca
+		var yazi: float = (
+			satir
+			. get_theme_font("font")
+			. get_string_size(
+				satir.atr(satir.text),
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				satir.get_theme_font_size("font_size")
+			)
+			. x
+		)
+		var kalan: float = satir.size.x - 2 * KabukTemasi.PAY - satir.sag_en()
+		assert_lt(yazi + 8, kalan, ad + " sağdaki değere değiyor")
+
+
+func test_her_ekran_iki_dilde_guvenli_alana_sigar() -> void:
+	for ekran: Vector2i in EKRANLAR:
+		_ekranla_ac(ekran)
+		for dil: String in Ayarlar.DILLER:
+			while kabuk.ayarlar.dil != dil:
+				kabuk._on_ayar_secildi("dil")
+			for ad: String in YOLLAR:
+				await _git(ad)
+				var parcalar: Array[Control] = _gorunenler()
+				assert_gt(parcalar.size(), 0)
+				for parca: Control in parcalar:
+					_sigar(parca, "%s %s %s" % [ekran, dil, ad])
+		kapat()
+
+
+func test_dugmeler_ust_uste_binmez() -> void:
+	for ekran: Vector2i in EKRANLAR:
+		_ekranla_ac(ekran)
+		for ad: String in YOLLAR:
+			await _git(ad)
+			var kutular: Array[Rect2] = []
+			for parca: Control in _gorunenler():
+				if parca is Button:
+					for oteki: Rect2 in kutular:
+						assert_false(oteki.intersects(piksel(parca)), "%s %s" % [ekran, ad])
+					kutular.append(piksel(parca))
+		kapat()
+
+
+## Oyunun parçaları duraklat düğmesinin köşesini boş bırakır.
+func test_duraklat_dugmesi_oyunun_hicbir_parcasini_ortmez() -> void:
+	for ekran: Vector2i in EKRANLAR:
+		_ekranla_ac(ekran)
+		await _git("oyun")
+		var kose: Rect2 = piksel(dugme("KABUK_DURAKLAT"))
+		for parca: Node in kabuk.oyun.get_children():
+			var kutu: Rect2 = piksel(parca as Control)
+			assert_false(kose.intersects(kutu), "%s: %s" % [ekran, parca.name])
+		kapat()
+
+
+func test_ekran_donunce_kabuk_yeniden_dizilir() -> void:
+	ac(ACILIS, KUCUK)
+	await wait_process_frames(2)
+	var dikeyde: Rect2 = piksel(dugme("KABUK_DURAKLAT"))
+	assert_almost_eq(dikeyde.position, Vector2(304, 8), Vector2.ONE, "sağ üst: 360 - 48 - 8")
+	get_window().size = YATAY
+	await wait_process_frames(3)
+	var yatayda: Rect2 = piksel(dugme("KABUK_DURAKLAT"))
+	assert_almost_eq(yatayda.position, Vector2(8, 8), Vector2.ONE, "sol üst")
+	assert_almost_eq(yatayda.size, Vector2(48, 48), Vector2.ONE)
+
+
+## Yalnız kabuk değil, oyunun kendi metinleri de iki dilde sığar.
+func test_oyunun_yazilari_iki_dilde_sigar() -> void:
+	for ekran: Vector2i in EKRANLAR:
+		_ekranla_ac(ekran)
+		var ana: Ana = kabuk.oyun
+		for bitti: bool in [false, true]:
+			ana.tur.puan = 9999
+			ana.tur.hamle = 0 if bitti else 20
+			for dil: String in Ayarlar.DILLER:
+				while kabuk.ayarlar.dil != dil:
+					kabuk._on_ayar_secildi("dil")
+				await wait_process_frames(2)
+				for ad: String in ["Baslik", "Dugme"]:
+					var parca: Control = ana.get_node(ad)
+					var gereken: Vector2 = parca.get_combined_minimum_size()
+					assert_true(parca.size.x >= gereken.x, "%s %s %s" % [ekran, dil, ad])
+		kapat()

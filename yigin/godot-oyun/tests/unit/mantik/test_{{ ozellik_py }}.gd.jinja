@@ -135,3 +135,45 @@ func test_hamle_bitince_tur_biter() -> void:
 	assert_true(_tur.bitti_mi())
 	assert_false(_tur.oyna(0))
 	assert_eq(_tur.puan, 2, "biten turda puan artmaz")
+
+
+func test_kayittan_kurulan_tur_ayni_hamlelerle_ayni_surer() -> void:
+	_tur.oyna(_tur.oynanir_hucreler()[0])
+	var kayit: Dictionary = bytes_to_var(var_to_bytes(_tur.durum()))
+	var geri: {{ ozellik_sinif }} = {{ ozellik_sinif }}.kur(kayit)
+	assert_eq(geri.iz(), _tur.iz())
+	while not _tur.bitti_mi():
+		var hucre: int = _tur.oynanir_hucreler()[0]
+		assert_true(_tur.oyna(hucre) and geri.oyna(hucre))
+		assert_eq(geri.iz(), _tur.iz(), "yeni gelen taşlar da aynı")
+
+
+func test_durum_sonraki_hamleyle_degismez() -> void:
+	var kayit: Dictionary = _tur.durum()
+	var iz: String = _tur.iz()
+	_tur.oyna(_tur.oynanir_hucreler()[0])
+	assert_eq({{ ozellik_sinif }}.kur(kayit).iz(), iz)
+
+
+func test_bozuk_kayittan_tur_kurulmaz() -> void:
+	var taslar: PackedInt32Array = _tur.taslar.duplicate()
+	taslar[35] = 4
+	var eksi: PackedInt32Array = _tur.taslar.duplicate()
+	eksi[0] = -1
+	var bozmalar: Array[Dictionary] = [
+		{"puan": -1},
+		{"puan": "5"},
+		{"hamle": -1},
+		{"hamle": 21},
+		{"rng": null},
+		{"taslar": taslar},
+		{"taslar": eksi},
+		{"taslar": _tur.taslar.slice(1)},
+		{"taslar": []},
+	]
+	for bozma: Dictionary in bozmalar:
+		assert_null({{ ozellik_sinif }}.kur(_tur.durum().merged(bozma, true)), str(bozma))
+	assert_null({{ ozellik_sinif }}.kur({}))
+	var sinirda: Dictionary = {"puan": 0, "hamle": 0}
+	assert_not_null({{ ozellik_sinif }}.kur(_tur.durum().merged(sinirda, true)))
+	assert_not_null({{ ozellik_sinif }}.kur(_tur.durum()), "20 hamle, 0 puan: yeni başlamış tur")

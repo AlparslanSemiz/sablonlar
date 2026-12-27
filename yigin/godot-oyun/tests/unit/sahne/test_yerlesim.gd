@@ -18,22 +18,22 @@ func _sigar(ekran: Vector2) -> void:
 
 func test_telefon_ve_bilgisayar_kutulari() -> void:
 	var telefon: Yerlesim = Yerlesim.sec(Vector2(390, 844))
-	assert_eq(telefon.baslik, Rect2(16, 147, 358, 96))
+	assert_eq(telefon.baslik, Rect2(16, 147, 282, 96))
 	assert_eq(telefon.tahta, Rect2(16, 259, 358, 358))
 	assert_eq(telefon.dugme, Rect2(16, 633, 358, 64))
 	var bilgisayar: Yerlesim = Yerlesim.sec(Vector2(1280, 720))
-	assert_eq(bilgisayar.baslik, Rect2(148, 16, 280, 96))
+	assert_eq(bilgisayar.baslik, Rect2(148, 92, 280, 96))
 	assert_eq(bilgisayar.tahta, Rect2(444, 16, 688, 688))
 	assert_eq(bilgisayar.dugme, Rect2(148, 640, 280, 64))
 
 
 func test_centik_kutulari_guvenli_alana_iter() -> void:
 	var telefon: Yerlesim = Yerlesim.sec(Vector2(390, 844), Rect2(0, 47, 390, 763))
-	assert_eq(telefon.baslik, Rect2(16, 153.5, 358, 96))
+	assert_eq(telefon.baslik, Rect2(16, 153.5, 282, 96))
 	assert_eq(telefon.tahta, Rect2(16, 265.5, 358, 358))
 	assert_eq(telefon.dugme, Rect2(16, 639.5, 358, 64))
 	var yatay: Yerlesim = Yerlesim.sec(Vector2(844, 390), Rect2(47, 0, 750, 369))
-	assert_eq(yatay.baslik, Rect2(105.5, 16, 280, 96))
+	assert_eq(yatay.baslik, Rect2(105.5, 92, 280, 96))
 	assert_eq(yatay.tahta, Rect2(401.5, 16, 337, 337))
 	assert_eq(yatay.dugme, Rect2(105.5, 289, 280, 64))
 

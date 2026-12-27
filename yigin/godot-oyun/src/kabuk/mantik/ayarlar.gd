@@ -1,0 +1,42 @@
+class_name Ayarlar
+extends RefCounted
+## Oyuncunun ayarları. Kayıttan gelen tanınmayan ya da yanlış türde değer yok sayılır.
+
+const DILLER: Array[String] = ["en", "tr"]
+const ANAHTARLAR: Array[String] = ["ses", "muzik", "titresim", "az_hareket"]
+
+var ses: bool = true
+var muzik: bool = true
+var titresim: bool = true
+var az_hareket: bool
+var dil: String = DILLER[0]
+
+
+## İlk açılışta dil ve az hareket cihazdan gelir; desteklenmeyen dilde İngilizce.
+func _init(cihaz_dili: String, cihaz_az_hareket: bool = false) -> void:
+	az_hareket = cihaz_az_hareket
+	if cihaz_dili in DILLER:
+		dil = cihaz_dili
+
+
+func sozluk() -> Dictionary:
+	var sonuc: Dictionary = {"dil": dil}
+	for ad: String in ANAHTARLAR:
+		sonuc[ad] = get(ad)
+	return sonuc
+
+
+func yukle(veri: Dictionary) -> void:
+	for ad: String in ANAHTARLAR:
+		if veri.get(ad) is bool:
+			set(ad, veri[ad])
+	if veri.get("dil") is String and veri["dil"] in DILLER:
+		dil = veri["dil"]
+
+
+## Aç-kapa ayarını çevirir; dilde bir öncekine, baştakinden sona geçer.
+func degistir(ad: String) -> void:
+	if ad == "dil":
+		dil = DILLER[DILLER.find(dil) - 1]
+	elif ad in ANAHTARLAR:
+		set(ad, not get(ad))

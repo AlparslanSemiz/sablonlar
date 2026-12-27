@@ -11,6 +11,8 @@ const BASLIK: float = 96.0
 ## Parmakla rahat basılsın diye 48'den küçük olmaz.
 const DUGME: float = 64.0
 const PANEL_EN: float = 280.0
+## Kabuğun duraklat düğmesinin köşesi (dikeyde sağ üst, yatayda sol üst); oraya parça konmaz.
+const KOSE: float = 76.0
 
 var dikey: bool
 var baslik: Rect2
@@ -42,16 +44,16 @@ func _dikey_kur(ekran: Vector2) -> void:
 	var kenar: float = minf(ekran.x - 2 * PAY, ekran.y - BASLIK - DUGME - 4 * PAY)
 	var sol: float = (ekran.x - kenar) / 2
 	var ust: float = (ekran.y - BASLIK - kenar - DUGME - 2 * PAY) / 2
-	baslik = Rect2(sol, ust, kenar, BASLIK)
+	baslik = Rect2(sol, ust, kenar - KOSE, BASLIK)
 	tahta = Rect2(sol, baslik.end.y + PAY, kenar, kenar)
 	dugme = Rect2(sol, tahta.end.y + PAY, kenar, DUGME)
 
 
-## Solda başlık ve düğme, sağda ekran boyunca tahta.
+## Solda duraklat köşesi, başlık ve düğme, sağda ekran boyunca tahta.
 func _yatay_kur(ekran: Vector2) -> void:
 	var kenar: float = minf(ekran.y - 2 * PAY, ekran.x - PANEL_EN - 3 * PAY)
 	var sol: float = (ekran.x - PANEL_EN - PAY - kenar) / 2
 	var ust: float = (ekran.y - kenar) / 2
-	baslik = Rect2(sol, ust, PANEL_EN, BASLIK)
+	baslik = Rect2(sol, ust + KOSE, PANEL_EN, BASLIK)
 	tahta = Rect2(sol + PANEL_EN + PAY, ust, kenar, kenar)
 	dugme = Rect2(sol, tahta.end.y - DUGME, PANEL_EN, DUGME)

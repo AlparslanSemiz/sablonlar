@@ -202,6 +202,33 @@ def test_godot_kosusu_sureli_ve_gelistiricinin_adb_sine_dokunmaz() -> None:
         assert gd._sureli(komut, 60).stdout.strip() == deger
 
 
+def test_oyunu_acan_kosu_oyuncunun_kayit_klasorunu_gormez(monkeypatch: pytest.MonkeyPatch) -> None:
+    gorulen: list[dict[str, str]] = []
+
+    def sahte(_: list[str], __: int, ortam: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        gorulen.append(ortam)
+        return subprocess.CompletedProcess([], 0, "", "")
+
+    monkeypatch.chdir(KOK)
+    monkeypatch.setattr(gd, "_sureli", sahte)
+    for ilk in ("-s", "--quit-after", "--import", "--export-release"):
+        gd.kos("godot", ilk, "x")
+    deneme = str((KOK / "build/oyuncu").resolve())
+    assert [o["APPDATA"] for o in gorulen[:2]] == [deneme, deneme]
+    assert [o["XDG_DATA_HOME"] for o in gorulen[:2]] == [deneme, deneme]
+    assert gorulen[2] == gorulen[3] == gd.ORTAM, "editor ayari ve disa aktarma sablonlari gercek"
+    assert all(o["ANDROID_ADB_SERVER_PORT"] == "5999" for o in gorulen)
+
+
+def test_boz_parcasi_gdmutanta_gecer_bozuk_parca_reddedilir() -> None:
+    assert olcme._parcayi_ayir(["--hepsi", "--parca", "2/6"]) == (["--hepsi"], ["--shard", "2/6"])
+    assert olcme._parcayi_ayir(["--parca", "1/2", "main"]) == (["main"], ["--shard", "1/2"])
+    assert olcme._parcayi_ayir(["main"]) == (["main"], [])
+    for bozuk in (["--parca"], ["--parca", "0/2"], ["--parca", "x"]):
+        with pytest.raises(gd.GodotHatasi):
+            olcme._parcayi_ayir(bozuk)
+
+
 def test_robot_ciktisi_strateji_basina_okunur() -> None:
     cikti = 'Godot 4.8\nROBOT {"ad": "a", "puan": 3}\nROBOT {"ad": "b", "puan": 4}\n'
     assert [o["puan"] for o in robot.olcumler(cikti)] == [3, 4]
@@ -330,6 +357,35 @@ def test_kapi_autoload_override_yabanci_yer_ve_csharp(proje: Path) -> None:
         "src/x.gd",
         "src/mantik/kural.gd",
     ]
+
+
+@pytest.mark.parametrize(
+    ("dosya", "icerik", "beklenen"),
+    [
+        ("src/kabuk/kabuk.gd", "extends Control\nvar k: Kural\n", "oyunun sinifi: ['Kural']"),
+        ("src/kabuk/kabuk.gd", 'var y: String = "res://src/ana/ana.tscn"\n', "dosyasina bagli"),
+        ("src/kabuk/kabuk.gd", "## Kural burada yok\nvar a: int\n", ""),
+        ("src/kabuk/mantik/akis.gd", "class_name Akis\nextends Node\n", "yalniz RefCounted"),
+        ("src/kabuk/mantik/akis.gd", "class_name Akis\nvar a := OS.x()\n", "platforma"),
+        ("src/kabuk/mantik/akis.gd", "class_name Akis\nvar a: Kabuk\n", "ust katmani"),
+        ("src/kabuk/mantik/akis.gd", "class_name Yeni\n", "hicbir kural testinde"),
+        ("src/mantik/kural.gd", "class_name Kural\nvar a: Kabuk\n", "ust katmani"),
+    ],
+)
+def test_kapi_kabuk_oyunu_oyun_kabugu_bilmez(
+    proje: Path, dosya: str, icerik: str, beklenen: str
+) -> None:
+    for yol, metin in {
+        "src/kabuk/kabuk.gd": "class_name Kabuk\nextends Control\n",
+        "src/kabuk/mantik/akis.gd": "class_name Akis\nextends RefCounted\n",
+        "tests/unit/mantik/kabuk/test_akis.gd": "extends GutTest\nvar a: Akis\n",
+    }.items():
+        (proje / yol).parent.mkdir(parents=True, exist_ok=True)
+        (proje / yol).write_text(metin, encoding="utf-8")
+    assert kapi.denetle(proje) == []
+    (proje / dosya).write_text(icerik, encoding="utf-8")
+    hatalar = kapi.denetle(proje)
+    assert hatalar == [] if not beklenen else any(beklenen in h for h in hatalar)
 
 
 def test_kapi_kayitsiz_varligi_yakalar(proje: Path) -> None:

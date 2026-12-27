@@ -16,6 +16,7 @@ import sys
 import tempfile
 import urllib.request
 import zipfile
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 GODOT_SURUM = "4.8"
@@ -68,6 +69,9 @@ ORTAM = os.environ | {
     "ANDROID_ADB_SERVER_PORT": "5999",
     "ADB_SERVER_SOCKET": "tcp:127.0.0.1:5999",
 }
+# Oyunu acan kosular `user://`i build/oyuncu altinda gorur: oyuncunun gercek kaydina dokunulmaz.
+# Windows APPDATA'ya, Linux ve macOS XDG_DATA_HOME'a bakar.
+OYUNCU = Path("build/oyuncu")
 YER_TUTUCU = "‹"
 SURUM_RE = re.compile(r'^config/version="([^"]*)"', re.MULTILINE)
 SEMVER_RE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
@@ -103,22 +107,33 @@ def godot_surumu(godot: str) -> str:
     return cikti.splitlines()[-1] if cikti else ""
 
 
-def _sureli(komut: list[str], sure: int) -> subprocess.CompletedProcess[str]:
+def _sureli(
+    komut: list[str], sure: int, ortam: Mapping[str, str] = ORTAM
+) -> subprocess.CompletedProcess[str]:
     try:
         return subprocess.run(
-            komut, capture_output=True, encoding="utf-8", timeout=sure, env=ORTAM, check=False
+            komut, capture_output=True, encoding="utf-8", timeout=sure, env=ortam, check=False
         )
     except subprocess.TimeoutExpired:
         raise GodotHatasi(f"{sure} sn'de bitmedi, durduruldu: {shlex.join(komut)}") from None
 
 
+def _ortam(args: Sequence[str]) -> dict[str, str]:
+    """Ice ve disa aktarma editorun ayarini ve sablonlarini ister; gerisi deneme klasorunu gorur."""
+    if args and args[0].startswith(("--import", "--export")):
+        return ORTAM
+    veri = str(OYUNCU.resolve())
+    return ORTAM | {"APPDATA": veri, "XDG_DATA_HOME": veri}
+
+
 def kos(godot: str, *args: str, bayraklar: tuple[str, ...] = BASSIZ) -> tuple[int, str]:
     """Godot'yu kosar; betik hatasi yazan kosu cikis kodu 0 olsa da kirmizidir."""
     Path("build").mkdir(exist_ok=True)
+    OYUNCU.mkdir(exist_ok=True)
     Path("build/.gdignore").touch()  # yoksa Godot kendi ciktisini varlik sanip pakete koyar
     komut = [godot, *bayraklar, *args]
     print(f"+ {shlex.join(komut)}", flush=True)
-    sonuc = _sureli(komut, SURE)
+    sonuc = _sureli(komut, SURE, _ortam(args))
     cikti = sonuc.stdout + sonuc.stderr
     return sonuc.returncode or int(bool(HATA_RE.search(cikti))), cikti
 
