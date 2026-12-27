@@ -48,6 +48,8 @@ func _ready() -> void:
 		OS.get_locale_language(), DisplayServer.accessibility_should_reduce_animation() == 1
 	)
 	Ayarlar.gecerli = ayarlar
+	if kayit_yolu.is_empty():
+		kayit_yolu = GERCEK_KAYIT if get_tree().current_scene == self else DENEME_KAYDI
 	_parcalari_kur()
 	_kaydi_yukle()
 	get_viewport().size_changed.connect(_yerlestir)
@@ -151,6 +153,8 @@ func _parcalari_kur() -> void:
 	oyun = oyun_sahnesi.instantiate() as KabukOyunu
 	oyun.process_mode = Node.PROCESS_MODE_PAUSABLE
 	oyun.hamle_bitti.connect(_sira.bildir)
+	oyun.gelir = Gelir.ac(kayit_yolu.get_basename() + "-sahiplik.kbk")
+	oyun.platform = Platform.ac()
 	add_child(oyun)
 	var ad: String = ProjectSettings.get_setting("application/config/name")
 	_arayuz = KabukArayuzu.new(
@@ -165,8 +169,6 @@ func _parcalari_kur() -> void:
 
 
 func _kaydi_yukle() -> void:
-	if kayit_yolu.is_empty():
-		kayit_yolu = GERCEK_KAYIT if get_tree().current_scene == self else DENEME_KAYDI
 	var kayit: Kayit = Kayit.new(kayit_yolu, oyun.kayit_surumu(), oyun.goc)
 	_yazici = KayitYazici.new(kayit)
 	var veri: Dictionary = kayit.oku()

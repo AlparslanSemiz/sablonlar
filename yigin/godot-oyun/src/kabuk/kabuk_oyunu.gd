@@ -8,6 +8,10 @@ extends Control
 @warning_ignore("unused_signal")  # oyun yayar, kabuk dinler
 signal hamle_bitti
 
+## Kabuk açılışta kendininkini verir. Kabuksuz koşuda (robot, görüntü) boştur: reklam, ürün yok.
+var gelir: Gelir = Gelir.new(null, null, null)
+var platform: Platform = Platform.new(null, null)
+
 
 ## Sıfırdan yeni tur.
 func baslat() -> void:
