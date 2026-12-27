@@ -30,4 +30,4 @@ func test_kayitlar_arasindaki_sure_her_kayitta_yeniden_sayilir() -> void:
 	assert_false(_sira.sira_geldi(9.0))
 	_sira.yazildi()
 	_sira.bildir()
-	assert_false(_sira.sira_geldi(0.2))
+	assert_false(_sira.sira_geldi(0.245))
