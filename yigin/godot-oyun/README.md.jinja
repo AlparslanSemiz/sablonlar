@@ -26,6 +26,7 @@ Godot `GODOT` değişkeninde, PATH'te, `.arac/`de ya da `~/tools/godot`'ta aran�
 - `src/mantik`: kurallar. Ekranı, girdiyi, platformu ve saati bilmez; rastgelelik tohumludur. `kapi` zorlar; kapı dalgınlığı yakalar, kasıtlı kandırmayı (ör. `Expression`, `source_code`) denetçi yakalar. Tohumu unutulan üreteci `test` ve `robot` yakalar.
 - `src/gorunum`: çizim. Dikey ve yatay düzeni yalnız `yerlesim.gd` seçer.
 - `src/ana`: oyunun sahnesi (`ana.tscn`) girdiyi kurala, sonucu görüntüye bağlar; `acilis.tscn` onu kabuğa takar ve ana sahnedir. Oyunun metinleri `metinler.gd`de.
+- `src/his`: ses, tane, titreşim, sarsıntı, düğme, el ipucu; kabuk gibi her oyunda aynıdır (`docs/MIMARI.md`, "His"). Rengi ve sesi oyun verir.
 - `src/kabuk`: her oyunda aynı duran çevre. Elle düzenlenmez, düzeltme şablona yapılır; `kapi` oyunun sınıfını tanımasını yasaklar.
 - `tests/unit/mantik` hızlı kural testleri (`boz` bunları koşar) · `tests/unit/sahne` sahneyi açan testler · `tests/robot` robot oyuncu ve ekran görüntüsü · `tests/py` görev betikleri.
 - `varliklar.toml`: her görsel, ses ve yazı tipinin kaynağı ve lisansı.
@@ -50,7 +51,7 @@ Oyunun ana sahnesi `KabukOyunu`yu genişletir, kabuk onu yalnız bu yüzden tan�
 | `kayit_surumu()`, `goc(eski, veri)` | `durum` ya da `ilerleme` biçimi değişince sürüm artar, `goc` eski kaydı bir sürüm yükseltir |
 
 - `acilis.tscn`de verilenler: `oyun_sahnesi`; isteğe bağlı `menu_arkasi` (menünün arkasındaki yuva), `oyun_adi`, `palet` (`KabukPaleti`: renkler ve yazı tipi).
-- Ses çalarları `bus = "Ses"` ya da `"Muzik"` yoluna bağlanır; yolları kabuk kurar ve ayara göre kısar. Titreşimi oyun yapar: `ayarlar.titresim`e bakar ve Android ön ayarında `permissions/vibrate` ister (şablonda kapalıdır).
+- Ses çalarları `bus = "Ses"` ya da `"Muzik"` yoluna bağlanır; yolları kabuk kurar ve ayara göre kısar. Titreşim için Android ön ayarında `permissions/vibrate` açıktır (onay sormaz); titreşmeyen oyun kapatır.
 - Duraklat düğmesi dikeyde sağ üst, yatayda sol üst 48 dp köşededir; `Yerlesim.KOSE` orayı boş bırakır. Oyun dokunmayı `_gui_input` ya da `_unhandled_input` ile alır: `_input` panellerin altından da duyar.
 - Metin eklemek: `src/ana/metinler.gd`ye anahtar; düğme ve yazıda anahtarın kendisi, betikte `tr("ANAHTAR")`. Yeni dil `Ayarlar.DILLER`e yazılır.
 - Kayıt `user://kayit.kbk`; öncekisi `.yedek`, okunamayanı `.bozuk`. Kabuk ana sahne değilse (test, robot) deneme dosyası kullanır; `test`, `duman`, `robot` ve `goruntu` ayrıca `user://`i `build/oyuncu`ya çevirir.

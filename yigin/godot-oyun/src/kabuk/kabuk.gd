@@ -47,6 +47,7 @@ func _ready() -> void:
 	ayarlar = Ayarlar.new(
 		OS.get_locale_language(), DisplayServer.accessibility_should_reduce_animation() == 1
 	)
+	Ayarlar.gecerli = ayarlar
 	_parcalari_kur()
 	_kaydi_yukle()
 	get_viewport().size_changed.connect(_yerlestir)
@@ -66,6 +67,7 @@ func _process(gecen: float) -> void:
 func _exit_tree() -> void:
 	_yazici.bekle()
 	get_tree().paused = false
+	Ayarlar.gecerli = Ayarlar.new(ayarlar.dil)
 
 
 func _notification(ne: int) -> void:

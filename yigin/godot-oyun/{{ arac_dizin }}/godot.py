@@ -63,7 +63,8 @@ BASSIZ = ("--headless", "--audio-driver", "Dummy", "--path", ".")
 # Yalniz `goruntu`: gercek cizim pencere ister; pencere ekranin disinda acilir.
 EKRAN_DISI = ("--position", "6000,6000", "--audio-driver", "Dummy", "--path", ".")
 HATA_RE = re.compile(r"SCRIPT ERROR|^ERROR:|Parse Error", re.MULTILINE)
-SINAMA_RE = re.compile(r"^KABUK ", re.MULTILINE)  # src/kabuk/kabuk_gunlugu.gd, yalniz deneme paketi
+# Yalniz deneme paketi yazar: src/kabuk/kabuk_gunlugu.gd, src/his/kare_sayaci.gd
+SINAMA_RE = re.compile(r"^(?:KABUK|OLCUM) ", re.MULTILINE)
 SURE = 600  # saniye; asilmasi takilan Godot demektir
 # Godot cikista `adb kill-server` cagirir; gelistiricinin telefon baglantisini kesmesin.
 ORTAM = os.environ | {

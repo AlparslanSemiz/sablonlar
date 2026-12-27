@@ -8,17 +8,32 @@ var tur: {{ ozellik_sinif }}
 ## Pencere pikselinde çentiksiz alan; test kendi çentiğini buradan verir.
 var guvenli_oku: Callable = _cihazin_guvenli_alani
 
+var _duzen: Yerlesim
+var _tepki: Tepki = Tepki.new()
+var _ipucu: ElIpucu = ElIpucu.new()
+
 @onready var _baslik: Label = $Baslik
 @onready var _tahta: {{ ozellik_sinif }}Gorunum = $Tahta
-@onready var _dugme: Button = $Dugme
+@onready var _dugme: OyunDugmesi = $Dugme
+
+
+## Sahnedeki yazılar ağaca girerken çevrilir; tablo ondan önce hazır olmalı.
+func _init() -> void:
+	Ceviri.ekle(Metinler.TABLO)
 
 
 func _ready() -> void:
-	Ceviri.ekle(Metinler.TABLO)
 	_tahta.hucre_secildi.connect(_on_hucre_secildi)
 	_dugme.pressed.connect(baslat)
+	_dugme.boya(Tepki.PALET)
+	add_child(_ipucu)
+	add_child(_tepki)
 	resized.connect(_yerlestir)
 	_yerlestir()
+
+
+func _process(gecen: float) -> void:
+	_tahta.position = _duzen.tahta.position + _tepki.kayma(gecen)
 
 
 ## Test, robot ve ekran görüntüsü aynı turu görsün diye tohum dışarıdan verilebilir.
@@ -66,10 +81,16 @@ func _yerlestir() -> void:
 		pencere.content_scale_size = taslak  # boyut değişir, `resized` buraya döner
 	var piksel: Rect2 = guvenli_oku.call()
 	var sahneye: Transform2D = pencere.get_screen_transform().affine_inverse()
-	var duzen: Yerlesim = Yerlesim.sec(size, sahneye * piksel)
-	_yerine_koy(_baslik, duzen.baslik)
-	_yerine_koy(_tahta, duzen.tahta)
-	_yerine_koy(_dugme, duzen.dugme)
+	_duzen = Yerlesim.sec(size, sahneye * piksel)
+	_yerine_koy(_baslik, _duzen.baslik)
+	_yerine_koy(_tahta, _duzen.tahta)
+	_yerine_koy(_dugme, _duzen.dugme)
+	_ipucunu_goster()
+
+
+## Hücrenin ortası, bu sahnenin biriminde.
+func hucre_yeri(hucre: int) -> Vector2:
+	return _duzen.tahta.position + _tahta.hucre_kutusu(hucre).get_center()
 
 
 ## Bilgisayarda ve webde pencerenin tamamı kullanılır (boş alan).
@@ -83,9 +104,26 @@ func _yerine_koy(parca: Control, kutu: Rect2) -> void:
 
 
 func _on_hucre_secildi(hucre: int) -> void:
-	if tur.oyna(hucre):
-		_yenile()
-		hamle_bitti.emit()
+	var grup: Array[int] = tur.grup(hucre)
+	var renk: int = tur.taslar[hucre] if hucre >= 0 else 0
+	var eski_rekor: int = rekor
+	if not tur.oyna(hucre):
+		return
+	var yerler: Array[Vector2] = []
+	yerler.assign(grup.map(hucre_yeri))
+	_tepki.patlat(yerler, {{ ozellik_sinif }}Gorunum.RENKLER[renk])
+	_yenile()
+	if eski_rekor > 0 and rekor > eski_rekor:
+		_tepki.kutla(_duzen.tahta.get_center())
+	hamle_bitti.emit()
+
+
+## İlk turun ilk hamlesine dek el bir gruba dokunur.
+func _ipucunu_goster() -> void:
+	if tur == null or rekor > 0 or tur.hamle < {{ ozellik_sinif }}.HAMLE or tur.bitti_mi():
+		_ipucu.gizle()
+		return
+	_ipucu.goster([hucre_yeri(tur.oynanir_hucreler()[0])])
 
 
 func _yenile() -> void:
@@ -97,3 +135,4 @@ func _yenile() -> void:
 		satir = tr("TUR_BITTI") % rekor
 	_baslik.text = "%s\n%s" % [tr("PUAN") % tur.puan, satir]
 	_tahta.goster(tur)
+	_ipucunu_goster()

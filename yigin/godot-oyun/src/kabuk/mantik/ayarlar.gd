@@ -5,6 +5,10 @@ extends RefCounted
 const DILLER: Array[String] = ["en", "tr"]
 const ANAHTARLAR: Array[String] = ["ses", "muzik", "titresim", "az_hareket"]
 
+## Şu an geçerli ayar: kabuk açılışta koyar. Ses, titreşim ve hareket parçaları buraya bakar ki
+## oyun ayarı tek tek taşımasın. Kabuksuz koşuda her şey açıktır.
+static var gecerli: Ayarlar = Ayarlar.new("")
+
 var ses: bool = true
 var muzik: bool = true
 var titresim: bool = true

@@ -225,6 +225,7 @@ def test_oyunu_acan_kosu_oyuncunun_kayit_klasorunu_gormez(monkeypatch: pytest.Mo
     [
         ((0, "Godot Engine v4.8\n"), ""),
         ((0, "Godot Engine v4.8\nKABUK geri OYUN>DURAKLAT\n"), "sinama satiri"),
+        ((0, "Godot Engine v4.8\nOLCUM oyun orta=1\n"), "sinama satiri"),
         ((0, "Godot Engine v4.8\nERROR: x\n"), "hatali acildi"),
         ((3, "Godot Engine v4.8\n"), "hatali acildi"),
         ((0, ""), "acilmadi"),
@@ -393,15 +394,24 @@ def test_kapi_autoload_override_yabanci_yer_ve_csharp(proje: Path) -> None:
         ("src/kabuk/mantik/akis.gd", "class_name Akis\nvar a: Kabuk\n", "ust katmani"),
         ("src/kabuk/mantik/akis.gd", "class_name Yeni\n", "hicbir kural testinde"),
         ("src/mantik/kural.gd", "class_name Kural\nvar a: Kabuk\n", "ust katmani"),
+        ("src/mantik/kural.gd", "class_name Kural\nvar a: Tane\n", "ust katmani"),
+        ("src/kabuk/kabuk.gd", "extends Control\nvar a: Tane\n", "oyunun sinifi: ['Tane']"),
+        ("src/his/havuz.gd", "extends Node\nvar k: Kural\n", "oyunun sinifi: ['Kural']"),
+        ("src/his/havuz.gd", 'var y: String = "res://src/ana/ana.tscn"\n', "dosyasina bagli"),
+        ("src/his/havuz.gd", "extends Node\nvar a: Akis\n", ""),
+        ("src/his/mantik/tane.gd", "class_name Tane\nextends Node\n", "yalniz RefCounted"),
+        ("src/his/mantik/tane.gd", "class_name Tane\nvar a: Akis\n", ""),
     ],
 )
-def test_kapi_kabuk_oyunu_oyun_kabugu_bilmez(
+def test_kapi_kabuk_ve_his_oyunu_oyun_onlari_bilmez(
     proje: Path, dosya: str, icerik: str, beklenen: str
 ) -> None:
     for yol, metin in {
         "src/kabuk/kabuk.gd": "class_name Kabuk\nextends Control\n",
         "src/kabuk/mantik/akis.gd": "class_name Akis\nextends RefCounted\n",
         "tests/unit/mantik/kabuk/test_akis.gd": "extends GutTest\nvar a: Akis\n",
+        "src/his/mantik/tane.gd": "class_name Tane\nextends RefCounted\n",
+        "tests/unit/mantik/his/test_tane.gd": "extends GutTest\nvar a: Tane\n",
     }.items():
         (proje / yol).parent.mkdir(parents=True, exist_ok=True)
         (proje / yol).write_text(metin, encoding="utf-8")

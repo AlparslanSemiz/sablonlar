@@ -16,6 +16,38 @@
 - İz [K37]: her görev `.iz/kosular/` adım günlüğüne; dışa aktarım çıktıları sha256 ile; kararlar `iz/defter.jsonl`.
 - Kararlar: `docs/adr/`.
 
+## His
+
+`src/his/` her oyunda aynı duran küçük parçalardır; birbirine bağlı değildir, kullanılmayan silinebilir. Oyunun rengini ve sesini
+dışarıdan alır, kuralını bilmez (`kapi`). Oyuncunun ses, titreşim ve az hareket ayarına kendiliğinden uyar: kabuk geçerli ayarı
+`Ayarlar.gecerli`ye koyar, parça kullanırken oraya bakar. Örnek bağlama tek yerde: `src/ana/tepki.gd`.
+
+- **Ses:** `var ses := SesHavuzu.new(); add_child(ses)`, sonra `ses.cal(dalga, perde, guc)`; perde ve şiddet hafif oynar.
+  Ezgi için `ses.cal_tam(dalga, Ezgi.perde(sira))`. Dönen çalar sürerken durdurulabilir ya da hızlandırılabilir.
+- **Üretilen ses:** `SesUretici.ton(bas, bitis, sure)`, `akor`, `hisirti` ya da `uret(sure, formul)`; dosya ve lisans gerekmez.
+  Bir kez üretip `static var`da sakla: üretim örnek başına bir çağrıdır, uzun ses açılışı geciktirir.
+- **Tane:** `SacintiBicimi`de renk, boy, hız ve ömrü ver, `sacinti.sac(yer, kac, bicim)`. Az harekette üçte bire iner.
+  Sayaca uçan yıldız için dördüncü değer `varis`; her varışta `vardi` yayılır ve tane eksilmez.
+- **Titreşim:** `Titretici.vur(ms, guc)`; dokunuş 6-15 ms, vuruş 20-40 ms. Düğüm istemez.
+  Android ön ayarında `permissions/vibrate` açık kalmalıdır.
+- **Sarsıntı:** `sarsinti.sars(guc)`; `_process`te `parca.position = yeri + sarsinti.ilerle(gecen)`.
+  Yer her karede düzenden okunur, bu yüzden ekran dönse de parça kaymış kalmaz.
+- **Düğme:** sahnede `Button`a `oyun_dugmesi.gd`yi tak, `_ready`de `dugme.boya(palet)`; ana iş için `boya(palet, true)`.
+  Açık kapalı duran düğmede `boya`dan önce `toggle_mode = true`.
+- **Palet:** renkler `src/ana/palet.tres`te (`KabukPaleti`), `acilis.tscn` aynı dosyayı kabuğa verir.
+  Oyunun kendi renkleri `renkler` dizisindedir.
+- **El ipucu:** `ipucu.goster([yer])` dokunan, `goster([bas, ..., son])` sürükleyen el; `gizle()` ile gider.
+  Yer, düğümün üst parçasının birimindedir; düzen değişince yeniden verilir.
+- **Kare sayacı:** `acilis.tscn`de `KareSayaci` düğümü; deneme paketinde `OLCUM acilis ...` ve her 600 karede `OLCUM oyun ...` yazar.
+  Yayın paketinde kendini siler. Masaüstünde aynı özet `hiz` göreviyle.
+
+Hazır eklenti arandı (2026-12-27) ve alınmadı; kod kopyalanmadı. [Juicee](https://github.com/Kelpekk/Juicee) (f211b52, MIT) yaklaşık
+24 000 satırdır, autoload ister ve editörde kendini ağdan günceller; [saltmire-juice](https://github.com/saltmire/saltmire-juice) (258dbf2, MIT) ve
+[GODOT-VFX-LIBRARY](https://github.com/haowg/GODOT-VFX-LIBRARY) (6e8fc84, MIT) `Camera2D` sarsar, dikey arayüz oyununda kamera yoktur;
+[godot_sound_manager](https://github.com/nathanhoad/godot_sound_manager) (1c04158, MIT) temizdir ama autoload'dur, perde ve şiddet oynatmaz;
+[Acoustic](https://github.com/sempitern0/Acoustic) (4d5aeea, MIT) tipsizdir, 32 çalar açar. Alınan fikirler: vuruş gücünün karesi (saltmire), az
+harekette yok etmek yerine azaltmak (Juicee), sıradaki boş çalar (Acoustic).
+
 ## Kabuk
 
 `src/ana/acilis.tscn` ana sahnedir: `Kabuk` düğümü oyunun sahnesini yuvaya açar ve onu yalnız `KabukOyunu` yüzünden tanır.

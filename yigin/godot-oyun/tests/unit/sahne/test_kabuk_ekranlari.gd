@@ -132,7 +132,7 @@ func test_duraklat_dugmesi_oyunun_hicbir_parcasini_ortmez() -> void:
 		_ekranla_ac(ekran)
 		await _git("oyun")
 		var kose: Rect2 = piksel(dugme("KABUK_DURAKLAT"))
-		for parca: Node in kabuk.oyun.get_children():
+		for parca: Node in kabuk.oyun.find_children("*", "Control", false):  # süsler basılmaz
 			var kutu: Rect2 = piksel(parca as Control)
 			assert_false(kose.intersects(kutu), "%s: %s" % [ekran, parca.name])
 		kapat()

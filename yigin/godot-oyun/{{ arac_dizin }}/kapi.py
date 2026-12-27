@@ -4,10 +4,10 @@
 - project.godot: tip uyarilari hata ve kapatilmamis, surum semver, Godot ana surumu
 - export_presets.cfg: Windows file_version/product_version bos (bossa config/version kullanilir),
   Android, Windows, Linux ve web on ayari var (tek kod, dort hedef)
-- kod yalniz src/{mantik,gorunum,ana,kabuk} ve tests altinda; override.cfg, gerekcesiz susturma yok
-- src/mantik ve src/kabuk/mantik: ekran, girdi, platform, dosya, ust katman ve tohumsuz rastgelelik
+- kod yalniz src/{mantik,gorunum,ana,kabuk,his} ve tests altinda; override.cfg, gerekcesiz susturma yok
+- src/mantik, src/kabuk/mantik ve src/his/mantik: ekran, girdi, platform, dosya, ust katman ve tohumsuz rastgelelik
   yok; her dosyanin sinif adi tests/unit/mantik altindaki bir testte gecer
-- src/kabuk hicbir oyun sinifini kullanmaz (her oyunda aynen durur)
+- src/kabuk ve src/his hicbir oyun sinifini kullanmaz (her oyunda aynen durur)
 Dalginligi yakalar; kasitli kandirmayi (Expression, source_code...) denetci yakalar.
 - varliklar.toml: her gorsel, ses, yazi tipi ve modelin kaynagi ile lisansi yazili
 """
@@ -40,7 +40,7 @@ TOHUMSUZ = re.compile(
 )
 VARLIK = re.compile(r"\.(?:svg|png|jpe?g|webp|wav|ogg|mp3|ttf|otf|woff2?|glb|gltf)$", re.IGNORECASE)
 URETILEN = frozenset((".godot", ".arac", ".venv", "addons", "build"))
-KOD_YERI = re.compile(r"(?:src/(?:mantik|gorunum|ana|kabuk)|tests)/.*\.gd")  # C# hicbir yerde
+KOD_YERI = re.compile(r"(?:src/(?:mantik|gorunum|ana|kabuk|his)|tests)/.*\.gd")  # C# hicbir yerde
 SUSTURMA = re.compile(r"@warning_ignore(?!_restore)")
 UYARI = re.compile(r"^gdscript/warnings/([\w./]+)=(.*)$", re.MULTILINE)
 UYARILAR = {
@@ -132,23 +132,30 @@ def _siniflar(kodlar: dict[str, str]) -> set[str]:
 
 
 def mantik_denetle(kok: Path) -> list[str]:
-    hatalar = _saf_denetle(kok, "src/mantik", ("gorunum", "ana", "kabuk"))
+    hatalar = _saf_denetle(kok, "src/mantik", ("gorunum", "ana", "kabuk", "his"))
     if (kok / "src/kabuk").is_dir():
-        hatalar += _saf_denetle(kok, "src/kabuk/mantik", ("mantik", "gorunum", "ana", "kabuk"))
+        ust = ("mantik", "gorunum", "ana", "kabuk", "his")
+        hatalar += _saf_denetle(kok, "src/kabuk/mantik", ust)
+    if (kok / "src/his").is_dir():  # his kabugun ayarina bakar, kabuk hissi bilmez
+        hatalar += _saf_denetle(kok, "src/his/mantik", ("mantik", "gorunum", "ana"))
     return hatalar
 
 
-def kabuk_denetle(kok: Path) -> list[str]:
-    """Kabuk oyunu yalniz KabukOyunu yuzunden tanir; oyunun sinif adi ya da yolu geciyorsa kirmizi."""
-    katmanlar = ("mantik", "gorunum", "ana")
+def ortak_denetle(kok: Path) -> list[str]:
+    """Kabuk ve his her oyunda aynidir: oyunun sinif adi ya da yolu geciyorsa kirmizi."""
+    oyun = ("mantik", "gorunum", "ana")
+    return _tanimaz(kok, "kabuk", (*oyun, "his")) + _tanimaz(kok, "his", oyun)
+
+
+def _tanimaz(kok: Path, dizin: str, katmanlar: tuple[str, ...]) -> list[str]:
     oyun = set().union(*(_siniflar(_kodlar(kok / "src" / k)) for k in katmanlar))
     hatalar = []
-    for y in sorted((kok / "src/kabuk").rglob("*.gd")):
+    for y in sorted((kok / "src" / dizin).rglob("*.gd")):
         metin = y.read_text(encoding="utf-8")
         kod = METIN_YORUM.sub(lambda m: m[1] or "", metin)
         if gecen := oyun & set(re.findall(r"\w+", METIN_YORUM.sub(" ", metin))):
             hatalar.append(f"{y.relative_to(kok).as_posix()}: oyunun sinifi: {sorted(gecen)}")
-        if re.search(r"res://src/(?:mantik|gorunum|ana)/", kod):
+        if re.search(rf"res://src/(?:{'|'.join(katmanlar)})/", kod):
             hatalar.append(f"{y.relative_to(kok).as_posix()}: oyunun dosyasina bagli")
     return hatalar
 
@@ -169,7 +176,7 @@ def _saf_denetle(kok: Path, dizin: str, ust_katmanlar: tuple[str, ...]) -> list[
         kosullar = {
             "ekrana, girdiye, dosyaya ya da platforma bagli": PLATFORM.search(kod),
             "yalniz RefCounted, Resource ya da kural sinifi genisletir": tabanlar - izinli,
-            "ust katmani (gorunum, ana, kabuk, autoload) kullanir": kelimeler & ust_adlar,
+            "ust katmani (gorunum, ana, kabuk, his, autoload) kullanir": kelimeler & ust_adlar,
             "tohumsuz rastgelelik": TOHUMSUZ.search(kod),
             "class_name yok": not siniflar,
             "sinif adi hicbir kural testinde gecmiyor": not re.search(
@@ -197,6 +204,6 @@ def denetle(kok: Path) -> list[str]:
     veri = tomllib.loads((kok / ".kapi-esikler.toml").read_text(encoding="utf-8"))
     hatalar = gdlintrc_denetle(kok, {k: int(v) for k, v in veri.items()})
     denetimler = (proje_denetle, export_denetle, hedef_denetle, yer_denetle, mantik_denetle)
-    for denetim in (*denetimler, kabuk_denetle, varlik_denetle):
+    for denetim in (*denetimler, ortak_denetle, varlik_denetle):
         hatalar += denetim(kok)
     return hatalar

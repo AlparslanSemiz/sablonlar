@@ -85,6 +85,20 @@ func test_dikey_ekranda_dokunma_tek_hamle_oynar() -> void:
 	assert_string_contains(baslik.text, "Kalan hamle 19")
 
 
+## Robotun parmağı oyuncunun geçtiği yoldan geçer.
+func test_parmak_robotu_tek_hamle_oynar() -> void:
+	await _ac(TELEFON)
+	var yer: Vector2 = _ana.hucre_yeri(_ana.tur.oynanir_hucreler()[0])
+	var parmak: Parmak = Parmak.new(_ana)
+	parmak.kay(yer)
+	await wait_process_frames(2)
+	assert_eq(_ana.tur.hamle, 19)
+	parmak.kay(yer + Vector2(3, 0))
+	parmak.kaldir(yer)
+	await wait_process_frames(2)
+	assert_eq(_ana.tur.hamle, 19, "kaydırma ve kaldırma hamle değildir")
+
+
 func test_yatay_ekranda_fare_tek_hamle_oynar() -> void:
 	await _ac(BILGISAYAR)
 	assert_false(Yerlesim.sec(_ana.size).dikey)

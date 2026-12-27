@@ -17,7 +17,7 @@ from pathlib import Path
 from . import godot as gd
 
 # Kabugun kaydi dosyaya yazar ama kaybi oyuncunun kaybidir: o da bozulur.
-KURAL = ("src/mantik", "src/kabuk/mantik", "src/kabuk/kayit")
+KURAL = ("src/mantik", "src/kabuk/mantik", "src/kabuk/kayit", "src/his/mantik")
 KURAL_TESTI, RAPOR = "tests/unit/mantik", Path("build/boz.json")
 GDMUTANT = (
     *("uvx", "--from", "gdmutant==0.1.13", "gdmutant", "run"),

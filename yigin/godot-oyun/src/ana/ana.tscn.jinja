@@ -2,13 +2,7 @@
 
 [ext_resource type="Script" path="res://src/ana/ana.gd" id="1_ana"]
 [ext_resource type="Script" path="res://src/gorunum/{{ ozellik_py }}_gorunum.gd" id="2_tahta"]
-
-[sub_resource type="StyleBoxFlat" id="dugme"]
-bg_color = Color(0.21, 0.27, 0.4, 1)
-corner_radius_top_left = 12
-corner_radius_top_right = 12
-corner_radius_bottom_right = 12
-corner_radius_bottom_left = 12
+[ext_resource type="Script" path="res://src/his/oyun_dugmesi.gd" id="3_dugme"]
 
 [node name="Ana" type="Control"]
 layout_mode = 3
@@ -29,5 +23,5 @@ script = ExtResource("2_tahta")
 [node name="Dugme" type="Button" parent="."]
 layout_mode = 0
 theme_override_font_sizes/font_size = 24
-theme_override_styles/normal = SubResource("dugme")
+script = ExtResource("3_dugme")
 text = "YENI_TUR"
