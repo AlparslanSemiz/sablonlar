@@ -2,11 +2,17 @@ class_name Cihaz
 extends RefCounted
 ## Kabuğun telefondan ve bilgisayardan okudukları.
 
-## Android'in `ValueAnimator` sınıfı; başka sistemde boş. Test değiştirir.
-static var animator_bul: Callable = func() -> Object:
-	if not OS.has_feature("android"):
-		return null
-	return JavaClassWrapper.wrap("android.animation.ValueAnimator")
+const ANIMASYON_AYARI: String = "animator_duration_scale"
+
+## Android'e açılan kapılar; başka sistemde boş. Test değiştirir.
+static var calisan_bul: Callable = func() -> Object:
+	return (
+		Engine.get_singleton("AndroidRuntime") if Engine.has_singleton("AndroidRuntime") else null
+	)
+static var ayarlar_bul: Callable = func() -> Object:
+	return JavaClassWrapper.wrap("android.provider.Settings$Global")
+## Son Java çağrısının istisnası; yoksa boş.
+static var istisna_oku: Callable = func() -> Object: return JavaClassWrapper.get_exception()
 
 
 ## Çentiksiz alan, piksel. Bilgisayarda ve webde pencerenin tamamı kullanılır (boş alan).
@@ -22,25 +28,42 @@ static func yogunluk() -> float:
 
 
 ## "Hareketi azalt" sistemde açık mı. Godot 4.8 bunu Windows ve macOS'ta söyler; Android'de yalnız
-## TalkBack gibi bir erişilebilirlik hizmeti açıkken, bu yüzden orada `animasyon`a da bakılır.
-## iOS'ta söylemez (-1), oyuncu ayarı kendisi açar. Sistemin yazı boyu hiçbir yerde okunamaz.
+## TalkBack gibi bir erişilebilirlik hizmeti açıkken, bu yüzden orada animasyon ölçeğine de bakılır.
+## Okunamayan ölçek hareketi azaltmaz. iOS'ta söylemez (-1), oyuncu ayarı kendisi açar.
+## Sistemin yazı boyu hiçbir yerde okunamaz.
 static func az_hareket() -> bool:
-	return animasyon() == 0 or DisplayServer.accessibility_should_reduce_animation() == 1
+	return animasyon_kapali() or DisplayServer.accessibility_should_reduce_animation() == 1
 
 
-## Android'de sistem animasyonları: 1 açık, 0 kapalı ("Animasyonları kaldır" ya da süre ölçeği 0),
-## -1 bilinmiyor (Android 8 öncesi ve öteki sistemler). İzin istemez.
-static func animasyon() -> int:
-	var animator: Object = animator_bul.call()
-	if animator == null or not animator.call(&"has_java_method", &"areAnimatorsEnabled"):
-		return -1
-	return 1 if animator.call(&"areAnimatorsEnabled") else 0
+## Yalnız gerçekten okunmuş 0 "kapalı"dır; boş, sayı olmayan ve NaN değildir.
+static func animasyon_kapali() -> bool:
+	var olcek: Variant = animasyon_olcegi()
+	return olcek is float and olcek == 0.0
+
+
+## Android'in animasyon süresi ölçeği (ayarlanmamışsa 1.0); okunamazsa boş. İzin istemez.
+static func animasyon_olcegi() -> Variant:
+	var calisan: Object = calisan_bul.call()
+	if calisan == null:
+		return null
+	var baglam: Object = calisan.call(&"getApplicationContext")
+	if baglam == null:
+		return null
+	var cozucu: Object = baglam.call(&"getContentResolver")
+	var ayarlar: Object = ayarlar_bul.call()
+	if cozucu == null or ayarlar == null:
+		return null
+	var olcek: Variant = ayarlar.call(&"getFloat", cozucu, ANIMASYON_AYARI, 1.0)
+	# İstisna atan çağrı da 0 döndürür.
+	var istisna: Object = istisna_oku.call()
+	return olcek if istisna == null else null
 
 
 ## Deneme paketinin günlüğü için iki kaynağın ham cevabı.
 static func hareket_ozeti() -> String:
-	var motor: int = DisplayServer.accessibility_should_reduce_animation()
-	return "motor=%d animasyon=%d" % [motor, animasyon()]
+	var olcek: Variant = animasyon_olcegi()
+	var yazi: String = "yok" if olcek == null else str(olcek)
+	return "motor=%d olcek=%s" % [DisplayServer.accessibility_should_reduce_animation(), yazi]
 
 
 ## Oyuncunun bize gönderebileceği metin: sürüm, sistem, ekran boyu, dil ve son hatalar. Cihaz adı,

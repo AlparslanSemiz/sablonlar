@@ -118,7 +118,7 @@ Deneme paketi logcat'e `KABUK ` ile başlayan satırlar yazar (`adb logcat -s go
 | Satır | Anlamı |
 |---|---|
 | `KABUK acilis tur=surdu ozet=1a2b3c4d ekran=MENU dil=tr` | Açılış. `tur`: `surdu`, `yeni` (ilk açılış), `yok`, `reddedildi` |
-| `KABUK hareket motor=0 animasyon=0 secildi=0 az=1` | Sistemin hareket ayarı. `motor`: Godot'un cevabı (1 azalt, 0 hayır, -1 bilmiyor); `animasyon`: Android'inki (0 kapalı, 1 açık, -1 bilinmiyor); `secildi`: ayarı oyuncu değiştirdi; `az`: geçerli olan |
+| `KABUK hareket motor=0 olcek=0.0 secildi=0 az=1` | Sistemin hareket ayarı. `motor`: Godot'un cevabı (1 azalt, 0 hayır, -1 bilmiyor); `olcek`: Android'in animasyon süresi ölçeği (0 kapalı, `yok` okunamadı); `secildi`: ayarı oyuncu değiştirdi; `az`: geçerli olan |
 | `KABUK geri OYUN>DURAKLAT` | Geri hareketi; ana menüde `MENU>CIKIS` |
 | `KABUK arkaplan olay=durdu ekran=DURAKLAT kayit=tamam ozet=1a2b3c4d` | Arkaya geçiş (`durdu`) ya da odak kaybı (`odak`). Sonraki açılışta aynı özet, aynı tur demektir |
 | `KABUK hamle kayit=tamam sure=1.4ms ozet=1a2b3c4d` | Hamleden sonraki kayıt ve ana iş parçacığında geçen süre |
