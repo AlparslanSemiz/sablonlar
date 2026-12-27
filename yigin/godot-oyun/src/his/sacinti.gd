@@ -6,12 +6,14 @@ extends Node2D
 ## `varis`a giden her tane varınca.
 signal vardi
 
-## Aynı anda en çok; dolunca en eskisi gider.
-const EN_COK: int = 160
 ## Takılan karede taneler sıçramasın.
 const EN_COK_SURE: float = 0.05
 
 static var _yuvarlak: Texture2D
+
+## Aynı anda en çok; dolunca en eskisi gider. Oyun artırabilir: her tane bir çizim çağrısı değildir
+## ama her karede yürür.
+var en_cok: int = 160
 
 var _taneler: Array[Tane] = []
 
@@ -47,8 +49,8 @@ func sac(yer: Vector2, kac: int, bicim: SacintiBicimi, varis: Vector2 = Vector2.
 		tane.varis = varis
 		tane.resim = bicim.resim if bicim.resim != null else _yuvarlagi_ver()
 		_taneler.append(tane)
-	if _taneler.size() > EN_COK:
-		_taneler = _taneler.slice(-EN_COK)
+	if _taneler.size() > en_cok:
+		_taneler = _taneler.slice(-en_cok)
 	set_process(not _taneler.is_empty())
 
 

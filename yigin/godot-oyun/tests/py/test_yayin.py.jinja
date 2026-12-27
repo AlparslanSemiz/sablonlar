@@ -1,0 +1,360 @@
+"""oyun.toml, imza ve paket okuyucunun birim testleri (Godot ve Android gerektirmez)."""
+
+from __future__ import annotations
+
+import dataclasses
+import struct
+import sys
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from {{ arac_paketi }} import ayar, gorev, kapi, manifest, yayin
+from {{ arac_paketi }} import godot as gd
+
+KOK = Path(__file__).resolve().parents[2]
+HEPSI = tuple(ayar.PARCALAR)
+TITRESIM = "android.permission.VIBRATE"
+
+
+@pytest.fixture
+def proje(tmp_path: Path) -> Path:
+    for ad in (ayar.DOSYA, ayar.PROJE, ayar.ON_AYARLAR):
+        (tmp_path / ad).write_text((KOK / ad).read_text(encoding="utf-8"), encoding="utf-8")
+    for ad in HEPSI:
+        (tmp_path / f"src/parcalar/{ad}").mkdir(parents=True)
+        (tmp_path / f"src/parcalar/{ad}/{ad}.gd").touch()
+    ornek = (
+        '[oyun]\nad = "Örnek Oyun"\nkimlik = "com.example.ornek_oyun"\nsurum = "1.2.0"\n'
+        'surum_kodu = 7\nyon = "serbest"\ndiller = ["tr"]\n[parcalar]\n'
+    )
+    ornek += "".join(f"{ad} = {'true' if ad == 'titresim' else 'false'}\n" for ad in HEPSI)
+    (tmp_path / ayar.DOSYA).write_text(ornek, encoding="utf-8")
+    return tmp_path
+
+
+def degistir(yol: Path, eski: str, yeni: str) -> None:
+    metin = yol.read_text(encoding="utf-8")
+    assert eski in metin
+    yol.write_text(metin.replace(eski, yeni), encoding="utf-8")
+
+
+def test_ayar_yazilinca_her_sey_oyun_toml_ile_ayni(proje: Path) -> None:
+    assert ayar.denetle(proje), "ornek degerler henuz yazilmadi"
+    assert ayar.uygula(proje)
+    assert ayar.denetle(proje) == []
+    assert ayar.uygula(proje) == [], "ikinci kez yazilacak sey yok"
+    metin = (proje / ayar.PROJE).read_text(encoding="utf-8")
+    assert ayar.deger(metin, "application", "config/name") == '"Örnek Oyun"'
+    assert ayar.deger(metin, "display", "window/handheld/orientation") == "6"
+    assert ayar.deger(metin, "oyun", "diller") == 'PackedStringArray("tr")'
+    on_ayar = (proje / ayar.ON_AYARLAR).read_text(encoding="utf-8")
+    assert on_ayar.count('package/unique_name="com.example.ornek_oyun"') == 2, "APK ve AAB"
+    assert on_ayar.count("version/code=7") == 2
+    assert 'bundle_identifier="com.example.ornek-oyun"' in on_ayar, "Apple alt cizgi almaz"
+    assert '\napplication/version="7"' in on_ayar
+
+
+@pytest.mark.parametrize("kapali", HEPSI)
+def test_kapali_parca_her_on_ayarin_disinda_ve_izinsiz(proje: Path, kapali: str) -> None:
+    toml = proje / ayar.DOSYA
+    degistir(toml, "= false", "= true")
+    degistir(toml, f"{kapali} = true", f"{kapali} = false")
+    toml.write_text(f'{toml.read_text(encoding="utf-8")}[eklentiler]\nek = "{kapali}"\n', "utf-8")
+    (proje / "addons/ek").mkdir(parents=True)
+    (proje / "addons/ek/plugin.cfg").touch()
+    ayar.uygula(proje)
+    metin = (proje / ayar.ON_AYARLAR).read_text(encoding="utf-8")
+    suzgecler = [ayar.deger(metin, b, "exclude_filter") or "" for b, _, _ in ayar.on_ayarlar(metin)]
+    assert len(suzgecler) == 6
+    for suzgec in suzgecler:
+        assert f"src/parcalar/{kapali}/*, addons/ek/*" in suzgec
+        assert suzgec.count("src/parcalar/") == 1
+    izin = "false" if kapali == "titresim" else "true"
+    assert metin.count(f"permissions/vibrate={izin}") == 2
+    proje_metni = (proje / ayar.PROJE).read_text(encoding="utf-8")
+    assert "res://addons/ek/plugin.cfg" not in proje_metni
+    assert f'"{kapali}"' not in (ayar.deger(proje_metni, "oyun", "parcalar") or "")
+    degistir(toml, f"{kapali} = false", f"{kapali} = true")
+    ayar.uygula(proje)
+    assert "res://addons/ek/plugin.cfg" in (proje / ayar.PROJE).read_text(encoding="utf-8")
+    assert "addons/ek/*" not in (proje / ayar.ON_AYARLAR).read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(
+    "bozma",
+    [
+        (ayar.ON_AYARLAR, "permissions/vibrate=true", "permissions/vibrate=false", "vibrate"),
+        (ayar.ON_AYARLAR, "version/code=7", "version/code=8", "version/code"),
+        (ayar.ON_AYARLAR, "src/parcalar/reklam/*, ", "", "exclude_filter"),
+        (ayar.PROJE, 'config/version="1.2.0"', 'config/version="1.3.0"', "config/version"),
+        (ayar.PROJE, "[oyun]", "[baska]", "[oyun] diller"),
+        (ayar.DOSYA, "yon = ", "yonu = ", "eksik, fazla ya da bozuk"),
+        (ayar.DOSYA, "reklam = false\n", "", "eksik, fazla ya da bozuk"),
+        (ayar.DOSYA, "reklam = false", "reklam = 0", "true ya da false degil"),
+        (ayar.DOSYA, "reklam = false", "reklam = false\nreklm = true", "bilinmeyen parca"),
+        (ayar.DOSYA, '"serbest"', '"yan"', "yon"),
+        (ayar.DOSYA, "surum_kodu = 7", "surum_kodu = 0", "surum_kodu"),
+        (ayar.DOSYA, "surum_kodu = 7", 'surum_kodu = "7"', "surum_kodu"),
+        (ayar.DOSYA, '"1.2.0"', '"1.2"', "semver"),
+        (ayar.DOSYA, "com.example.ornek_oyun", "ornek", "kimlik"),
+        (ayar.DOSYA, '["tr"]', "[]", "diller"),
+        (ayar.DOSYA, "Örnek Oyun", " ", "ad bos"),
+    ],
+)
+def test_ayar_ayrilan_ya_da_bozuk_degeri_yakalar(
+    proje: Path, bozma: tuple[str, str, str, str]
+) -> None:
+    dosya, eski, yeni, beklenen = bozma
+    ayar.uygula(proje)
+    degistir(proje / dosya, eski, yeni)
+    assert any(beklenen in h for h in ayar.denetle(proje))
+
+
+def test_ayar_uygulamasiz_parcayi_ve_sahipsiz_eklentiyi_yakalar(proje: Path) -> None:
+    ayar.uygula(proje)
+    (proje / "src/parcalar/titresim/titresim.gd").unlink()
+    (proje / "addons/gut").mkdir(parents=True)
+    (proje / "addons/yabanci").mkdir()
+    assert ayar.denetle(proje) == [
+        "oyun.toml: titresim acik ama src/parcalar/titresim/titresim.gd yok",
+        "oyun.toml: addons/yabanci hangi parcanin, [eklentiler]de yazmiyor",
+    ]
+
+
+def test_surum_ve_kod_tek_yerden_artar(proje: Path) -> None:
+    yeni = ayar.surum_artir("1.10.0", proje)
+    assert (yeni.surum, yeni.surum_kodu) == ("1.10.0", 8)
+    assert ayar.surum_artir("1.10.0", proje).surum_kodu == 9, "ayni surum, yeni yukleme"
+    assert ayar.denetle(proje) == []
+    assert "version/code=9" in (proje / ayar.ON_AYARLAR).read_text(encoding="utf-8")
+    for bozuk in ("1.9.0", "1.11", "v2.0.0"):
+        with pytest.raises(gd.GodotHatasi):
+            ayar.surum_artir(bozuk, proje)
+    assert ayar.oku(proje).surum_kodu == 9
+
+
+def test_cfg_degeri_yalniz_kendi_bolumunde_degisir() -> None:
+    metin = "ilk=0\n\n[a]\n\nx=1\n\n[a.b]\n\nx=2\n"
+    assert ayar.deger(metin, "a", "x") == "1"
+    assert ayar.degistir(metin, "a.b", "x", "3") == metin.replace("x=2", "x=3")
+    assert ayar.degistir(metin, "a", "y", "4") == metin.replace("x=1\n", "x=1\ny=4\n")
+    assert ayar.degistir(metin, "c", "z", "5") == metin + "\n[c]\n\nz=5\n"
+
+
+def test_kapi_parcayi_paketten_cikabilir_tutar(proje: Path) -> None:
+    (proje / "src/parcalar/titresim/titresim.gd").write_text("class_name T\n", encoding="utf-8")
+    (proje / "src/ana").mkdir()
+    kod = 'var a: GDScript = load("res://src/parcalar/titresim/titresim.gd")\n'
+    (proje / "src/ana/ana.gd").write_text(kod, encoding="utf-8")
+    assert kapi.parca_denetle(proje) == [
+        "src/ana/ana.gd: parca yalniz Parcalar.yukle ile acilir",
+        "src/parcalar/titresim/titresim.gd: parcada class_name olmaz",
+    ]
+
+
+# --- Paket ---
+
+
+def proto(alan: int, icerik: bytes) -> bytes:
+    boy = len(icerik)
+    uzunluk = bytes([boy]) if boy < 0x80 else bytes([boy & 0x7F | 0x80, boy >> 7])
+    return bytes([alan << 3 | 2]) + uzunluk + icerik
+
+
+def proto_oge(ad: str, oznitelikler: dict[str, str], *cocuklar: bytes) -> bytes:
+    govde = proto(3, ad.encode())
+    for anahtar, deger in oznitelikler.items():
+        # Kaynak kimligi (alan 5) sayidir; okuyucu atlar.
+        govde += proto(4, proto(2, anahtar.encode()) + proto(3, deger.encode()) + b"\x28\x81\x01")
+    return proto(1, govde + b"".join(proto(5, c) for c in cocuklar))
+
+
+def ikili_oge(ad: str, oznitelikler: dict[str, str | int], havuz: list[str]) -> bytes:
+    def sira(metin: str) -> int:
+        if metin not in havuz:
+            havuz.append(metin)
+        return havuz.index(metin)
+
+    govde = struct.pack(
+        "<IIIIHHHHHH", 1, 0, 0xFFFFFFFF, sira(ad), 20, 20, len(oznitelikler), 0, 0, 0
+    )
+    for anahtar, deger in oznitelikler.items():
+        metin = isinstance(deger, str)
+        no = sira(deger) if isinstance(deger, str) else deger
+        ham = no if metin else 0xFFFFFFFF
+        govde += struct.pack("<IIIHBBI", 0, sira(anahtar), ham, 8, 0, 3 if metin else 16, no)
+    return struct.pack("<HHI", 0x0102, 16, 8 + len(govde)) + govde
+
+
+def ikili(ogeler: list[tuple[str, dict[str, str | int]]], utf8: bool) -> bytes:
+    havuz: list[str] = []
+    govde = b"".join(ikili_oge(ad, oz, havuz) for ad, oz in ogeler)
+    metinler, yerler = b"", []
+    for m in havuz:
+        yerler.append(len(metinler))
+        ham = m.encode() if utf8 else m.encode("utf-16-le")
+        metinler += bytes([len(m), len(ham)]) if utf8 else struct.pack("<H", len(m))
+        metinler += ham + b"\0\0"
+    basi = 28 + 4 * len(havuz)
+    baslik = struct.pack("<5I", len(havuz), 0, 0x100 if utf8 else 0, basi, 0)
+    icerik = baslik + struct.pack(f"<{len(yerler)}I", *yerler) + metinler
+    parca = struct.pack("<HHI", 1, 28, 8 + len(icerik)) + icerik
+    return struct.pack("<HHI", 3, 8, 8 + len(parca) + len(govde)) + parca + govde
+
+
+def ornek_ayar(**degisen: object) -> ayar.Ayar:
+    a = ayar.Ayar("Oyun", "com.example.oyun", "1.2.0", 7, "dikey", ("tr",), ("titresim",))
+    return dataclasses.replace(a, **degisen)  # type: ignore[arg-type]  # test degerleri
+
+
+@pytest.mark.parametrize("utf8", [True, False])
+def test_ikili_manifest_okunur(utf8: bool) -> None:
+    ogeler = [("manifest", {"package": "com.ş", "versionCode": 7}), ("uses-sdk", {})]
+    beklenen = [("manifest", {"package": "com.ş", "versionCode": "7"}), ("uses-sdk", {})]
+    if utf8:  # deneme yazicisi UTF-8'de yalniz ASCII uzunluk yazar
+        ogeler[0][1]["package"] = beklenen[0][1]["package"] = "com.s"
+    assert manifest.ogeler(ikili(ogeler, utf8)) == beklenen
+
+
+def test_protobuf_manifest_okunur_uzun_ogede_de() -> None:
+    uzun = "x" * 200
+    veri = proto_oge("manifest", {"package": uzun}, proto_oge("uses-sdk", {"a": "1"}))
+    assert manifest.ogeler(veri) == [("manifest", {"package": uzun}), ("uses-sdk", {"a": "1"})]
+
+
+def paket(yol: Path, a: ayar.Ayar, izinler: tuple[str, ...], dosyalar: dict[str, bytes]) -> Path:
+    """Titresimi acik, saglam bir paket; `dosyalar` ustune eklenir, bos olan cikarilir."""
+    bilgi = {"package": a.kimlik, "versionCode": str(a.surum_kodu), "versionName": a.surum}
+    cocuklar = [proto_oge("uses-permission", {"name": izin}) for izin in izinler]
+    # Alicinin istedigi izin oyunun izni degildir.
+    cocuklar.append(proto_oge("receiver", {"permission": "android.permission.DUMP"}))
+    hepsi = {
+        "base/manifest/AndroidManifest.xml": proto_oge(
+            "manifest", bilgi, proto_oge("uses-sdk", {"targetSdkVersion": "36"}), *cocuklar
+        ),
+        "base/dex/classes.dex": b"dex Lkotlin/Unit;",
+        "assetPackInstallTime/assets/src/parcalar/titresim/titresim.gdc": b"x",
+        "META-INF/DENEME.RSA": b"x",
+    } | dosyalar
+    with zipfile.ZipFile(yol, "w") as z:
+        for ad, icerik in hepsi.items():
+            if icerik:
+                z.writestr(ad, icerik)
+    return yol
+
+
+def test_uyumlu_paket_yesil(tmp_path: Path) -> None:
+    assert (
+        yayin.denetle(paket(tmp_path / "a.aab", ornek_ayar(), (TITRESIM,), {}), ornek_ayar()) == []
+    )
+
+
+@pytest.mark.parametrize(
+    ("dosyalar", "beklenen"),
+    [
+        ({"assets/src/parcalar/reklam/reklam.gdc": b"x"}, "kapali reklam parcasi pakette"),
+        ({"assets/addons/admob/a.gdc": b"x"}, "kapali reklam parcasi pakette"),
+        ({"base/dex/classes2.dex": b"Lcom/google/android/gms/ads/Ad;"}, "reklam parcasinin ekl"),
+        ({"base/dex/classes2.dex": b"Lcom/android/billingclient/A;"}, "satin_alma parcasinin"),
+        ({"assets/tests/unit/test_a.gdc": b"x"}, "pakette olmamali"),
+        ({"assets/addons/gut/gut.gdc": b"x"}, "pakette olmamali"),
+        ({"assets/scripts/ikon.gdc": b"x"}, "pakette olmamali"),
+        (
+            {"assetPackInstallTime/assets/src/parcalar/titresim/titresim.gdc": b""},
+            "acik titresim parcasi pakette yok",
+        ),
+        ({"META-INF/DENEME.RSA": b""}, "imzasiz"),
+        ({"base/manifest/AndroidManifest.xml": b""}, "AndroidManifest.xml yok"),
+    ],
+)
+def test_paketteki_yabanci_dosya_yakalanir(
+    tmp_path: Path, dosyalar: dict[str, bytes], beklenen: str
+) -> None:
+    a = ornek_ayar(eklentiler={"admob": "reklam"})
+    [hata] = yayin.denetle(paket(tmp_path / "a.aab", a, (TITRESIM,), dosyalar), a)
+    assert beklenen in hata
+
+
+def test_izin_yalniz_acik_parcanindir(tmp_path: Path) -> None:
+    acik, kapali = ornek_ayar(), ornek_ayar(acik=())
+    izinli = paket(tmp_path / "a.aab", acik, (TITRESIM,), {})
+    assert f"izin hicbir acik parcanin degil: {TITRESIM}" in yayin.denetle(izinli, kapali)
+    izinsiz = paket(tmp_path / "b.aab", acik, (), {})
+    assert yayin.denetle(izinsiz, acik) == ["titresim acik ama izni pakette yok"]
+    fazla = paket(tmp_path / "c.aab", acik, (TITRESIM, "android.permission.INTERNET"), {})
+    assert yayin.denetle(fazla, acik) == [
+        "izin hicbir acik parcanin degil: android.permission.INTERNET"
+    ]
+
+
+def test_paketin_kunyesi_ve_hedef_sdk_denetlenir(tmp_path: Path) -> None:
+    a = ornek_ayar()
+    yol = paket(tmp_path / "a.aab", a, (TITRESIM,), {})
+    [hata] = yayin.denetle(yol, dataclasses.replace(a, surum_kodu=8))
+    assert hata == "paketteki versionCode: 7, oyun.toml: 8"
+    eski = proto_oge("manifest", {}, proto_oge("uses-sdk", {"targetSdkVersion": "35"}))
+    hatalar = yayin._kunyeyi_denetle(manifest.ogeler(eski), a)
+    assert hatalar[-1] == "targetSdkVersion 35; Play en az 36 ister"
+    assert len(hatalar) == 4
+
+
+# --- Imza ---
+
+
+def test_yayin_imzasi_yoksa_eksigi_soyler(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    for ad in yayin.IMZA:
+        monkeypatch.delenv(ad, raising=False)
+    monkeypatch.setenv(yayin.IMZA[1], "gizli-ad")
+    with pytest.raises(gd.GodotHatasi) as hata:
+        yayin.imza_ortami(deneme=False)
+    assert yayin.IMZA[0] in str(hata.value)
+    assert yayin.IMZA[1] not in str(hata.value)
+    monkeypatch.setenv(yayin.IMZA[0], str(tmp_path / "gizli-yol"))
+    monkeypatch.setenv(yayin.IMZA[2], "gizli-parola")
+    with pytest.raises(gd.GodotHatasi, match="dosya gostermiyor") as hata:
+        yayin.imza_ortami(deneme=False)
+    assert "gizli" not in str(hata.value)
+    (tmp_path / "gizli-yol").touch()
+    assert yayin.imza_ortami(deneme=False)[yayin.IMZA[2]] == "gizli-parola"
+
+
+def test_deneme_imzasi_ortamdaki_yayin_anahtarini_kullanmaz(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    (tmp_path / "debug.keystore").touch()
+    monkeypatch.setattr(yayin, "editor_ayari", lambda _: str(tmp_path / "debug.keystore"))
+    monkeypatch.setenv(yayin.IMZA[2], "gizli-parola")
+    ortam = yayin.imza_ortami(deneme=True)
+    assert list(ortam.values()) == [str(tmp_path / "debug.keystore"), "androiddebugkey", "android"]
+
+
+def test_imza_degeri_ciktida_gizlenir(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv(yayin.IMZA[2], "gizli-parola")
+    betik = f"import os; print('parola', os.environ['{yayin.IMZA[2]}'])"
+    ek = {yayin.IMZA[2]: "gizli-parola"}
+    kod, cikti = gd.kos(sys.executable, "-c", betik, bayraklar=(), ek_ortam=ek)
+    assert (kod, cikti.strip()) == (0, "parola ***")
+
+
+def test_motorun_kapanis_gurultusu_disindaki_hata_kirmizi(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    for satir, beklenen in ((gd.MOTOR_GURULTUSU, 0), ("ERROR: baska", 1)):
+        assert gd.kos(sys.executable, "-c", f"print({satir!r})", bayraklar=())[0] == beklenen
+
+
+def test_android_yoksa_icerik_yalniz_acikca_atlanir(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(gorev, "godotlu", lambda _, is_: is_("godot"))
+    monkeypatch.setattr(yayin, "android_eksigi", lambda: "SDK")
+    monkeypatch.setattr(yayin, "icerik_paketi", lambda _: 5)
+    monkeypatch.delenv("ANDROID_YOKSA_ATLA", raising=False)
+    assert gorev.gorev_icerik([]) == 1
+    monkeypatch.setenv("ANDROID_YOKSA_ATLA", "1")
+    assert gorev.gorev_icerik([]) == 5, "oyunun dosyalari yine denetlenir"
+    assert "atlandi: paketteki izinler okunmadi" in capsys.readouterr().out

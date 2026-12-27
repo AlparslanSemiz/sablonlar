@@ -11,8 +11,8 @@
 - Test: GUT 9.7.1 başsız (`tests/unit/mantik`, `tests/unit/sahne`), belirlenimci robot oyuncu (`tests/robot/`), bozma testi
   (gdmutant, `boz`), görev betikleri pytest (`tests/py/`).
 - Dağıtım: başsız dışa aktarım Android (deneme imzalı APK), Windows, Linux, web; itch.io butler, kanal `linux` / `windows`,
-  yalnız elle (`yayinla --onayla`). iOS ön ayarı yok: Mac ister, açık iştir (README).
-- Sürüm: `project.godot` `config/version` tek kaynak; Windows `file_version`/`product_version` boş bırakılır (Godot oradan alır).
+  yalnız elle (`yayinla --onayla`). Google Play için AAB (`paket aab`). iOS ön ayarı var, denenmedi: Mac ister (README).
+- Ayar: `oyun.toml` tek kaynak (aşağıda); sürüm oradan `config/version`a, Windows ve Android sürüm adı boş bırakılıp oradan gelir.
 - İz [K37]: her görev `.iz/kosular/` adım günlüğüne; dışa aktarım çıktıları sha256 ile; kararlar `iz/defter.jsonl`.
 - Kararlar: `docs/adr/`.
 
@@ -26,10 +26,11 @@ dışarıdan alır, kuralını bilmez (`kapi`). Oyuncunun ses, titreşim ve az h
   Ezgi için `ses.cal_tam(dalga, Ezgi.perde(sira))`. Dönen çalar sürerken durdurulabilir ya da hızlandırılabilir.
 - **Üretilen ses:** `SesUretici.ton(bas, bitis, sure)`, `akor`, `hisirti` ya da `uret(sure, formul)`; dosya ve lisans gerekmez.
   Bir kez üretip `static var`da sakla: üretim örnek başına bir çağrıdır, uzun ses açılışı geciktirir.
+- **Tane sınırı:** aynı anda 160; çok patlayan oyun `sacinti.en_cok`u artırır.
 - **Tane:** `SacintiBicimi`de renk, boy, hız ve ömrü ver, `sacinti.sac(yer, kac, bicim)`. Az harekette üçte bire iner.
   Sayaca uçan yıldız için dördüncü değer `varis`; her varışta `vardi` yayılır ve tane eksilmez.
 - **Titreşim:** `Titretici.vur(ms, guc)`; dokunuş 6-15 ms, vuruş 20-40 ms. Düğüm istemez.
-  Android ön ayarında `permissions/vibrate` açık kalmalıdır.
+  `oyun.toml`da `titresim` açık olmalıdır; kapalıysa çağrı sessizce geçilir.
 - **Sarsıntı:** `sarsinti.sars(guc)`; `_process`te `parca.position = yeri + sarsinti.ilerle(gecen)`.
   Yer her karede düzenden okunur, bu yüzden ekran dönse de parça kaymış kalmaz.
 - **Düğme:** sahnede `Button`a `oyun_dugmesi.gd`yi tak, `_ready`de `dugme.boya(palet)`; ana iş için `boya(palet, true)`.
@@ -39,7 +40,8 @@ dışarıdan alır, kuralını bilmez (`kapi`). Oyuncunun ses, titreşim ve az h
 - **El ipucu:** `ipucu.goster([yer])` dokunan, `goster([bas, ..., son])` sürükleyen el; `gizle()` ile gider.
   Yer, düğümün üst parçasının birimindedir; düzen değişince yeniden verilir.
 - **Kare sayacı:** `acilis.tscn`de `KareSayaci` düğümü; deneme paketinde `OLCUM acilis ...` ve her 600 karede `OLCUM oyun ...` yazar.
-  Yayın paketinde kendini siler. Masaüstünde aynı özet `hiz` göreviyle.
+  Yayın paketinde kendini siler. Masaüstünde aynı özet `hiz` göreviyle. `an=[...]` en uzun karede ne olduğunu söyler: `hiz`de
+  hamle, o hamlenin karesi ve karenin oyunda geçen süresi (kalanı ekran kartı ile işletim sistemidir), telefonda açılıştan beri geçen saniye.
 
 Hazır eklenti arandı (2026-12-27) ve alınmadı; kod kopyalanmadı. [Juicee](https://github.com/Kelpekk/Juicee) (f211b52, MIT) yaklaşık
 24 000 satırdır, autoload ister ve editörde kendini ağdan günceller; [saltmire-juice](https://github.com/saltmire/saltmire-juice) (258dbf2, MIT) ve
@@ -47,6 +49,29 @@ Hazır eklenti arandı (2026-12-27) ve alınmadı; kod kopyalanmadı. [Juicee](h
 [godot_sound_manager](https://github.com/nathanhoad/godot_sound_manager) (1c04158, MIT) temizdir ama autoload'dur, perde ve şiddet oynatmaz;
 [Acoustic](https://github.com/sempitern0/Acoustic) (4d5aeea, MIT) tipsizdir, 32 çalar açar. Alınan fikirler: vuruş gücünün karesi (saltmire), az
 harekette yok etmek yerine azaltmak (Juicee), sıradaki boş çalar (Acoustic).
+
+## Ayar ve paket
+
+`oyun.toml` tek kaynaktır; copier cevapları yalnız ilk değeri verir. Cevap dosyası kaynak olsaydı her sürüm artışı `copier update`
+ister, şablon güncellemesi de oyunun sürümünü ezebilirdi. `project.godot` olsaydı kimlik, kod ve izinler altı ön ayarda ayrı ayrı
+dururdu. `scripts/ayar.py` türetilen anahtarları yazar, `kapi` ayrılanı söyler. Python olmasının nedeni `kapi`nin Godot'suz koşmasıdır.
+Tek dosya fikri [godot-mobile-template](https://github.com/AlparslanSemiz/godot-mobile-template)'in (MIT) `game.cfg` ve
+`apply_config.gd`sinden gelir; kod kopyalanmadı.
+
+Kapalı parça üç yoldan dışarıda kalır: dosyası `exclude_filter`de, eklentisi `exclude_filter`de ve editörde kapalı, izni ön ayarda
+kapalı. `icerik` bunların hiçbirine güvenmez, çıkan APK'yı okur: dosya listesi, manifestteki `uses-permission` ögeleri, dex'teki
+sınıf yolları. `scripts/manifest.py` APK'nın ikili XML'ini ve AAB'nin protobuf'unu okur; hazır aday
+[pyaxmlparser](https://github.com/appknox/pyaxmlparser) (Apache-2.0) yalnız APK okur ve lxml ister, görev betikleri bağımlılıksızdır.
+
+Android ön ayarı ikidir: `Android` Godot'nun hazır APK'sı (saniyeler), `Android Magaza` Gradle ile AAB. Gradle projesi
+`build/gradle/` altında yeniden kurulur, elle düzenlenmez. AAB'nin manifesti ve imzası da aynı denetimden geçer.
+
+## Gelir ve platform
+
+`src/kabuk/platform/`: `Gelir` ve `Platform` oyunun gördüğü yüz, `*_arkasi.gd` eklentiyi saracak parçaların boş tabanı. Hiçbir işlev
+beklemez. Satın almada sıra: işlem kimliği görülmediyse yaz, `urun_verildi` yay, mağazaya teslim bildir. Yazılamazsa ürün verilmez ve
+teslim bildirilmez, mağaza işlemi yeniden yollar. Yinelenen işlem ürün vermez ama yeniden teslim bildirilir ki mağazada açık kalmasın.
+Yazma ile sinyal arasında çöken oyunda sahiplik diskte kalır; tükenen ürünün sayacını artıran oyun bu aralığı kendisi kapatır.
 
 ## Kabuk
 

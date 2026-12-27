@@ -9,6 +9,7 @@ CI ve ajan ayni komutu calistirir. Her gorev iz adim gunlugune (.iz/) yazilir [K
 Kapi kirilirsa kod duzeltilir, esik gevsetilmez. Seviye: {{ seviye }}.
 Godot ekran acmaz: --headless, --audio-driver Dummy; yalniz `goruntu` ve `hiz` ekran disi pencere acar.
 Godot yoksa kirmizi; yalniz GODOT_YOKSA_ATLA=1 iken acik "atlandi: godot yok" mesajiyla atlanir.
+`icerik` icin ayni kural: Android kurulu degilse kirmizi, ANDROID_YOKSA_ATLA=1 iken acik mesaj.
 """
 
 from __future__ import annotations
@@ -25,8 +26,8 @@ import iz
 
 {% else %}
 {% endif -%}
+from . import ayar, kapi, olcme, robot, telefon, yayin
 from . import godot as gd
-from . import kapi, olcme, robot, telefon
 
 PROJE = Path(__file__).resolve().parents[1]
 UV = "uv run"
@@ -41,18 +42,6 @@ AD = "{{ ad }}"
 SEVIYE = "{{ seviye }}"
 {%- endif %}
 ITCH_HEDEF = "{{ itch_hedef }}"
-# Kanal -> (export_presets.cfg on ayari, dosya, disa aktarim turu). Android deneme imzasiyla cikar:
-# magaza imzasi sirdir, sablona girmez.
-PAKETLER = {
-    "android": ("Android", f"{AD}.apk", "--export-debug"),
-    "windows": ("Windows Desktop", f"{AD}.exe", "--export-release"),
-    "linux": ("Linux", f"{AD}.x86_64", "--export-release"),
-    "web": ("Web", "index.html", "--export-release"),
-}
-
-# Kanal -> paketi acip deneyebilen sistem (sys.platform)
-ACILAN = {"windows": "win32", "linux": "linux"}
-
 # Gorev adi -> sirayla kosan tek satirlik komutlar (ilk kirmizida durur).
 KOMUTLAR: Mapping[str, Sequence[str]] = {
     "bicim": [f"{GDTOOLKIT} gdformat --check ."],
@@ -95,6 +84,7 @@ KONTROL = (
     "test",
     "duman",
     "robot",
+    "icerik",
 {%- if seviye == 'urun' %}
     "paket linux windows",
 {%- endif %}
@@ -184,29 +174,13 @@ def gorev_hiz(_: Sequence[str]) -> int:
     return godotlu("hiz", olcme.hiz)
 
 
-def paketle(godot: str, kanal: str) -> int:
-    """Tek kanal: build/<kanal>/ altina disa aktarir; dosya cikmadiysa kirmizi."""
-    on_ayar, dosya, tur = PAKETLER[kanal]
-    cikti = Path("build") / kanal / dosya
-    shutil.rmtree(cikti.parent, ignore_errors=True)
-    cikti.parent.mkdir(parents=True)
-    kod, metin = gd.kos(godot, tur, on_ayar, str(cikti))
-    if kod or not cikti.is_file():
-        print(f"{metin}\nPAKET KIRMIZI: {on_ayar} -> {cikti}")
-        return kod or 1
-    if sys.platform == ACILAN.get(kanal) and (hata := gd.yayin_paketi_ac(cikti)):
-        print(f"{hata}\nPAKET KIRMIZI: {on_ayar} -> {cikti}")
-        return 1
-    boyut = sum(d.stat().st_size for d in cikti.parent.iterdir())
-    print(f"paket: {on_ayar} -> {cikti} ({boyut / 1_000_000:.1f} MB)")
-    return 0
-
-
 def gorev_paket(args: Sequence[str]) -> int:
-    """Ayni kaynaktan Android, Windows, Linux ve web paketi; kanal adi verilirse yalniz onlar."""
-    kanallar = args or list(PAKETLER)
-    if bilinmeyen := set(kanallar) - set(PAKETLER):
-        sys.stderr.write(f"HATA: kanal yok: {sorted(bilinmeyen)} (olanlar: {list(PAKETLER)})\n")
+    """Ayni kaynaktan paketler; kanal adi verilirse yalniz onlar. `aab --deneme`: deneme imzasi."""
+    deneme = "--deneme" in args
+    kanallar = [a for a in args if a != "--deneme"] or list(yayin.ONTANIM)
+    if bilinmeyen := set(kanallar) - set(yayin.KANALLAR):
+        gecerli = list(yayin.KANALLAR)
+        sys.stderr.write(f"HATA: kanal yok: {sorted(bilinmeyen)} (olanlar: {gecerli})\n")
         return 2
 
     def hepsi(godot: str) -> int:
@@ -215,18 +189,51 @@ def gorev_paket(args: Sequence[str]) -> int:
             return 1
         for kanal in kanallar:
 {%- if lonca %}
-            if kod := paketle(godot, kanal):
+            if kod := yayin.paketle(godot, kanal, deneme):
                 return kod
 {%- else %}
-            girdiler = ["project.godot", "export_presets.cfg"]
+            girdiler = [ayar.DOSYA, ayar.PROJE, ayar.ON_AYARLAR]
             with iz.adim(f"paket:{kanal}", girdiler=girdiler) as adim:
-                if kod := paketle(godot, kanal):
+                if kod := yayin.paketle(godot, kanal, deneme):
                     return kod
-                adim.cikti(Path("build") / kanal / PAKETLER[kanal][1])
+                adim.cikti(yayin.yol(kanal))
 {%- endif %}
         return 0
 
     return godotlu("paket", hepsi)
+
+
+def gorev_icerik(_: Sequence[str]) -> int:
+    """Android paketini cikarip okur: kapali parcanin kodu, eklentisi ve izni icinde olamaz."""
+
+    def denetle(godot: str) -> int:
+        eksik = yayin.android_eksigi()
+        if not eksik:
+            return yayin.paketle(godot, "android")
+        if os.environ.get("ANDROID_YOKSA_ATLA") != "1":
+            sys.stderr.write(f"HATA: Android paketi cikmiyor, eksik: {eksik}\n")
+            return 1
+        print(f"atlandi: paketteki izinler okunmadi, eksik: {eksik} (ANDROID_YOKSA_ATLA=1)")
+        return yayin.icerik_paketi(godot)
+
+    return godotlu("icerik", denetle)
+
+
+def gorev_ikon(_: Sequence[str]) -> int:
+    return godotlu("ikon", yayin.ikon_uret)
+
+
+def gorev_ayar(_: Sequence[str]) -> int:
+    yazilan = ayar.uygula()
+    print("\n".join(yazilan) or f"ayar: her sey {ayar.DOSYA} ile ayni")
+    return 0
+
+
+def gorev_surum(args: Sequence[str]) -> int:
+    """`surum` yazar; `surum 1.2.0` surumu degistirir, kodu bir artirir (ayni surum: yalniz kod)."""
+    simdi = ayar.surum_artir(args[0]) if args else ayar.oku()
+    print(f"surum {simdi.surum}, kod {simdi.surum_kodu}")
+    return 0
 
 
 def gorev_telefon(_: Sequence[str]) -> int:
@@ -299,6 +306,10 @@ ISLEVLER: Mapping[str, Callable[[Sequence[str]], int]] = {
     "goruntu": gorev_goruntu,
     "hiz": gorev_hiz,
     "paket": gorev_paket,
+    "icerik": gorev_icerik,
+    "ikon": gorev_ikon,
+    "ayar": gorev_ayar,
+    "surum": gorev_surum,
     "telefon": gorev_telefon,
     "yayinla": gorev_yayinla,
 }

@@ -10,6 +10,11 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 - **godot-oyun:** deneme paketi telefonda sınama için logcat'e `KABUK ` satırları yazar; `paket` bu makinenin yayın paketini açar, satır ya da hata görürse kırmızıdır.
 - **godot-oyun:** ortak his parçaları (`src/his`): ses havuzu ve üretici, tane, titreşim, sarsıntı, düğme, el ipucu. Oyuncunun ayarına kendiliğinden uyar. Kabuk ve oyun tek palet kullanır (`src/ana/palet.tres`). Android ön ayarında titreşim izni açıktır.
 - **godot-oyun:** yeni `hiz` görevi gerçek dokunuşla kare süresini ölçer; `goruntu` bir hamlenin anlarını da çeker; deneme paketi telefonda `OLCUM ` satırı yazar.
+- **godot-oyun:** tek ayar dosyası `oyun.toml` (ad, kimlik, sürüm, sürüm kodu, yön, diller, seçmeli parçalar); `ayar` Godot dosyalarına yazar, `surum` artırır, `kapi` ayrılanı yakalar. Kapalı parçanın kodu, eklentisi ve izni pakete girmez; yeni `icerik` kapısı bunu Android paketinden okur.
+- **godot-oyun:** `paket aab [--deneme]` Google Play paketi çıkarır; yayın anahtarı yalnız ortam değişkeninden. İkonlar tek `icon.svg`den üretilir. iOS ön ayarı eklendi (denenmedi). `sablon-kur` Gradle şablonunu da açar.
+- **godot-oyun:** `Gelir` ve `Platform` arayüzü, boş uygulamayla: oyun reklamı, satın almayı, paylaşmayı ve değerlendirmeyi eklentiyi bilmeden ister.
+- **godot-oyun:** `hiz` ve `OLCUM ` satırı en uzun karenin ne sırasında olduğunu yazar; tane sınırı oyundan ayarlanır (`sacinti.en_cok`).
+- **Kırıcı (godot-oyun):** `Ayarlar.DILLER` yerine `Ayarlar.diller`, `Sacinti.EN_COK` yerine `en_cok`; `icon.svg` 108 birimlik iki katmandır; `kontrol` Android paketi çıkarır. Adımlar üründe README "Önceki sürümden taşıma".
 - **Kırıcı (godot-oyun):** `ana.gd` `KabukOyunu`yu genişletir ve `_ready`de tur başlatmaz. Kendi oyununu yazmış ürün `copier update` sonrası README "Kabuk" bölümündeki işlevleri yazar, düzeninde duraklat köşesini boş bırakır.
 
 ## v0.9.0 (2026-12-26)

@@ -12,6 +12,8 @@ _skip_if_exists:
   - iz/defter.jsonl
   # Oyunun altın izi: örnek iz yalnız ilk üretimde gelir, `robot --iz-yaz --neden` yeniler.
   - tests/robot/altin_iz.txt.xz
+  # Oyunun ayarı: cevaplar yalnız ilk değeri verir, sonrası oyun.toml'dadır.
+  - oyun.toml
 # Çekirdekte defter yok (kararlar docs/adr/): dosya üretilmez, eski üründeki dolu defteri update silmez.
 _exclude:
   - "{% if seviye == 'cekirdek' %}iz/defter.jsonl{% endif %}"
@@ -203,7 +205,7 @@ yer:
 
 uygulama_kimligi:
   type: str
-  help: "Android paket kimliği (ters alan adı). Mağazada ilk yayından sonra DEĞİŞTİRİLEMEZ"
+  help: "Paket kimliğinin ilk değeri (ters alan adı; sonra oyun.toml). Mağazada ilk yayından sonra DEĞİŞTİRİLEMEZ"
   default: "com.{{ 'lonca' if yer == 'lonca' else 'example' }}.{{ ad | replace('-', '_') }}"
   when: "{{ yigin == 'godot-oyun' }}"
   validator: >-

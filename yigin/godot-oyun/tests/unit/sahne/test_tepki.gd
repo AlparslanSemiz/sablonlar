@@ -15,7 +15,7 @@ func before_each() -> void:
 
 func after_all() -> void:
 	super.after_all()
-	Titretici.yapan = Input.vibrate_handheld
+	Titretici.yapan = Titretici.parcadan()
 
 
 func _oyunu_ac() -> void:

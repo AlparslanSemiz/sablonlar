@@ -2,9 +2,10 @@ class_name Ayarlar
 extends RefCounted
 ## Oyuncunun ayarları. Kayıttan gelen tanınmayan ya da yanlış türde değer yok sayılır.
 
-const DILLER: Array[String] = ["en", "tr"]
 const ANAHTARLAR: Array[String] = ["ses", "muzik", "titresim", "az_hareket"]
 
+## `oyun.toml`daki diller; ilki, cihazın dili listede yoksa açılandır.
+static var diller: PackedStringArray = ProjectSettings.get_setting("oyun/diller", ["en"])
 ## Şu an geçerli ayar: kabuk açılışta koyar. Ses, titreşim ve hareket parçaları buraya bakar ki
 ## oyun ayarı tek tek taşımasın. Kabuksuz koşuda her şey açıktır.
 static var gecerli: Ayarlar = Ayarlar.new("")
@@ -13,13 +14,13 @@ var ses: bool = true
 var muzik: bool = true
 var titresim: bool = true
 var az_hareket: bool
-var dil: String = DILLER[0]
+var dil: String = diller[0]
 
 
-## İlk açılışta dil ve az hareket cihazdan gelir; desteklenmeyen dilde İngilizce.
+## İlk açılışta dil ve az hareket cihazdan gelir.
 func _init(cihaz_dili: String, cihaz_az_hareket: bool = false) -> void:
 	az_hareket = cihaz_az_hareket
-	if cihaz_dili in DILLER:
+	if cihaz_dili in diller:
 		dil = cihaz_dili
 
 
@@ -34,13 +35,13 @@ func yukle(veri: Dictionary) -> void:
 	for ad: String in ANAHTARLAR:
 		if veri.get(ad) is bool:
 			set(ad, veri[ad])
-	if veri.get("dil") is String and veri["dil"] in DILLER:
+	if veri.get("dil") is String and veri["dil"] in diller:
 		dil = veri["dil"]
 
 
 ## Aç-kapa ayarını çevirir; dilde bir öncekine, baştakinden sona geçer.
 func degistir(ad: String) -> void:
 	if ad == "dil":
-		dil = DILLER[DILLER.find(dil) - 1]
+		dil = diller[diller.find(dil) - 1]
 	elif ad in ANAHTARLAR:
 		set(ad, not get(ad))

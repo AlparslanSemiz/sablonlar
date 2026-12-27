@@ -1,6 +1,16 @@
 extends GutTest
 ## Ayarların ilk değeri, kayıttan gelişi ve değişmesi.
 
+var _oyunun_dilleri: PackedStringArray = Ayarlar.diller
+
+
+func before_each() -> void:
+	Ayarlar.diller = ["en", "tr"]
+
+
+func after_all() -> void:
+	Ayarlar.diller = _oyunun_dilleri
+
 
 func test_ilk_deger_cihazdan_gelir() -> void:
 	var ayarlar: Ayarlar = Ayarlar.new("tr")
@@ -24,6 +34,12 @@ func test_kayit_ayni_ayarlari_geri_getirir() -> void:
 	var geri: Ayarlar = Ayarlar.new("tr")
 	geri.yukle(ayarlar.sozluk())
 	assert_eq(geri.sozluk(), beklenen)
+
+
+func test_diller_oyunun_listesidir_ilki_ontanimdir() -> void:
+	Ayarlar.diller = ["tr", "de"]
+	assert_eq(Ayarlar.new("en").dil, "tr")
+	assert_eq(Ayarlar.new("de").dil, "de")
 
 
 func test_bozuk_deger_ontanimi_bozmaz() -> void:

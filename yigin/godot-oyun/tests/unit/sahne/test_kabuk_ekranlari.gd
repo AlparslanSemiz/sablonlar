@@ -97,10 +97,11 @@ func _sigar(parca: Control, nerede: String) -> void:
 		assert_lt(yazi + 8, kalan, ad + " sağdaki değere değiyor")
 
 
-func test_her_ekran_iki_dilde_guvenli_alana_sigar() -> void:
+func test_her_ekran_oyunun_dillerinde_guvenli_alana_sigar() -> void:
+	Ayarlar.diller = oyunun_dilleri
 	for ekran: Vector2i in EKRANLAR:
 		_ekranla_ac(ekran)
-		for dil: String in Ayarlar.DILLER:
+		for dil: String in Ayarlar.diller:
 			while kabuk.ayarlar.dil != dil:
 				kabuk._on_ayar_secildi("dil")
 			for ad: String in YOLLAR:
@@ -138,6 +139,19 @@ func test_duraklat_dugmesi_oyunun_hicbir_parcasini_ortmez() -> void:
 		kapat()
 
 
+func test_tek_dilli_ve_titresimsiz_oyunda_o_satirlar_yoktur() -> void:
+	for eksik: bool in [false, true]:
+		if eksik:
+			Ayarlar.diller = ["en"]
+			ProjectSettings.set_setting("oyun/parcalar", PackedStringArray())
+		ac(ACILIS, KUCUK)
+		await _git("ayarlar")
+		for anahtar: String in ["KABUK_DIL", "KABUK_TITRESIM"]:
+			assert_eq(dugme(anahtar) == null, eksik, anahtar)
+		assert_not_null(dugme("KABUK_SES"))
+		kapat()
+
+
 func test_ekran_donunce_kabuk_yeniden_dizilir() -> void:
 	ac(ACILIS, KUCUK)
 	await wait_process_frames(2)
@@ -150,15 +164,16 @@ func test_ekran_donunce_kabuk_yeniden_dizilir() -> void:
 	assert_almost_eq(yatayda.size, Vector2(48, 48), Vector2.ONE)
 
 
-## Yalnız kabuk değil, oyunun kendi metinleri de iki dilde sığar.
-func test_oyunun_yazilari_iki_dilde_sigar() -> void:
+## Yalnız kabuk değil, oyunun kendi metinleri de her dilinde sığar.
+func test_oyunun_yazilari_her_dilinde_sigar() -> void:
+	Ayarlar.diller = oyunun_dilleri
 	for ekran: Vector2i in EKRANLAR:
 		_ekranla_ac(ekran)
 		var ana: Ana = kabuk.oyun
 		for bitti: bool in [false, true]:
 			ana.tur.puan = 9999
 			ana.tur.hamle = 0 if bitti else 20
-			for dil: String in Ayarlar.DILLER:
+			for dil: String in Ayarlar.diller:
 				while kabuk.ayarlar.dil != dil:
 					kabuk._on_ayar_secildi("dil")
 				await wait_process_frames(2)

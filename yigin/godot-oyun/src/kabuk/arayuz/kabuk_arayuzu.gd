@@ -97,6 +97,8 @@ func _panelleri_kur() -> void:
 	_dugme(_duraklat, "KABUK_AYARLAR", Istek.AYARLAR)
 	_dugme(_duraklat, "KABUK_MENU", Istek.MENU)
 	for ayar: String in [&"ses", &"muzik", &"titresim", &"az_hareket", &"dil"]:
+		if not _secilebilir(ayar):
+			continue
 		var satir: AyarSatiri = AyarSatiri.new(ayar, "KABUK_" + ayar.to_upper())
 		satir.pressed.connect(ayar_secildi.emit.bind(ayar))
 		_ayarlar.ekle(satir)
@@ -104,6 +106,13 @@ func _panelleri_kur() -> void:
 	_dugme(_ayarlar, "KABUK_GERI", Istek.GERI).theme_type_variation = KabukTemasi.BIRINCIL
 	_dugme(_onay, "KABUK_VAZGEC", Istek.GERI).theme_type_variation = KabukTemasi.BIRINCIL
 	_dugme(_onay, "KABUK_BASTAN", Istek.ONAYLA)
+
+
+## Titreşimsiz ya da tek dilli oyunda o satır yoktur.
+func _secilebilir(ayar: String) -> bool:
+	if ayar == "dil":
+		return Ayarlar.diller.size() > 1
+	return ayar != "titresim" or Parcalar.acik("titresim")
 
 
 func _dugme(panel: KabukPaneli, metin: String, istek: Istek) -> Button:

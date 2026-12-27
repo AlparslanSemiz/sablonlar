@@ -46,6 +46,7 @@ SABLON_TPZ_SHA512 = (
 SABLONLAR = (
     "android_debug.apk",
     "android_release.apk",
+    "android_source.zip",
     "linux_debug.x86_64",
     "linux_release.x86_64",
     "web_nothreads_debug.zip",
@@ -63,6 +64,11 @@ BASSIZ = ("--headless", "--audio-driver", "Dummy", "--path", ".")
 # Yalniz `goruntu`: gercek cizim pencere ister; pencere ekranin disinda acilir.
 EKRAN_DISI = ("--position", "6000,6000", "--audio-driver", "Dummy", "--path", ".")
 HATA_RE = re.compile(r"SCRIPT ERROR|^ERROR:|Parse Error", re.MULTILINE)
+# 4.8 Gradle ile disa aktarirken kapanista, paket ciktiktan sonra yazar; oyunla ilgisi yoktur.
+MOTOR_GURULTUSU = (
+    "ERROR: EditorSettings not instantiated yet when getting setting"
+    ' "export/android/shutdown_adb_on_exit".'
+)
 # Yalniz deneme paketi yazar: src/kabuk/kabuk_gunlugu.gd, src/his/kare_sayaci.gd
 SINAMA_RE = re.compile(r"^(?:KABUK|OLCUM) ", re.MULTILINE)
 SURE = 600  # saniye; asilmasi takilan Godot demektir
@@ -122,22 +128,35 @@ def _sureli(
 
 def _ortam(args: Sequence[str]) -> dict[str, str]:
     """Ice ve disa aktarma editorun ayarini ve sablonlarini ister; gerisi deneme klasorunu gorur."""
-    if args and args[0].startswith(("--import", "--export")):
+    if args and args[0].startswith(("--import", "--export", "--install")):
         return ORTAM
     OYUNCU.mkdir(parents=True, exist_ok=True)
     veri = str(OYUNCU.resolve())
     return ORTAM | {"APPDATA": veri, "XDG_DATA_HOME": veri}
 
 
-def kos(godot: str, *args: str, bayraklar: tuple[str, ...] = BASSIZ) -> tuple[int, str]:
-    """Godot'yu kosar; betik hatasi yazan kosu cikis kodu 0 olsa da kirmizidir."""
+def kos(
+    godot: str,
+    *args: str,
+    bayraklar: tuple[str, ...] = BASSIZ,
+    ek_ortam: Mapping[str, str] | None = None,
+    sure: int = SURE,
+) -> tuple[int, str]:
+    """Godot'yu kosar; betik hatasi yazan kosu cikis kodu 0 olsa da kirmizidir.
+
+    Gelistiricinin ortamindan gelen `ek_ortam` degerleri (yayin imzasi) ciktida gizlenir.
+    """
     Path("build").mkdir(exist_ok=True)
     Path("build/.gdignore").touch()  # yoksa Godot kendi ciktisini varlik sanip pakete koyar
     komut = [godot, *bayraklar, *args]
     print(f"+ {shlex.join(komut)}", flush=True)
-    sonuc = _sureli(komut, SURE, _ortam(args))
+    ek = dict(ek_ortam or {})
+    sonuc = _sureli(komut, sure, _ortam(args) | ek)
     cikti = sonuc.stdout + sonuc.stderr
-    return sonuc.returncode or int(bool(HATA_RE.search(cikti))), cikti
+    for gizli in (v for ad, v in ek.items() if os.environ.get(ad) == v):
+        cikti = cikti.replace(gizli, "***")
+    hata = HATA_RE.search(cikti.replace(MOTOR_GURULTUSU, ""))
+    return sonuc.returncode or int(bool(hata)), cikti
 
 
 def yayin_paketi_ac(ikili: Path) -> str:
@@ -155,7 +174,7 @@ def yayin_paketi_ac(ikili: Path) -> str:
 
 
 def oyun_surumu(proje: Path = Path("project.godot")) -> str:
-    """Oyun surumu tek kaynak: project.godot [application] config/version."""
+    """project.godot'taki surum; kaynagi oyun.toml'dur, `kapi` ikisini karsilastirir."""
     m = SURUM_RE.search(proje.read_text(encoding="utf-8"))
     if not m:
         raise GodotHatasi("project.godot'ta config/version yok")
@@ -215,6 +234,15 @@ def godot_kur() -> str:
         _ac(arsiv, "", ARAC)
     (ARAC / ikili).chmod(0o755)
     return f"Godot {GODOT_SURUM} kuruldu: {ARAC / ikili}"
+
+
+def editor_dizini() -> Path:
+    """Godot editorunun ayar dosyasinin dizini."""
+    if sys.platform == "win32":
+        return Path(os.environ["APPDATA"]) / "Godot"
+    if sys.platform == "darwin":
+        return Path.home() / "Library" / "Application Support" / "Godot"
+    return Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "godot"
 
 
 def sablon_dizini() -> Path:

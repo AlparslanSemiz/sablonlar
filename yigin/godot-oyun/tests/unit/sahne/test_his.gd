@@ -12,7 +12,7 @@ func before_each() -> void:
 
 func after_all() -> void:
 	Ayarlar.gecerli = Ayarlar.new("en")
-	Titretici.yapan = Input.vibrate_handheld
+	Titretici.yapan = Titretici.parcadan()
 
 
 func _havuz() -> SesHavuzu:
@@ -78,6 +78,13 @@ func test_titresim_ayara_uyar() -> void:
 	assert_eq(_titresimler.size(), 1)
 
 
+func test_kapali_titresim_parcasinda_sessizce_gecilir() -> void:
+	Titretici.yapan = Callable()
+	Titretici.vur(12)
+	assert_eq(_titresimler.size(), 0)
+	assert_eq(Titretici.parcadan().is_valid(), Parcalar.acik("titresim"))
+
+
 func _bicim() -> SacintiBicimi:
 	var bicim: SacintiBicimi = SacintiBicimi.new()
 	bicim.omur = Vector2(0.1, 0.1)
@@ -131,7 +138,10 @@ func test_sacinti_sinirini_asmaz() -> void:
 	var sacinti: Sacinti = add_child_autofree(Sacinti.new())
 	for sira: int in 5:
 		sacinti.sac(Vector2.ZERO, 50, _bicim())
-	assert_eq(sacinti.adet(), Sacinti.EN_COK)
+	assert_eq(sacinti.adet(), 160)
+	sacinti.en_cok = 200
+	sacinti.sac(Vector2.ZERO, 50, _bicim())
+	assert_eq(sacinti.adet(), 200, "sınırı oyun belirler")
 
 
 func test_dugme_basilinca_coker_boyu_degismez() -> void:

@@ -317,7 +317,7 @@ class Deneme:
             self.yaz("atlandı: godot yok (test, duman, robot, paket; PATH'te godot/godot4 ya da GODOT yok)")
             self._kos_zorunlu(komut, cwd=dizin, env={"GODOT_YOKSA_ATLA": "1"})
             return
-        self._kos_zorunlu(komut, cwd=dizin, env={"GODOT_YOKSA_ATLA": "0"})
+        self._kos_zorunlu(komut, cwd=dizin, env={"GODOT_YOKSA_ATLA": "0", "ANDROID_YOKSA_ATLA": "1"})
         self.adim_baslik("godot paketleri (Linux, Windows, web; başsız) ve yayın komutu (koşmaz)")
         self._kos_zorunlu(self._gorev("paket", "linux", "windows", "web")[0], cwd=dizin)
         for dosya in ("build/linux", "build/windows", "build/web"):

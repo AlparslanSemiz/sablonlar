@@ -17,6 +17,7 @@ jobs:
     timeout-minutes: 20
     env:
       UV_LOCKED: "1"
+      ANDROID_YOKSA_ATLA: "1" # koşucuda Godot'nun Android ayarı yok; izinler yerel kontrolde okunur
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

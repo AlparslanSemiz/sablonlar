@@ -34,7 +34,7 @@ func _cek() -> void:
 	ana.basla(TOHUM)
 	_kabuk.ayarlar.az_hareket = true
 	_kabuk.ayarlar.muzik = false  # anahtarın iki hali de görünsün
-	for dil: String in Ayarlar.DILLER:
+	for dil: String in Ayarlar.diller:
 		while _kabuk.ayarlar.dil != dil:
 			_kabuk._on_ayar_secildi("dil")
 		for ekran: String in EKRANLAR:

@@ -1,7 +1,8 @@
 class_name KabukTesti
 extends GutTest
 ## Kabuk testlerinin ortak kurulumu: her test kendi geçici kaydıyla açılır, oyuncunun kaydına
-## dokunmaz. Kabuk ağacı durdurduğu için test duraklamada da yürür.
+## dokunmaz. Kabuk ağacı durdurduğu için test duraklamada da yürür. `oyun.toml` ne derse desin kabuk
+## iki dil ve titreşimle sınanır.
 
 const KUCUK: Vector2i = Vector2i(360, 640)
 const YATAY: Vector2i = Vector2i(640, 360)
@@ -10,10 +11,12 @@ var kabuk: Kabuk
 var cikis_sayisi: int = 0
 var gunluk_acik: bool = true
 var satirlar: Array[String] = []
+var oyunun_dilleri: PackedStringArray = Ayarlar.diller
 var yol: String = "user://deneme/kabuk-%d.kbk" % OS.get_process_id()
 var _ilk_boyut: Vector2i
 var _ilk_taslak: Vector2i
 var _ilk_dil: String
+var _oyunun_parcalari: PackedStringArray = ProjectSettings.get_setting("oyun/parcalar")
 
 
 func before_all() -> void:
@@ -34,11 +37,15 @@ func before_each() -> void:
 	gunluk_acik = true
 	satirlar.clear()
 	kaydi_sil()
+	Ayarlar.diller = ["en", "tr"]
+	ProjectSettings.set_setting("oyun/parcalar", PackedStringArray(["titresim"]))
 
 
 func after_each() -> void:
 	kapat()
 	kaydi_sil()
+	Ayarlar.diller = oyunun_dilleri
+	ProjectSettings.set_setting("oyun/parcalar", _oyunun_parcalari)
 
 
 func kaydi_sil() -> void:

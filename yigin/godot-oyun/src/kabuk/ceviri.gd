@@ -7,7 +7,7 @@ static var _diller: Dictionary[String, Translation] = {}
 
 
 static func ekle(tablo: Dictionary[String, Dictionary]) -> void:
-	for dil: String in Ayarlar.DILLER:
+	for dil: String in Ayarlar.diller:
 		if dil not in _diller:
 			_diller[dil] = Translation.new()
 			_diller[dil].locale = dil

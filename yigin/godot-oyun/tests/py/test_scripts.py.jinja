@@ -16,15 +16,15 @@ from pathlib import Path
 
 import pytest
 
-from {{ arac_paketi }} import gd_olcum, gorev, kapi, olcme, robot, telefon
+from {{ arac_paketi }} import ayar, gd_olcum, gorev, kapi, olcme, robot, telefon
 from {{ arac_paketi }} import godot as gd
 
 KOK = Path(__file__).resolve().parents[2]
 
 
-def test_oyun_surumu_project_godot_tek_kaynak() -> None:
+def test_oyun_surumu_oyun_toml_ile_ayni() -> None:
     surum = gd.oyun_surumu(KOK / "project.godot")
-    assert gd.SEMVER_RE.match(surum)
+    assert surum == ayar.oku(KOK).surum
     assert not re.search(
         r'_version="[^"]+"', (KOK / "export_presets.cfg").read_text(encoding="utf-8")
     )
@@ -304,7 +304,7 @@ def test_kapi_sablon_yesil() -> None:
 
 @pytest.fixture
 def proje(tmp_path: Path) -> Path:
-    dosyalar = ("gdlintrc", "project.godot", "export_presets.cfg", ".kapi-esikler.toml")
+    dosyalar = ("gdlintrc", "project.godot", "export_presets.cfg", ".kapi-esikler.toml", ayar.DOSYA)
     for ad in (*dosyalar, "icon.svg"):
         (tmp_path / ad).write_text((KOK / ad).read_text(encoding="utf-8"), encoding="utf-8")
     # Oyunun öteki varlıkları kopyalanmaz; kayıt da yalnız kopyalananı söyler.
@@ -316,6 +316,9 @@ def proje(tmp_path: Path) -> Path:
     test = tmp_path / "tests/unit/mantik/test_kural.gd"
     test.parent.mkdir(parents=True)
     test.write_text("extends GutTest\nvar k: Kural\n", encoding="utf-8")
+    parca = tmp_path / "src/parcalar/titresim/titresim.gd"
+    parca.parent.mkdir(parents=True)
+    parca.touch()
     ust = tmp_path / "src/ana/ana.gd"
     ust.parent.mkdir()
     ust.write_text("class_name Ana\nextends Control\n", encoding="utf-8")

@@ -3,8 +3,9 @@
 - gdlintrc: max-file-lines ve function-arguments-number .kapi-esikler.toml esiklerini asmaz
 - project.godot: tip uyarilari hata ve kapatilmamis, surum semver, Godot ana surumu
 - export_presets.cfg: Windows file_version/product_version bos (bossa config/version kullanilir),
-  Android, Windows, Linux ve web on ayari var (tek kod, dort hedef)
-- kod yalniz src/{mantik,gorunum,ana,kabuk,his} ve tests altinda; override.cfg, gerekcesiz susturma yok
+  Android, iOS, Windows, Linux ve web on ayari var
+- oyun.toml gecerli; project.godot ve export_presets.cfg'deki turetilen degerler onunla ayni
+- kod yalniz src/{mantik,gorunum,ana,kabuk,his,parcalar} ve tests altinda; override.cfg, gerekcesiz susturma yok
 - src/mantik, src/kabuk/mantik ve src/his/mantik: ekran, girdi, platform, dosya, ust katman ve tohumsuz rastgelelik
   yok; her dosyanin sinif adi tests/unit/mantik altindaki bir testte gecer
 - src/kabuk ve src/his hicbir oyun sinifini kullanmaz (her oyunda aynen durur)
@@ -18,10 +19,18 @@ import re
 import tomllib
 from pathlib import Path
 
+from . import ayar
 from . import godot as gd
 
 LINT_ESIKLERI = {"max-file-lines": "dosya_satir", "function-arguments-number": "parametre"}
-HEDEFLER = ("Android", "Windows Desktop", "Linux", "Web")
+HEDEFLER = {  # on ayarin adi: platformu
+    "Android": "Android",
+    "Android Magaza": "Android",
+    "iOS": "iOS",
+    "Windows Desktop": "Windows Desktop",
+    "Linux": "Linux",
+    "Web": "Web",
+}
 MANTIK_TABANI = {"RefCounted", "Resource"}  # ve src/mantik'in kendi siniflari
 TABAN = re.compile(r"\bextends\s+([^\s:]+)")
 SINIF = re.compile(r"^class_name\s+(\w+)", re.MULTILINE)
@@ -40,7 +49,9 @@ TOHUMSUZ = re.compile(
 )
 VARLIK = re.compile(r"\.(?:svg|png|jpe?g|webp|wav|ogg|mp3|ttf|otf|woff2?|glb|gltf)$", re.IGNORECASE)
 URETILEN = frozenset((".godot", ".arac", ".venv", "addons", "build"))
-KOD_YERI = re.compile(r"(?:src/(?:mantik|gorunum|ana|kabuk|his)|tests)/.*\.gd")  # C# hicbir yerde
+KOD_YERI = re.compile(
+    r"(?:src/(?:mantik|gorunum|ana|kabuk|his|parcalar)|tests)/.*\.gd|(?:scripts|arac)/ikon\.gd"
+)  # C# hicbir yerde
 SUSTURMA = re.compile(r"@warning_ignore(?!_restore)")
 UYARI = re.compile(r"^gdscript/warnings/([\w./]+)=(.*)$", re.MULTILINE)
 UYARILAR = {
@@ -96,10 +107,11 @@ def export_denetle(kok: Path) -> list[str]:
 
 def hedef_denetle(kok: Path) -> list[str]:
     metin = (kok / "export_presets.cfg").read_text(encoding="utf-8")
+    var = {ad: platform for _, ad, platform in ayar.on_ayarlar(metin)}
     return [
-        f"export_presets.cfg: {hedef} on ayari yok"
-        for hedef in HEDEFLER
-        if f'platform="{hedef}"' not in metin
+        f"export_presets.cfg: {ad} on ayari yok"
+        for ad, platform in HEDEFLER.items()
+        if var.get(ad) != platform
     ]
 
 
@@ -160,6 +172,20 @@ def _tanimaz(kok: Path, dizin: str, katmanlar: tuple[str, ...]) -> list[str]:
     return hatalar
 
 
+def parca_denetle(kok: Path) -> list[str]:
+    """Parca paketten cikabilir: adi (class_name) olmaz, yolu yalniz Parcalar'dan acilir."""
+    hatalar = []
+    for y in sorted((kok / "src").rglob("*.gd")):
+        yol = y.relative_to(kok).as_posix()
+        kod = METIN_YORUM.sub(lambda m: m[1] or "", y.read_text(encoding="utf-8"))
+        if yol.startswith("src/parcalar/"):
+            if SINIF.search(kod):
+                hatalar.append(f"{yol}: parcada class_name olmaz")
+        elif "src/parcalar/" in kod and y.name != "parcalar.gd":
+            hatalar.append(f"{yol}: parca yalniz Parcalar.yukle ile acilir")
+    return hatalar
+
+
 def _saf_denetle(kok: Path, dizin: str, ust_katmanlar: tuple[str, ...]) -> list[str]:
     kodlar = _kodlar(kok / dizin)
     hatalar = [] if kodlar else [f"{dizin}: kural dosyasi yok"]
@@ -202,8 +228,8 @@ def varlik_denetle(kok: Path) -> list[str]:
 
 def denetle(kok: Path) -> list[str]:
     veri = tomllib.loads((kok / ".kapi-esikler.toml").read_text(encoding="utf-8"))
-    hatalar = gdlintrc_denetle(kok, {k: int(v) for k, v in veri.items()})
+    hatalar = gdlintrc_denetle(kok, {k: int(v) for k, v in veri.items()}) + ayar.denetle(kok)
     denetimler = (proje_denetle, export_denetle, hedef_denetle, yer_denetle, mantik_denetle)
-    for denetim in (*denetimler, ortak_denetle, varlik_denetle):
+    for denetim in (*denetimler, ortak_denetle, parca_denetle, varlik_denetle):
         hatalar += denetim(kok)
     return hatalar

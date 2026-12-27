@@ -1,6 +1,6 @@
 class_name KabukMetinleri
 extends RefCounted
-## Kabuğun metinleri. Yeni dil: Ayarlar.DILLER'e kodu, buraya sütunu, DIL_ADI'na kendi adı.
+## Kabuğun metinleri. Yeni dil: `oyun.toml`a kodu, buraya sütunu, DIL_ADI'na kendi adı.
 
 const DIL_ADI: Dictionary[String, String] = {"tr": "Türkçe", "en": "English"}
 const TABLO: Dictionary[String, Dictionary] = {

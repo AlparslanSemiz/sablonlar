@@ -11,9 +11,8 @@ func test_her_anahtar_her_dilde_dolu_ve_yer_tutuculari_ayni() -> void:
 	for tablo: Dictionary in _tablolar():
 		for anahtar: String in tablo:
 			var diller: Dictionary = tablo[anahtar]
-			assert_eq(diller.keys().size(), Ayarlar.DILLER.size(), anahtar)
 			var ilk: int = -1
-			for dil: String in Ayarlar.DILLER:
+			for dil: String in Ayarlar.diller:
 				var metin: String = diller.get(dil, "")
 				assert_ne(metin, "", "%s %s" % [anahtar, dil])
 				var adet: int = tutucu.search_all(metin).size()
@@ -22,7 +21,7 @@ func test_her_anahtar_her_dilde_dolu_ve_yer_tutuculari_ayni() -> void:
 
 
 func test_her_dilin_kendi_adi_var() -> void:
-	for dil: String in Ayarlar.DILLER:
+	for dil: String in Ayarlar.diller:
 		assert_has(KabukMetinleri.DIL_ADI, dil)
 
 
