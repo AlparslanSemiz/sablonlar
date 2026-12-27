@@ -27,6 +27,7 @@ var ayarlar: Ayarlar
 var guvenli_oku: Callable = _cihazin_guvenli_alani
 var yogunluk_oku: Callable = _cihazin_yogunlugu
 var cikis: Callable = _uygulamadan_cik
+var gunluk: KabukGunlugu = KabukGunlugu.new()
 
 var _kayit: Kayit
 var _arayuz: KabukArayuzu
@@ -58,10 +59,10 @@ func _notification(ne: int) -> void:
 	match ne:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			geri()
-		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
-			if akis.duraklat():
-				_uygula()
-			kaydet()
+		NOTIFICATION_APPLICATION_PAUSED:
+			_arkaya_gec("durdu")
+		NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_arkaya_gec("odak")
 		NOTIFICATION_WM_CLOSE_REQUEST:
 			kaydet()
 
@@ -74,21 +75,38 @@ func _unhandled_input(olay: InputEvent) -> void:
 
 
 func geri() -> void:
-	if akis.geri():
+	var once: KabukAkisi.Ekran = akis.ustte()
+	var surer: bool = akis.geri()
+	gunluk.geri(once, akis.ustte(), not surer)
+	if surer:
 		_uygula()
 		return
 	kaydet()
 	cikis.call()
 
 
-func kaydet() -> void:
+func _arkaya_gec(olay: String) -> void:
+	if akis.duraklat():
+		_uygula()
+	var yazildi: bool = kaydet()
+	gunluk.arkaplan(olay, akis.ustte(), yazildi, _durum())
+
+
+func kaydet() -> bool:
 	var veri: Dictionary = {
 		"ayarlar": ayarlar.sozluk(),
-		"tur": oyun.durum() if _tur_var else {},
+		"tur": _durum(),
 		"ilerleme": oyun.ilerleme(),
 	}
-	if not _kayit.yaz(veri):
+	var yazildi: bool = _kayit.yaz(veri)
+	if not yazildi:
 		push_warning("kayit yazilamadi")
+	return yazildi
+
+
+## Yarım turun durumu; sürdürülecek tur yoksa boş.
+func _durum() -> Dictionary:
+	return oyun.durum() if _tur_var else {}
 
 
 func _parcalari_kur() -> void:
@@ -125,9 +143,12 @@ func _kaydi_yukle() -> void:
 	var tur: Dictionary = _parca(veri, "tur")
 	_tur_var = not tur.is_empty() and oyun.surdur(tur)
 	akis = KabukAkisi.new(veri.is_empty())
+	var sonuc: String = "surdu" if _tur_var else ("yok" if tur.is_empty() else "reddedildi")
 	if akis.oynaniyor():
 		_yeni_tur()
+		sonuc = "yeni"
 	_uygula()
+	gunluk.acilis(sonuc, _durum(), akis.ustte(), ayarlar.dil)
 
 
 func _parca(veri: Dictionary, ad: String) -> Dictionary:
@@ -140,7 +161,7 @@ func _yeni_tur() -> void:
 
 
 func _yarim_tur() -> bool:
-	return _tur_var and not oyun.durum().is_empty()
+	return not _durum().is_empty()
 
 
 ## Akış değişince: ağacı durdurur ya da yürütür, doğru ekranı gösterir, kaydeder.
@@ -179,8 +200,11 @@ func _on_istendi(istek: KabukArayuzu.Istek) -> void:
 
 
 func _on_ayar_secildi(ayar: String) -> void:
+	var onceki_dil: String = ayarlar.dil
 	ayarlar.degistir(ayar)
 	_ayarlari_uygula()
+	if ayarlar.dil != onceki_dil:
+		gunluk.dil(onceki_dil, ayarlar.dil, tr("KABUK_DEVAM"))
 	kaydet()
 
 
@@ -211,6 +235,7 @@ func _yerlestir() -> void:
 	_arayuz.size = pencere / birim
 	var alan: Rect2 = KabukOlcek.alan(pencere, guvenli, birim)
 	_arayuz.yerlestir(alan, pencere.y >= pencere.x)
+	gunluk.centik(pencere, guvenli, birim)
 
 
 ## Bilgisayarda ve webde pencerenin tamamı kullanılır (boş alan).

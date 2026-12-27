@@ -7,6 +7,7 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 
 - **godot-oyun:** oyunun çevresi hazır gelir (`src/kabuk`): ana menü, duraklatma, onaylı baştan başlatma, ayarlar (ses, müzik, titreşim, az hareket, dil), Android geri hareketi, arkaya geçince duraklama, bozulmaya dayanıklı tek kayıt dosyası ve sürüm göçü, Türkçe ve İngilizce. Oyun `KabukOyunu` yüzüyle bağlanır. Ana sahne artık `src/ana/acilis.tscn`.
 - **godot-oyun:** `test`, `duman`, `robot` ve `goruntu` `user://`i `build/oyuncu` altında görür; oyuncunun kaydına dokunulmaz. `boz` kabuğun mantığını ve kaydını da bozar, `--parca k/n` ile bölünür. `kapi` kabuk ile oyunun birbirini tanımadığını denetler. `goruntu` kabuğun ekranlarını da çeker.
+- **godot-oyun:** deneme paketi telefonda sınama için logcat'e `KABUK ` satırları yazar; `paket` bu makinenin yayın paketini açar, satır ya da hata görürse kırmızıdır.
 - **Kırıcı (godot-oyun):** `ana.gd` `KabukOyunu`yu genişletir ve `_ready`de tur başlatmaz. Kendi oyununu yazmış ürün `copier update` sonrası README "Kabuk" bölümündeki işlevleri yazar, düzeninde duraklat köşesini boş bırakır.
 
 ## v0.9.0 (2026-12-26)

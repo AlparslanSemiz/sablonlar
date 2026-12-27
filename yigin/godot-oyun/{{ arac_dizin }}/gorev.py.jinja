@@ -50,6 +50,9 @@ PAKETLER = {
     "web": ("Web", "index.html", "--export-release"),
 }
 
+# Kanal -> paketi acip deneyebilen sistem (sys.platform)
+ACILAN = {"windows": "win32", "linux": "linux"}
+
 # Gorev adi -> sirayla kosan tek satirlik komutlar (ilk kirmizida durur).
 KOMUTLAR: Mapping[str, Sequence[str]] = {
     "bicim": [f"{GDTOOLKIT} gdformat --check ."],
@@ -187,6 +190,9 @@ def paketle(godot: str, kanal: str) -> int:
     if kod or not cikti.is_file():
         print(f"{metin}\nPAKET KIRMIZI: {on_ayar} -> {cikti}")
         return kod or 1
+    if sys.platform == ACILAN.get(kanal) and (hata := gd.yayin_paketi_ac(cikti)):
+        print(f"{hata}\nPAKET KIRMIZI: {on_ayar} -> {cikti}")
+        return 1
     boyut = sum(d.stat().st_size for d in cikti.parent.iterdir())
     print(f"paket: {on_ayar} -> {cikti} ({boyut / 1_000_000:.1f} MB)")
     return 0

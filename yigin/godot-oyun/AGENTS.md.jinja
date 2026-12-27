@@ -13,7 +13,7 @@
 - `boz [taban]` / `boz --hepsi`: `src/mantik`, `src/kabuk/mantik` ve `src/kabuk/kayit`i gdmutant ile bozar, `tests/unit/mantik` yakalamazsa kırmızı. Kural değiştiren her PR'da koş; dakikalar sürdüğü için `kontrol`de değil; `--parca k/n` ile bölünür. Yaşayan bozma testle öldürülür; eşdeğerse satırına `# gdmutant: ignore[kural] gerekçe` yazılır (gerekçesiz atlama da kırmızı).
 - `goruntu`: dikey 390x844 ve yatay 1280x720 PNG, `build/goruntu/`; kabuğun ekranları `build/goruntu/kabuk/` (küçük, uzun, yatay; iki dil). Görünümü değiştirince koş ve resimlere bak.
 - `telefon`: web sürümünü yerel ağda HTTPS ile sunar.
-- `paket [android] [windows] [linux] [web]`: başsız dışa aktarım `build/<kanal>/` (Android deneme imzalı; SDK ister). Çıktılar sha256 ile iz adım günlüğüne yazılır (`python -m iz koken build/linux/{{ ad }}.x86_64`).
+- `paket [android] [windows] [linux] [web]`: başsız dışa aktarım `build/<kanal>/` (Android deneme imzalı; SDK ister). Bu makinenin paketi bir kez açılır; `KABUK ` sınama satırı yazarsa kırmızı (yalnız deneme paketi yazar). Çıktılar sha256 ile iz adım günlüğüne yazılır (`python -m iz koken build/linux/{{ ad }}.x86_64`).
 - `yayinla`: itch.io butler komutlarını (`{{ itch_hedef }}:linux|windows`, `--userversion` = `project.godot` sürümü) **yalnız yazdırır**. Yayın geri alınamaz: `yayinla --onayla` yalnız insan elle koşar; CI ve ajan koşmaz.
 - Godot gerektiren görevler Godot yoksa kırmızıdır; yalnız `GODOT_YOKSA_ATLA=1` iken açık `atlandi: godot yok` mesajıyla atlanır (sessiz geçiş yok).
 

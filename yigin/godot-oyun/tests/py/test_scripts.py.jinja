@@ -220,6 +220,29 @@ def test_oyunu_acan_kosu_oyuncunun_kayit_klasorunu_gormez(monkeypatch: pytest.Mo
     assert all(o["ANDROID_ADB_SERVER_PORT"] == "5999" for o in gorulen)
 
 
+@pytest.mark.parametrize(
+    ("kosu", "beklenen"),
+    [
+        ((0, "Godot Engine v4.8\n"), ""),
+        ((0, "Godot Engine v4.8\nKABUK geri OYUN>DURAKLAT\n"), "sinama satiri"),
+        ((0, "Godot Engine v4.8\nERROR: x\n"), "hatali acildi"),
+        ((3, "Godot Engine v4.8\n"), "hatali acildi"),
+        ((0, ""), "acilmadi"),
+    ],
+)
+def test_yayin_paketi_sinama_satiri_yazamaz(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kosu: tuple[int, str], beklenen: str
+) -> None:
+    def sahte(_: list[str], __: int, ortam: dict[str, str]) -> subprocess.CompletedProcess[str]:
+        assert ortam["APPDATA"] == str((tmp_path / "build/oyuncu").resolve())
+        return subprocess.CompletedProcess([], *kosu, "")
+
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(gd, "_sureli", sahte)
+    hata = gd.yayin_paketi_ac(tmp_path / "oyun.exe")
+    assert hata == "" if not beklenen else beklenen in hata
+
+
 def test_boz_parcasi_gdmutanta_gecer_bozuk_parca_reddedilir() -> None:
     assert olcme._parcayi_ayir(["--hepsi", "--parca", "2/6"]) == (["--hepsi"], ["--shard", "2/6"])
     assert olcme._parcayi_ayir(["--parca", "1/2", "main"]) == (["main"], ["--shard", "1/2"])

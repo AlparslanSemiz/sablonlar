@@ -8,6 +8,8 @@ const YATAY: Vector2i = Vector2i(640, 360)
 
 var kabuk: Kabuk
 var cikis_sayisi: int = 0
+var gunluk_acik: bool = true
+var satirlar: Array[String] = []
 var yol: String = "user://deneme/kabuk-%d.kbk" % OS.get_process_id()
 var _ilk_boyut: Vector2i
 var _ilk_taslak: Vector2i
@@ -29,6 +31,8 @@ func after_all() -> void:
 
 func before_each() -> void:
 	cikis_sayisi = 0
+	gunluk_acik = true
+	satirlar.clear()
 	kaydi_sil()
 
 
@@ -51,6 +55,8 @@ func ac(sahne: PackedScene = SahteOyun.sahne(), boyut: Vector2i = KUCUK) -> void
 	kabuk.kayit_yolu = yol
 	kabuk.yogunluk_oku = func() -> float: return 1.0
 	kabuk.cikis = func() -> void: cikis_sayisi += 1
+	kabuk.gunluk.acik = gunluk_acik
+	kabuk.gunluk.yazici = func(satir: String) -> void: satirlar.append(satir)
 	add_child(kabuk)
 
 

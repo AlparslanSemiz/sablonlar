@@ -63,6 +63,7 @@ BASSIZ = ("--headless", "--audio-driver", "Dummy", "--path", ".")
 # Yalniz `goruntu`: gercek cizim pencere ister; pencere ekranin disinda acilir.
 EKRAN_DISI = ("--position", "6000,6000", "--audio-driver", "Dummy", "--path", ".")
 HATA_RE = re.compile(r"SCRIPT ERROR|^ERROR:|Parse Error", re.MULTILINE)
+SINAMA_RE = re.compile(r"^KABUK ", re.MULTILINE)  # src/kabuk/kabuk_gunlugu.gd, yalniz deneme paketi
 SURE = 600  # saniye; asilmasi takilan Godot demektir
 # Godot cikista `adb kill-server` cagirir; gelistiricinin telefon baglantisini kesmesin.
 ORTAM = os.environ | {
@@ -122,6 +123,7 @@ def _ortam(args: Sequence[str]) -> dict[str, str]:
     """Ice ve disa aktarma editorun ayarini ve sablonlarini ister; gerisi deneme klasorunu gorur."""
     if args and args[0].startswith(("--import", "--export")):
         return ORTAM
+    OYUNCU.mkdir(parents=True, exist_ok=True)
     veri = str(OYUNCU.resolve())
     return ORTAM | {"APPDATA": veri, "XDG_DATA_HOME": veri}
 
@@ -129,13 +131,26 @@ def _ortam(args: Sequence[str]) -> dict[str, str]:
 def kos(godot: str, *args: str, bayraklar: tuple[str, ...] = BASSIZ) -> tuple[int, str]:
     """Godot'yu kosar; betik hatasi yazan kosu cikis kodu 0 olsa da kirmizidir."""
     Path("build").mkdir(exist_ok=True)
-    OYUNCU.mkdir(exist_ok=True)
     Path("build/.gdignore").touch()  # yoksa Godot kendi ciktisini varlik sanip pakete koyar
     komut = [godot, *bayraklar, *args]
     print(f"+ {shlex.join(komut)}", flush=True)
     sonuc = _sureli(komut, SURE, _ortam(args))
     cikti = sonuc.stdout + sonuc.stderr
     return sonuc.returncode or int(bool(HATA_RE.search(cikti))), cikti
+
+
+def yayin_paketi_ac(ikili: Path) -> str:
+    """Bu makinenin yayin paketini bassiz 60 kare acar; hata bulursa metni, yoksa bos doner."""
+    komut = [str(ikili.resolve()), *BASSIZ[:3], "--quit-after", "60"]
+    sonuc = _sureli(komut, 60, _ortam(()))
+    cikti = sonuc.stdout + sonuc.stderr
+    if "Godot Engine" not in cikti:
+        return f"paket acilmadi (cikis {sonuc.returncode}): {cikti}"
+    if sonuc.returncode or HATA_RE.search(cikti):
+        return f"paket hatali acildi (cikis {sonuc.returncode}): {cikti}"
+    if SINAMA_RE.search(cikti):
+        return f"yayin paketi sinama satiri yaziyor: {cikti}"
+    return ""
 
 
 def oyun_surumu(proje: Path = Path("project.godot")) -> str:

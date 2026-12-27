@@ -15,7 +15,7 @@ Mobil öncelikli Godot 4.8 oyunu; aynı koddan Android, Windows (Steam yolu), Li
 | `… boz [taban]` · `… boz --hepsi` · `… --parca k/n` | Kuralları ve kabuğun mantığı ile kaydını tek tek bozar; testin fark etmediği her bozma kırmızıdır. Öntanım `origin/main`e göre değişen satırlar; satır silinmiş, kural testi değişmiş ya da `origin/main` yoksa hepsi. `--parca 1/12` on ikide birini koşar (yaklaşık bir dakika); hepsi yeşilse bütünü yeşildir. Rapor `build/boz.html` |
 | `… goruntu` | Dikey (390x844) ve yatay (1280x720) ekran görüntüsü ve kabuğun beş ekranı, üç boyda, iki dilde (`kabuk/`), `build/goruntu/`; ekranı olan makinede, pencere ekran dışında açılır |
 | `… sablon-kur [dosya.tpz]` | Dışa aktarma şablonları; inmiş arşiv verilirse 1,3 GB yeniden inmez |
-| `… paket [android] [windows] [linux] [web]` | `build/<kanal>/`; ad verilmezse dördü. Android deneme imzalıdır, mağazaya gitmez |
+| `… paket [android] [windows] [linux] [web]` | `build/<kanal>/`; ad verilmezse dördü. Android deneme imzalıdır, mağazaya gitmez. Bu makinenin paketi (Windows ya da Linux) bir kez başsız açılır: hata ya da sınama satırı yazarsa kırmızı |
 | `… telefon` | Web sürümünü derler ve aynı Wi-Fi'daki telefona HTTPS ile sunar |
 | `… yayinla` | itch.io komutlarını yalnız yazdırır; yayın geri alınamaz, `--onayla` ile insan koşar |
 
@@ -54,6 +54,20 @@ Oyunun ana sahnesi `KabukOyunu`yu genişletir, kabuk onu yalnız bu yüzden tan�
 - Metin eklemek: `src/ana/metinler.gd`ye anahtar; düğme ve yazıda anahtarın kendisi, betikte `tr("ANAHTAR")`. Yeni dil `Ayarlar.DILLER`e yazılır.
 - Kayıt `user://kayit.kbk`; öncekisi `.yedek`, okunamayanı `.bozuk`. Kabuk ana sahne değilse (test, robot) deneme dosyası kullanır; `test`, `duman`, `robot` ve `goruntu` ayrıca `user://`i `build/oyuncu`ya çevirir.
 
+### Telefonda sınama
+
+Deneme paketi logcat'e `KABUK ` ile başlayan satırlar yazar (`adb logcat -s godot`); yayın paketi yazmaz.
+
+| Satır | Anlamı |
+|---|---|
+| `KABUK acilis tur=surdu ozet=1a2b3c4d ekran=MENU dil=tr` | Açılış. `tur`: `surdu`, `yeni` (ilk açılış), `yok`, `reddedildi` |
+| `KABUK geri OYUN>DURAKLAT` | Geri hareketi; ana menüde `MENU>CIKIS` |
+| `KABUK arkaplan olay=durdu ekran=DURAKLAT kayit=tamam ozet=1a2b3c4d` | Arkaya geçiş (`durdu`) ya da odak kaybı (`odak`). Sonraki açılışta aynı özet, aynı tur demektir |
+| `KABUK dil en>tr yazi=Devam` | Dil değişti; yeni dilde bir düğme yazısı |
+| `KABUK centik pencere=1080x2400 sol=0 ust=96 sag=0 alt=0 birim=2.77` | Çentik ve sistem çubuğu payları, piksel |
+
+Tur ekran değişince ve arkaya geçince yazılır; oyun öndeyken zorla kapatılırsa son yazılan tur sürer.
+
 ## Örneği kendi oyununla değiştir
 
 | Dosya | Ne olur |
@@ -63,7 +77,7 @@ Oyunun ana sahnesi `KabukOyunu`yu genişletir, kabuk onu yalnız bu yüzden tan�
 | `src/gorunum/yerlesim.gd` | Kutular senin parçaların olur; `taslak`, güvenli alan ve iki yön kalır |
 | `src/ana/ana.gd`, `src/ana/ana.tscn` | Kendi parçaların; `basla(tohum)`, `tur`, `_yerlestir` ve `KabukOyunu` işlevleri kalır |
 | `src/ana/metinler.gd` | Kendi metinlerin, iki dilde |
-| `src/ana/acilis.tscn` | Kabuğun paleti, menünün arkası |
+| `src/ana/acilis.tscn` | Kabuğun paleti, menünün arkası, görünen ad (`oyun_adi`; Android'de `export_presets.cfg` `package/name`) |
 | `tests/unit/mantik/test_{{ ozellik_py }}.gd` | Kendi kural testlerin; her `src/mantik` sınıfı bir testte geçer |
 | `tests/unit/sahne/test_ana.gd`, `test_yerlesim.gd` | Kendi parçaların; 48 dp hedef, 12 sp yazı, çentik ve tek dokunma sinyali sınavı kalır |
 | `tests/unit/sahne/test_kabuk_ekranlari.gd` | Yalnız `test_oyunun_yazilari_iki_dilde_sigar`: kendi yazıların. Öteki kabuk testleri aynen kalır |
