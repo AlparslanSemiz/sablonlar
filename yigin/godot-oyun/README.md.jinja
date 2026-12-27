@@ -27,7 +27,7 @@ Godot `GODOT` değişkeninde, PATH'te, `.arac/`de ya da `~/tools/godot`'ta aran�
 - `src/mantik`: kurallar. Ekranı, girdiyi, platformu ve saati bilmez; rastgelelik tohumludur. `kapi` zorlar; kapı dalgınlığı yakalar, kasıtlı kandırmayı (ör. `Expression`, `source_code`) denetçi yakalar. Tohumu unutulan üreteci `test` ve `robot` yakalar.
 - `src/gorunum`: çizim. Dikey ve yatay düzeni yalnız `yerlesim.gd` seçer.
 - `src/ana`: oyunun sahnesi (`ana.tscn`) girdiyi kurala, sonucu görüntüye bağlar; `acilis.tscn` onu kabuğa takar ve ana sahnedir. Oyunun metinleri `metinler.gd`de.
-- `src/his`: ses, tane, titreşim, sarsıntı, düğme, el ipucu; kabuk gibi her oyunda aynıdır (`docs/MIMARI.md`, "His"). Rengi ve sesi oyun verir.
+- `src/his`: ses, tane, titreşim, sarsıntı, düğme, el ipucu; kabuk gibi her oyunda aynıdır ({% if yer == 'lonca' %}her dosyanın başında kullanımı yazar{% else %}`docs/MIMARI.md`, "His"{% endif %}). Rengi ve sesi oyun verir.
 - `src/kabuk`: her oyunda aynı duran çevre. Elle düzenlenmez, düzeltme şablona yapılır; `kapi` oyunun sınıfını tanımasını yasaklar.
 - `tests/unit/mantik` hızlı kural testleri (`boz` bunları koşar) · `tests/unit/sahne` sahneyi açan testler · `tests/robot` robot oyuncu ve ekran görüntüsü · `tests/py` görev betikleri.
 - `varliklar.toml`: her görsel, ses ve yazı tipinin kaynağı ve lisansı.
