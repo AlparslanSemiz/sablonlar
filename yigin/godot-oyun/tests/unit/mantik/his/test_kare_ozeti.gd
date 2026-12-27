@@ -16,7 +16,16 @@ func test_iki_yuz_karenin_en_kotu_ikisi_ayrilir() -> void:
 	assert_almost_eq(ozet.ortalama(), 10.2, 0.0001, "(1980 + 40 + 20) / 200")
 	assert_eq(ozet.kotu(), 30.0)
 	assert_eq(ozet.en_uzun(), 40.0)
-	assert_eq(ozet.metin(), "orta=10.20ms kotu1=30.00ms enuzun=40.00ms kare=200")
+	assert_eq(ozet.metin(), "orta=10.20ms kotu1=30.00ms enuzun=40.00ms kare=200 an=[]")
+
+
+func test_en_uzun_karede_ne_oldugu_yazilir() -> void:
+	var ozet: KareOzeti = KareOzeti.new()
+	ozet.ekle(3.0, "a")
+	ozet.ekle(9.0, "b")
+	ozet.ekle(9.0, "c")
+	ozet.ekle(4.0, "d")
+	assert_eq(ozet.metin(), "orta=6.25ms kotu1=9.00ms enuzun=9.00ms kare=4 an=[b]")
 
 
 func test_yuzde_bir_yukari_yuvarlanir() -> void:

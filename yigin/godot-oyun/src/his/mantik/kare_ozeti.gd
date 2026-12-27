@@ -3,9 +3,15 @@ extends RefCounted
 ## Kare sürelerinin özeti (milisaniye): ortalama, en kötü yüzde birin ortalaması, en uzun kare.
 
 var _kareler: PackedFloat32Array = []
+var _en_uzun: float
+## En uzun karede ne oluyordu.
+var _en_uzun_an: String
 
 
-func ekle(ms: float) -> void:
+func ekle(ms: float, an: String = "") -> void:
+	if ms > _en_uzun:
+		_en_uzun = ms
+		_en_uzun_an = an
 	_kareler.append(ms)
 
 
@@ -23,12 +29,13 @@ func kotu() -> float:
 
 
 func en_uzun() -> float:
-	return _en_uzunlarin(1)
+	return _en_uzun
 
 
 func metin() -> String:
 	return (
-		"orta=%.2fms kotu1=%.2fms enuzun=%.2fms kare=%d" % [ortalama(), kotu(), en_uzun(), adet()]
+		"orta=%.2fms kotu1=%.2fms enuzun=%.2fms kare=%d an=[%s]"
+		% [ortalama(), kotu(), en_uzun(), adet(), _en_uzun_an]
 	)
 
 

@@ -10,6 +10,8 @@ const HAMLE_KARESI: int = 30
 
 var _kabuk: Kabuk
 var _son: int
+## Karenin çizimi bitti; bundan sonrası motorun değil, ekran kartının ve işletim sisteminin süresi.
+var _cizildi: int
 
 
 func _initialize() -> void:
@@ -18,46 +20,50 @@ func _initialize() -> void:
 
 func _olc() -> void:
 	root.mouse_passthrough = true  # masaüstündeki gerçek fare koşuya karışmasın
+	RenderingServer.frame_post_draw.connect(func() -> void: _cizildi = Time.get_ticks_usec())
 	_son = Time.get_ticks_usec()
 	var sahne: PackedScene = load("res://src/ana/acilis.tscn")
 	_kabuk = sahne.instantiate()
 	_kabuk.kayit_yolu = "user://deneme/hiz-%d.kbk" % OS.get_process_id()
 	root.add_child(_kabuk)
 	var acilis: KareOzeti = KareOzeti.new()
-	await _say(ACILIS_KARESI, acilis)
+	await _say(ACILIS_KARESI, acilis, "acilis")
 	print("HIZ acilis: ", acilis.metin())
 	var ana: Ana = _kabuk.oyun
 	ana.basla(TOHUM)
 	var strateji: Strateji = Strateji.new("acgozlu", TOHUM)
 	var ilk: KareOzeti = KareOzeti.new()
-	await _hamle(ana, strateji, ilk)
+	await _hamle(ana, strateji, ilk, "ilk hamle")
 	print("HIZ ilk hamle: ", ilk.metin())
 	var oyun: KareOzeti = KareOzeti.new()
 	for sira: int in HAMLE:
+		var ad: String = "hamle %d" % (sira + 1)
 		if ana.tur.bitti_mi():
 			ana.baslat()
-		await _hamle(ana, strateji, oyun)
+			ad += " (yeni tur)"
+		await _hamle(ana, strateji, oyun, ad)
 	print("HIZ oyun: ", oyun.metin())
 	_kabuk.queue_free()
 	await process_frame
 	quit()
 
 
-func _hamle(ana: Ana, strateji: Strateji, ozet: KareOzeti) -> void:
+func _hamle(ana: Ana, strateji: Strateji, ozet: KareOzeti, ad: String) -> void:
 	var parmak: Parmak = Parmak.new(ana)
 	var yer: Vector2 = ana.hucre_yeri(strateji.sec(ana.tur))
 	var iz: String = ana.tur.iz()
 	parmak.bas(yer)
-	await _say(3, ozet)
+	await _say(3, ozet, ad + " basili")
 	parmak.kaldir(yer)
-	await _say(HAMLE_KARESI, ozet)
+	await _say(HAMLE_KARESI, ozet, ad + " tepki")
 	if ana.tur.iz() == iz:
 		push_error("dokunuş hamleye dönmedi")
 
 
-func _say(kac: int, ozet: KareOzeti) -> void:
+func _say(kac: int, ozet: KareOzeti, ad: String) -> void:
 	for kare: int in kac:
 		await process_frame
 		var simdi: int = Time.get_ticks_usec()
-		ozet.ekle((simdi - _son) / 1000.0)
+		var oyunda: float = maxi(_cizildi - _son, 0) / 1000.0
+		ozet.ekle((simdi - _son) / 1000.0, "%s, kare %d, oyunda %.2fms" % [ad, kare + 1, oyunda])
 		_son = simdi
