@@ -29,7 +29,11 @@ var yogunluk_oku: Callable = _cihazin_yogunlugu
 var cikis: Callable = _uygulamadan_cik
 var gunluk: KabukGunlugu = KabukGunlugu.new()
 
-var _kayit: Kayit
+var _yazici: KayitYazici
+var _sira: KayitSirasi = KayitSirasi.new()
+## Arkada yazılan son hamlenin günlük bilgisi.
+var _hamle_ozeti: String
+var _hamle_suresi: float
 var _arayuz: KabukArayuzu
 var _yuva: Control = Control.new()
 ## Oyunda sürdürülebilir bir tur açıldı mı.
@@ -49,7 +53,18 @@ func _ready() -> void:
 	_yerlestir()
 
 
+func _process(gecen: float) -> void:
+	var sirada: bool = _sira.sira_geldi(gecen)
+	if _yazici.bitti():
+		var yazildi: bool = _yazici.bekle()
+		gunluk.hamle(yazildi, _hamle_suresi, _hamle_ozeti)
+		_yazilamadiysa_uyar(yazildi)
+	if sirada and not _yazici.yaziyor():
+		_hamleyi_kaydet()
+
+
 func _exit_tree() -> void:
+	_yazici.bekle()
 	get_tree().paused = false
 
 
@@ -92,16 +107,30 @@ func _arkaya_gec(olay: String) -> void:
 	gunluk.arkaplan(olay, akis.ustte(), yazildi, _durum())
 
 
+## Dönünce yazılmıştır; sistem uygulamayı hemen ardından öldürebilir.
 func kaydet() -> bool:
-	var veri: Dictionary = {
-		"ayarlar": ayarlar.sozluk(),
-		"tur": _durum(),
-		"ilerleme": oyun.ilerleme(),
-	}
-	var yazildi: bool = _kayit.yaz(veri)
+	var yazildi: bool = _yazici.yaz(_veri())
+	_sira.yazildi()
+	_yazilamadiysa_uyar(yazildi)
+	return yazildi
+
+
+## Oyun sürerken: diski beklemez.
+func _hamleyi_kaydet() -> void:
+	_hamle_ozeti = gunluk.ozet(_durum())
+	var basi: int = Time.get_ticks_usec()
+	_yazici.arkada_yaz(_veri())
+	_hamle_suresi = (Time.get_ticks_usec() - basi) / 1000.0
+	_sira.yazildi()
+
+
+func _yazilamadiysa_uyar(yazildi: bool) -> void:
 	if not yazildi:
 		push_warning("kayit yazilamadi")
-	return yazildi
+
+
+func _veri() -> Dictionary:
+	return {"ayarlar": ayarlar.sozluk(), "tur": _durum(), "ilerleme": oyun.ilerleme()}
 
 
 ## Yarım turun durumu; sürdürülecek tur yoksa boş.
@@ -119,6 +148,7 @@ func _parcalari_kur() -> void:
 		_yuva.add_child(menu_arkasi.instantiate())
 	oyun = oyun_sahnesi.instantiate() as KabukOyunu
 	oyun.process_mode = Node.PROCESS_MODE_PAUSABLE
+	oyun.hamle_bitti.connect(_sira.bildir)
 	add_child(oyun)
 	var ad: String = ProjectSettings.get_setting("application/config/name")
 	_arayuz = KabukArayuzu.new(
@@ -135,8 +165,9 @@ func _parcalari_kur() -> void:
 func _kaydi_yukle() -> void:
 	if kayit_yolu.is_empty():
 		kayit_yolu = GERCEK_KAYIT if get_tree().current_scene == self else DENEME_KAYDI
-	_kayit = Kayit.new(kayit_yolu, oyun.kayit_surumu(), oyun.goc)
-	var veri: Dictionary = _kayit.oku()
+	var kayit: Kayit = Kayit.new(kayit_yolu, oyun.kayit_surumu(), oyun.goc)
+	_yazici = KayitYazici.new(kayit)
+	var veri: Dictionary = kayit.oku()
 	ayarlar.yukle(_parca(veri, "ayarlar"))
 	_ayarlari_uygula()
 	oyun.ilerleme_yukle(_parca(veri, "ilerleme"))

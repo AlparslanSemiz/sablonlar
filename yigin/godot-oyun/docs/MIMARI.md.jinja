@@ -24,6 +24,8 @@
 - `kayit/kayit.gd`: tek dosya. Geçici dosyaya yaz, geri oku, eskiyi yedeğe, yeniyi yerine al. SHA-256 özeti yarım ya da bozuk
   dosyayı yakalar; okuma sırası asıl, geçici, yedek. Godot diske zorla yazdırma (fsync) sunmaz: elektrik kesilirse son kayıt
   yitebilir, özet bunu anlar ve bir öncekine dönülür.
+- Oyun `hamle_bitti` yayınca kayıt sonraki karede yazılır; `KayitSirasi` art arda gelenleri çeyrek saniyede bire indirir,
+  `KayitYazici` diski arka iş parçacığına verir ki kare takılmasın. Ekran değişimi, arkaya geçiş ve kapanış diski bekler.
 - `arayuz/`: ekranlar, kodla kurulur. Ölçü oyunun taslağından bağımsızdır: 1 birim en az 1 dp, bu yüzden 48 birim her ekranda 48 dp'dir.
 - Duraklatma ağacı durdurur (`get_tree().paused`); kabuk `ALWAYS`, oyun `PAUSABLE`. Arkaya geçiş ve odak kaybı da duraklatır ve kaydeder.
 

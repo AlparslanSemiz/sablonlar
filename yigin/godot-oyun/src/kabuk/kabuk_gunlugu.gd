@@ -13,7 +13,7 @@ var yazici: Callable = func(satir: String) -> void: print(satir)
 ## `tur`: surdu, yeni, yok ya da reddedildi. Özet, arkaya geçerken yazılanla aynıysa tur aynıdır.
 func acilis(tur: String, durum: Dictionary, ekran: KabukAkisi.Ekran, dil: String) -> void:
 	if acik:
-		_yaz("acilis tur=%s ozet=%s ekran=%s dil=%s" % [tur, _ozet(durum), _ad(ekran), dil])
+		_yaz("acilis tur=%s ozet=%s ekran=%s dil=%s" % [tur, ozet(durum), _ad(ekran), dil])
 
 
 func geri(once: KabukAkisi.Ekran, sonra: KabukAkisi.Ekran, cikar: bool) -> void:
@@ -25,7 +25,14 @@ func geri(once: KabukAkisi.Ekran, sonra: KabukAkisi.Ekran, cikar: bool) -> void:
 func arkaplan(olay: String, ekran: KabukAkisi.Ekran, yazildi: bool, durum: Dictionary) -> void:
 	if acik:
 		var kayit: String = "tamam" if yazildi else "OLMADI"
-		_yaz("arkaplan olay=%s ekran=%s kayit=%s ozet=%s" % [olay, _ad(ekran), kayit, _ozet(durum)])
+		_yaz("arkaplan olay=%s ekran=%s kayit=%s ozet=%s" % [olay, _ad(ekran), kayit, ozet(durum)])
+
+
+## Hamleden sonraki kayıt; `sure` ana iş parçacığında geçen milisaniyedir, disk arkada yazılır.
+func hamle(yazildi: bool, sure: float, ozeti: String) -> void:
+	if acik:
+		var kayit: String = "tamam" if yazildi else "OLMADI"
+		_yaz("hamle kayit=%s sure=%.1fms ozet=%s" % [kayit, sure, ozeti])
 
 
 ## `yazi`: yeni dilde bir düğmenin yazısı.
@@ -55,6 +62,8 @@ func _ad(ekran: KabukAkisi.Ekran) -> String:
 	return KabukAkisi.Ekran.find_key(ekran)
 
 
-## Sürdürülecek tur yoksa "yok".
-func _ozet(durum: Dictionary) -> String:
+## Sürdürülecek tur yoksa "yok"; günlük kapalıyken hesaplanmaz.
+func ozet(durum: Dictionary) -> String:
+	if not acik:
+		return ""
 	return "yok" if durum.is_empty() else var_to_str(durum).md5_text().left(8)

@@ -32,8 +32,14 @@ func oku() -> Dictionary:
 
 ## Yazılamazsa `false`; eldeki kayıt yerinde kalır.
 func yaz(veri: Dictionary) -> bool:
-	var tam: Dictionary = veri.merged({"surum": _surum}, true)
-	var paket: PackedByteArray = KayitBicimi.paketle(tam)
+	return paketi_yaz(paketle(veri))
+
+
+func paketle(veri: Dictionary) -> PackedByteArray:
+	return KayitBicimi.paketle(veri.merged({"surum": _surum}, true))
+
+
+func paketi_yaz(paket: PackedByteArray) -> bool:
 	if FileAccess.get_file_as_bytes(_yol) == paket:
 		return true  # değişmedi: yedek bir önceki kayıt olarak kalsın
 	_yarim_kalani_tamamla()

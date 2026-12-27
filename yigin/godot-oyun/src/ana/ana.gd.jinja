@@ -29,6 +29,7 @@ func basla(tohum: int) -> void:
 
 func baslat() -> void:
 	basla(randi())
+	hamle_bitti.emit()
 
 
 func durum() -> Dictionary:
@@ -84,6 +85,7 @@ func _yerine_koy(parca: Control, kutu: Rect2) -> void:
 func _on_hucre_secildi(hucre: int) -> void:
 	if tur.oyna(hucre):
 		_yenile()
+		hamle_bitti.emit()
 
 
 func _yenile() -> void:

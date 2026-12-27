@@ -43,6 +43,7 @@ Oyunun ana sahnesi `KabukOyunu`yu genişletir, kabuk onu yalnız bu yüzden tan�
 | `baslat()` | Sıfırdan yeni tur. Bundan ya da `surdur`den önce tur açılmaz (`_ready` tur başlatmaz) |
 | `durum() -> Dictionary` | Yarım turun tam durumu, üretecin durumu dahil; tur yoksa ya da bittiyse boş |
 | `surdur(durum) -> bool` | Kayıttan sürdürür; durum geçersizse hiçbir şeyi değiştirmeden `false` |
+| `hamle_bitti` sinyali | Durumu değiştiren her hamleden sonra `hamle_bitti.emit()`: kabuk turu yazar, oyun çökerse hamle gitmez. Art arda gelenler saniyede en çok dört kayıtta birleşir |
 | `duraklat(durakta)` | Basılı parmağı bırakılmış say. Zaman, canlandırma ve ses ağaçla birlikte zaten durur |
 | `ayar_degisti(ayarlar)` | İsteğe bağlı: titreşim, az hareket, dil |
 | `ilerleme()`, `ilerleme_yukle(veri)` | İsteğe bağlı: turdan tura kalan (rekor) |
@@ -63,10 +64,11 @@ Deneme paketi logcat'e `KABUK ` ile başlayan satırlar yazar (`adb logcat -s go
 | `KABUK acilis tur=surdu ozet=1a2b3c4d ekran=MENU dil=tr` | Açılış. `tur`: `surdu`, `yeni` (ilk açılış), `yok`, `reddedildi` |
 | `KABUK geri OYUN>DURAKLAT` | Geri hareketi; ana menüde `MENU>CIKIS` |
 | `KABUK arkaplan olay=durdu ekran=DURAKLAT kayit=tamam ozet=1a2b3c4d` | Arkaya geçiş (`durdu`) ya da odak kaybı (`odak`). Sonraki açılışta aynı özet, aynı tur demektir |
+| `KABUK hamle kayit=tamam sure=1.4ms ozet=1a2b3c4d` | Hamleden sonraki kayıt ve ana iş parçacığında geçen süre |
 | `KABUK dil en>tr yazi=Devam` | Dil değişti; yeni dilde bir düğme yazısı |
 | `KABUK centik pencere=1080x2400 sol=0 ust=96 sag=0 alt=0 birim=2.77` | Çentik ve sistem çubuğu payları, piksel |
 
-Tur ekran değişince ve arkaya geçince yazılır; oyun öndeyken zorla kapatılırsa son yazılan tur sürer.
+Tur hamleden sonra, ekran değişince ve arkaya geçince yazılır; oyun öndeyken zorla kapatılırsa en çok son çeyrek saniye gider.
 
 ## Örneği kendi oyununla değiştir
 
@@ -81,6 +83,7 @@ Tur ekran değişince ve arkaya geçince yazılır; oyun öndeyken zorla kapatı
 | `tests/unit/mantik/test_{{ ozellik_py }}.gd` | Kendi kural testlerin; her `src/mantik` sınıfı bir testte geçer |
 | `tests/unit/sahne/test_ana.gd`, `test_yerlesim.gd` | Kendi parçaların; 48 dp hedef, 12 sp yazı, çentik ve tek dokunma sinyali sınavı kalır |
 | `tests/unit/sahne/test_kabuk_ekranlari.gd` | Yalnız `test_oyunun_yazilari_iki_dilde_sigar`: kendi yazıların. Öteki kabuk testleri aynen kalır |
+| `tests/unit/sahne/test_yarim_tur.gd` | Kendi hamlen ve kendi yeni tur düğmen: çöken oyun aynı turla sürer |
 | `tests/robot/strateji.gd` | Kendi stratejilerin ve denge sınırın (`EN_AZ_PUAN`, `EN_COK_PUAN`). **Oyuncunun yapabildiği her hamle türünü** en az bir strateji oynar: altın iz yalnız oynananı korur. Sonra `robot --iz-yaz --neden "<metin>"` |
 | `tests/robot/goruntu.gd` | Yalnız görüntüden önce oynanan hamleler |
 

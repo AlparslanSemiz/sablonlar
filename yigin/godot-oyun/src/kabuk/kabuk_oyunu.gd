@@ -3,6 +3,11 @@ extends Control
 ## Oyunun kabuğa verdiği yüz. Oyunun ana sahnesi bunu genişletir; kurallar kabuğu bilmez.
 ## `baslat` ya da `surdur` çağrılana dek oyun tur açmaz. Kabuk oyunu ağacı durdurarak duraklatır.
 
+## Durum değişen her hamleden sonra yayılır: kabuk turu yazar, oyun çökerse hamle gitmez.
+## Art arda yayılabilir, kabuk birleştirir.
+@warning_ignore("unused_signal")  # oyun yayar, kabuk dinler
+signal hamle_bitti
+
 
 ## Sıfırdan yeni tur.
 func baslat() -> void:
