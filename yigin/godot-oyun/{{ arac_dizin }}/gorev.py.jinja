@@ -7,7 +7,7 @@ Repo kokunden cagrilir, oyunun dizininde kosar. Python lint, sir ve is akisi kap
 CI ve ajan ayni komutu calistirir. Her gorev iz adim gunlugune (.iz/) yazilir [K37].
 {%- endif %}
 Kapi kirilirsa kod duzeltilir, esik gevsetilmez. Seviye: {{ seviye }}.
-Godot ekran acmaz: --headless, --audio-driver Dummy; yalniz `goruntu` ekran disi pencere acar.
+Godot ekran acmaz: --headless, --audio-driver Dummy; yalniz `goruntu` ve `hiz` ekran disi pencere acar.
 Godot yoksa kirmizi; yalniz GODOT_YOKSA_ATLA=1 iken acik "atlandi: godot yok" mesajiyla atlanir.
 """
 
@@ -180,6 +180,10 @@ def gorev_goruntu(_: Sequence[str]) -> int:
     return godotlu("goruntu", olcme.goruntu)
 
 
+def gorev_hiz(_: Sequence[str]) -> int:
+    return godotlu("hiz", olcme.hiz)
+
+
 def paketle(godot: str, kanal: str) -> int:
     """Tek kanal: build/<kanal>/ altina disa aktarir; dosya cikmadiysa kirmizi."""
     on_ayar, dosya, tur = PAKETLER[kanal]
@@ -293,6 +297,7 @@ ISLEVLER: Mapping[str, Callable[[Sequence[str]], int]] = {
     "robot": gorev_robot,
     "boz": gorev_boz,
     "goruntu": gorev_goruntu,
+    "hiz": gorev_hiz,
     "paket": gorev_paket,
     "telefon": gorev_telefon,
     "yayinla": gorev_yayinla,

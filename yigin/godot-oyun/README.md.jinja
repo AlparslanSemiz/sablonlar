@@ -13,7 +13,8 @@ Mobil öncelikli Godot 4.8 oyunu; aynı koddan Android, Windows (Steam yolu), Li
 | `… robot --iz-yaz --neden "<metin>"` | Bilerek yapılan kural değişikliğinden sonra altın izi yeniler; ayrılan tur sayısını ve ilk farkı yazar, nedeni `tests/robot/altin_iz_nedenleri.txt`ye ekler. Nedensiz yenilemez |
 | `… test` · `… robot [tur]` | GUT testleri · her strateji aynı tohumlarla iki süreçte oynar; iz farklıysa, tur takılırsa, turlar aynıysa, ortalama puan sınır dışıysa ya da oyun altın izi yinelemiyorsa kırmızı (ilk farkı tur ve adımla söyler) |
 | `… boz [taban]` · `… boz --hepsi` · `… --parca k/n` | Kuralları ve kabuğun mantığı ile kaydını tek tek bozar; testin fark etmediği her bozma kırmızıdır. Öntanım `origin/main`e göre değişen satırlar; satır silinmiş, kural testi değişmiş ya da `origin/main` yoksa hepsi. `--parca 1/12` on ikide birini koşar (yaklaşık bir dakika); hepsi yeşilse bütünü yeşildir. Rapor `build/boz.html` |
-| `… goruntu` | Dikey (390x844) ve yatay (1280x720) ekran görüntüsü ve kabuğun beş ekranı, üç boyda, iki dilde (`kabuk/`), `build/goruntu/`; ekranı olan makinede, pencere ekran dışında açılır |
+| `… goruntu` | Dikey (390x844) ve yatay (1280x720) ekran görüntüsü, bir hamlenin yedi anı (`hamle.png`) ve kabuğun beş ekranı, üç boyda, iki dilde (`kabuk/`), `build/goruntu/`; ekranı olan makinede, pencere ekran dışında açılır |
+| `… hiz` | Gerçek dokunuşla 60 hamle: açılış, ilk hamle ve oyun için ortalama kare, en kötü %1 ve en uzun kare (ms). Bilgisayarın sayısıdır; telefonda deneme paketi aynı özeti logcat'e `OLCUM ` satırıyla yazar |
 | `… sablon-kur [dosya.tpz]` | Dışa aktarma şablonları; inmiş arşiv verilirse 1,3 GB yeniden inmez |
 | `… paket [android] [windows] [linux] [web]` | `build/<kanal>/`; ad verilmezse dördü. Android deneme imzalıdır, mağazaya gitmez. Bu makinenin paketi (Windows ya da Linux) bir kez başsız açılır: hata ya da sınama satırı yazarsa kırmızı |
 | `… telefon` | Web sürümünü derler ve aynı Wi-Fi'daki telefona HTTPS ile sunar |
@@ -80,6 +81,10 @@ Tur hamleden sonra, ekran değişince ve arkaya geçince yazılır; oyun öndeyk
 | `src/gorunum/yerlesim.gd` | Kutular senin parçaların olur; `taslak`, güvenli alan ve iki yön kalır |
 | `src/ana/ana.gd`, `src/ana/ana.tscn` | Kendi parçaların; `basla(tohum)`, `tur`, `_yerlestir` ve `KabukOyunu` işlevleri kalır |
 | `src/ana/metinler.gd` | Kendi metinlerin, iki dilde |
+| `src/ana/palet.tres` | Oyunun ve kabuğun ortak renkleri |
+| `src/ana/tepki.gd` | Hangi olay hangi sesi, taneyi ve titreşimi verir |
+| `tests/unit/sahne/test_tepki.gd` | Kendi olayların; kapalı ayar hepsini susturur |
+| `tests/robot/hiz.gd`, `kareler.gd` | Yalnız hamlenin yeri: `ana.hucre_yeri(...)` |
 | `src/ana/acilis.tscn` | Kabuğun paleti, menünün arkası, görünen ad (`oyun_adi`; Android'de `export_presets.cfg` `package/name`) |
 | `tests/unit/mantik/test_{{ ozellik_py }}.gd` | Kendi kural testlerin; her `src/mantik` sınıfı bir testte geçer |
 | `tests/unit/sahne/test_ana.gd`, `test_yerlesim.gd` | Kendi parçaların; 48 dp hedef, 12 sp yazı, çentik ve tek dokunma sinyali sınavı kalır |

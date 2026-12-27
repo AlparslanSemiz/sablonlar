@@ -244,6 +244,16 @@ def test_yayin_paketi_sinama_satiri_yazamaz(
     assert hata == "" if not beklenen else beklenen in hata
 
 
+def test_hiz_eksik_olcumde_kirmizi(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    satirlar = [f"HIZ {ad}: orta=1.00ms" for ad in olcme.HIZ_OLCUMLERI]
+    for cikti, beklenen in (("\n".join(satirlar), 0), ("\n".join(satirlar[:2]), 1)):
+        monkeypatch.setattr(gd, "kos", lambda *_, cikti=cikti, **__: (0, f"Godot\n{cikti}\n"))
+        assert olcme.hiz("godot") == beklenen
+        assert ("KIRMIZI" in capsys.readouterr().out) == bool(beklenen)
+
+
 def test_boz_parcasi_gdmutanta_gecer_bozuk_parca_reddedilir() -> None:
     assert olcme._parcayi_ayir(["--hepsi", "--parca", "2/6"]) == (["--hepsi"], ["--shard", "2/6"])
     assert olcme._parcayi_ayir(["--parca", "1/2", "main"]) == (["main"], ["--shard", "1/2"])

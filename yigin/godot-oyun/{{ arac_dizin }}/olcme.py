@@ -1,4 +1,4 @@
-"""`kontrol` disindaki iki olcum: kural testleri bozmayi yakaliyor mu, ekran iki yonde nasil."""
+"""`kontrol` disindaki olcumler: testler bozmayi yakaliyor mu, ekran nasil, kare hizi kac."""
 
 from __future__ import annotations
 
@@ -25,6 +25,9 @@ GDMUTANT = (
     *("--no-require-clean", "--html", "build/boz.html", "--json", RAPOR.as_posix()),
 )
 EKRANLAR = {"dikey": (390, 844), "yatay": (1280, 720)}
+# Tek hamlenin yan yana kareleri: tests/robot/kareler.gd ANLAR kadar
+HAMLE_KARESI = 7
+HIZ_OLCUMLERI = ("acilis", "ilk hamle", "oyun")
 # Kabugun ekranlari: ad -> (en, boy, 1 dp'nin pikseli)
 KABUK_EKRANLARI = {"kucuk": (360, 640, 1.0), "uzun": (1080, 2400, 2.625), "yatay": (640, 360, 1.0)}
 
@@ -110,8 +113,38 @@ def png_boyutu(yol: Path) -> tuple[int, int]:
 
 
 def goruntu(godot: str) -> int:
-    """build/goruntu/{dikey,yatay}.png ve kabuk/; ekrani olmayan makinede kosmaz."""
-    return oyun_goruntusu(godot) or kabuk_goruntusu(godot)
+    """build/goruntu/{dikey,yatay,hamle}.png ve kabuk/; ekrani olmayan makinede kosmaz."""
+    return oyun_goruntusu(godot) or hamle_goruntusu(godot) or kabuk_goruntusu(godot)
+
+
+def hamle_goruntusu(godot: str) -> int:
+    """build/goruntu/hamle.png: gercek dokunusla tek hamle, anlari yan yana (saniyede 60 kare)."""
+    yol, (en, boy) = Path("build/goruntu/hamle.png"), EKRANLAR["dikey"]
+    yol.unlink(missing_ok=True)
+    pencere = ("--resolution", f"{en}x{boy}", "--fixed-fps", "60")
+    betik = ("-s", "tests/robot/kareler.gd", "--", str(yol))
+    kod, cikti = gd.kos(godot, *pencere, *betik, bayraklar=gd.EKRAN_DISI)
+    if kod or not yol.is_file() or png_boyutu(yol) != (en * HAMLE_KARESI, boy):
+        print(f"{cikti}\nGORUNTU KIRMIZI: {yol} ({HAMLE_KARESI} kare bekleniyordu)")
+        return kod or 1
+    print(f"goruntu: {yol} ({HAMLE_KARESI} kare)")
+    return 0
+
+
+def hiz(godot: str) -> int:
+    """Gercek dokunusla 60 hamle oynar; acilis, ilk hamle ve oyun karelerini milisaniye yazar.
+
+    Dikey esitleme kapali: sayi ekranin hizini degil karenin bedelini gosterir.
+    """
+    pencere = ("--resolution", "390x844", "--disable-vsync")
+    betik = ("-s", "tests/robot/hiz.gd")
+    kod, cikti = gd.kos(godot, *pencere, *betik, bayraklar=gd.EKRAN_DISI)
+    satirlar = re.findall(rf"^HIZ (?:{'|'.join(HIZ_OLCUMLERI)}): .*$", cikti, re.MULTILINE)
+    if kod or len(satirlar) != len(HIZ_OLCUMLERI):
+        print(f"{cikti}\nHIZ KIRMIZI: olcum tamamlanmadi")
+        return kod or 1
+    print("\n".join(satirlar))
+    return 0
 
 
 def kabuk_goruntusu(godot: str) -> int:
