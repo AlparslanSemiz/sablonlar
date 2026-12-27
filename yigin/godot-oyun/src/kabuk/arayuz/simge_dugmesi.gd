@@ -26,7 +26,7 @@ func _init(simgesi: Simge, adi: String) -> void:
 
 func _draw() -> void:
 	var renk: Color = get_theme_color("font_color")
-	draw_set_transform(size / 2)
+	draw_set_transform(size / 2 + KabukTemasi.kayma(self))
 	match simge:
 		Simge.DURAKLAT:
 			draw_rect(Rect2(-8, -9, 5, 18), renk)

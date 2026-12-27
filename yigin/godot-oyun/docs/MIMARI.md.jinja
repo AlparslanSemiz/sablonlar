@@ -19,22 +19,24 @@
 ## His
 
 `src/his/` her oyunda aynı duran küçük parçalardır; birbirine bağlı değildir, kullanılmayan silinebilir. Oyunun rengini ve sesini
-dışarıdan alır, kuralını bilmez (`kapi`). Oyuncunun ses, titreşim ve az hareket ayarına kendiliğinden uyar: kabuk geçerli ayarı
-`Ayarlar.gecerli`ye koyar, parça kullanırken oraya bakar. Örnek bağlama tek yerde: `src/ana/tepki.gd`.
+dışarıdan alır, kuralını bilmez (`kapi`). Efekt ve ses işini üç hazır eklenti yapar (aşağıda). Kabuk oyuncunun ayarını onlara taşır:
+az hareket Juicee'nin bütün efektlerini dörtte bire indirir, ekran sarsıntısını kapatır; ses ve müzik kendi ses yolunda susar.
+Örnek bağlama tek yerde: `src/ana/tepki.gd`.
 
-- **Ses:** `var ses := SesHavuzu.new(); add_child(ses)`, sonra `ses.cal(dalga, perde, guc)`; perde ve şiddet hafif oynar.
-  Ezgi için `ses.cal_tam(dalga, Ezgi.perde(sira))`. Dönen çalar sürerken durdurulabilir ya da hızlandırılabilir.
-- **Üretilen ses:** `SesUretici.ton(bas, bitis, sure)`, `akor`, `hisirti` ya da `uret(sure, formul)`; dosya ve lisans gerekmez.
-  Bir kez üretip `static var`da sakla: üretim örnek başına bir çağrıdır, uzun ses açılışı geciktirir.
-- **Tane sınırı:** aynı anda 160; çok patlayan oyun `sacinti.en_cok`u artırır.
-- **Tane:** `SacintiBicimi`de renk, boy, hız ve ömrü ver, `sacinti.sac(yer, kac, bicim)`. Az harekette üçte bire iner.
-  Sayaca uçan yıldız için dördüncü değer `varis`; her varışta `vardi` yayılır ve tane eksilmez.
+- **Ses:** `KabukSesi.cal(dosya, perde)`; perde hafif oynar ki yinelenen ses makine gibi durmasın. Ezgi için `KabukSesi.cal_tam(dosya, Ezgi.perde(sira))`.
+  Dönen çalar sürerken durdurulabilir. `KabukSesi.muzik(dosya)` çalanın yerine yumuşak geçer. Kabuk kurmadıysa çağrı sessizce geçilir.
+- **Düğme sesi:** `acilis.tscn`de `tik`; kabuğun ve oyunun düğmeleri aynısını çalar. Boşsa düğmeler sessizdir.
+- **Efekt:** `var kirik := JuiceeBurstEffect.new()`, ayarlarını ver, `kirik.apply(dugum)`. Efekt düğümün yerinden çıkar, bitince kendini siler;
+  aynı efekt art arda uygulanabilir. Liste `addons/juicee/effects/`te, her dosyanın başında açıklaması yazar.
+  Az hareketi Juicee şiddeti azaltarak uygular; `JuiceePopInEffect` ise küçükten büyüdüğü için az harekette **hiç çağrılmaz**.
+- **Kazanma:** iki alt köşeden kâğıt fıskiyesi (`Tepki.kutla`). Juicee'nin hazır `preset_victory`si kullanılmaz.
+- **Sarsıntı:** `JuiceeShakeEffect` ekrandaki `Camera2D`yi oynatır; `ana.gd` yalnız bunun için bir kamera kurar. Kabuk kendi katmanındadır, oynamaz.
+- **Geçiş:** `var gecis := Gecis.new(renk); add_child(gecis)`, sonra `gecis.gec(func(): ...)`: ekran örtülünce işlev çağrılır, sonra açılır.
+  Az harekette altıgen yerine solar. Örnek oyun tek sahnelidir, kullanmaz; bölümden bölüme geçen oyun içindir.
 - **Titreşim:** `Titretici.vur(ms, guc)`; dokunuş 6-15 ms, vuruş 20-40 ms. Düğüm istemez.
   `oyun.toml`da `titresim` açık olmalıdır; kapalıysa çağrı sessizce geçilir.
-- **Sarsıntı:** `sarsinti.sars(guc)`; `_process`te `parca.position = yeri + sarsinti.ilerle(gecen)`.
-  Yer her karede düzenden okunur, bu yüzden ekran dönse de parça kaymış kalmaz.
 - **Düğme:** sahnede `Button`a `oyun_dugmesi.gd`yi tak, `_ready`de `dugme.boya(palet)`; ana iş için `boya(palet, true)`.
-  Açık kapalı duran düğmede `boya`dan önce `toggle_mode = true`.
+  Basınca çöker, bırakınca zıplar. Açık kapalı duran düğmede `boya`dan önce `toggle_mode = true`.
 - **Palet:** renkler `src/ana/palet.tres`te (`KabukPaleti`), `acilis.tscn` aynı dosyayı kabuğa verir.
   Oyunun kendi renkleri `renkler` dizisindedir.
 - **El ipucu:** `ipucu.goster([yer])` dokunan, `goster([bas, ..., son])` sürükleyen el; `gizle()` ile gider.
@@ -43,12 +45,22 @@ dışarıdan alır, kuralını bilmez (`kapi`). Oyuncunun ses, titreşim ve az h
   Yayın paketinde kendini siler. Masaüstünde aynı özet `hiz` göreviyle. `an=[...]` en uzun karede ne olduğunu söyler: `hiz`de
   hamle, o hamlenin karesi ve karenin oyunda geçen süresi (kalanı ekran kartı ile işletim sistemidir), telefonda açılıştan beri geçen saniye.
 
-Hazır eklenti arandı (2026-12-27) ve alınmadı; kod kopyalanmadı. [Juicee](https://github.com/Kelpekk/Juicee) (f211b52, MIT) yaklaşık
-24 000 satırdır, autoload ister ve editörde kendini ağdan günceller; [saltmire-juice](https://github.com/saltmire/saltmire-juice) (258dbf2, MIT) ve
-[GODOT-VFX-LIBRARY](https://github.com/haowg/GODOT-VFX-LIBRARY) (6e8fc84, MIT) `Camera2D` sarsar, dikey arayüz oyununda kamera yoktur;
-[godot_sound_manager](https://github.com/nathanhoad/godot_sound_manager) (1c04158, MIT) temizdir ama autoload'dur, perde ve şiddet oynatmaz;
-[Acoustic](https://github.com/sempitern0/Acoustic) (4d5aeea, MIT) tipsizdir, 32 çalar açar. Alınan fikirler: vuruş gücünün karesi (saltmire), az
-harekette yok etmek yerine azaltmak (Juicee), sıradaki boş çalar (Acoustic).
+### Üçüncü taraf kod
+
+Hepsi `addons/` altında, sabit commit'ten, değiştirilmeden; kaydı `varliklar.toml` `[[eklenti]]`de, lisans metni pakette.
+
+| Eklenti | Commit, lisans | Ne için | Alınmayan |
+|---|---|---|---|
+| [Juicee](https://github.com/Kelpekk/Juicee) | f211b52, MIT | Tane, halka, sarsıntı, zıplama, panel açılışı | `editor/` (ağdan kendini günceller), `plugin.*`, `core/juicee.gd` (autoload), `csharp/`, `icons/` |
+| [godot_sound_manager](https://github.com/nathanhoad/godot_sound_manager) | 1c04158, MIT | Çalar havuzu, müzik geçişi | `plugin.*`, C# |
+| [Universal-Transition-Shader](https://github.com/cashew-olddew/Universal-Transition-Shader) | c4e3e65, CC0 | Sahne geçişinin gölgesi | Örnek proje |
+
+- Hiçbiri autoload ya da etkin editör eklentisi değildir; `KabukSesi` ve `Gecis` sarar, efektler `class_name` ile kullanılır.
+- Bizim biçim, lint, ölçüm ve bozma kapılarımıza girmezler. Onun yerine `kapi` kayıtlarını denetler ve her pakettekini ağ, dosya yazma ve
+  program çalıştırma çağrısı için tarar. Tarama dalgınlığı yakalar: yeni sürüm alınırken fark yine gözle okunur.
+- Örnek sesler [plinkfx](https://github.com/maximilianfeix/plinkfx) (0ddad9d, sesler CC0) tanımlarından; her oyun kendininkini koyar.
+- Neden hazır: yan yana karelerde bu parçalar kendi yazdığımız tane, sarsıntı ve ses üreticisinden daha canlı durdu. Bizim kalanlar:
+  düğmenin çökmesi, `Titretici` (telefon titreşimi; Juicee'ninki oyun kolu içindir) ve tema. Bedeli pakette kullanılmayan efektlerdir.
 
 ## Ayar ve paket
 

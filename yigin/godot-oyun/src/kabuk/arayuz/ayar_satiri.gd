@@ -20,6 +20,7 @@ func _init(ayar_adi: String, metin: String) -> void:
 	_deger.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_deger.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_deger.offset_right = -KabukTemasi.PAY
+	_deger.offset_bottom = -KabukTemasi.KALKIK
 	add_child(_deger)
 
 
@@ -45,6 +46,7 @@ func _draw() -> void:
 	var kutu: Rect2 = Rect2(
 		Vector2(size.x - ANAHTAR.x - KabukTemasi.PAY, (size.y - ANAHTAR.y) / 2), ANAHTAR
 	)
+	kutu.position += KabukTemasi.kayma(self)
 	var renk: Color = get_theme_color("font_color")
 	var zemin: StyleBoxFlat = StyleBoxFlat.new()
 	zemin.set_corner_radius_all(int(ANAHTAR.y / 2))

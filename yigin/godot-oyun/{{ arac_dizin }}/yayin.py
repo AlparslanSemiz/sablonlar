@@ -116,7 +116,10 @@ def _dosyalari_denetle(adlar: list[str], a: ay.Ayar) -> list[str]:
     hatalar = [f"pakette olmamali: {ad}" for ad in adlar if YABANCI_RE.search(ad)]
     klasorler = {ad: [f"src/parcalar/{ad}/"] for ad in ay.PARCALAR}
     for klasor, ad in a.eklentiler.items():
-        klasorler[ad].append(f"addons/{klasor}/")
+        klasorler.setdefault(ad, []).append(f"addons/{klasor}/")
+        # MIT ve benzeri lisans, metninin kopyayla gitmesini ister
+        if ad == ay.HEP and not any(f"/addons/{klasor}/LICENSE" in f"/{d}" for d in adlar):
+            hatalar.append(f"addons/{klasor} lisans metni pakette yok")
     for ad, yerler in klasorler.items():
         var = [d for d in adlar if any(f"/{yer}" in f"/{d}" for yer in yerler)]
         if ad in a.kapali and var:

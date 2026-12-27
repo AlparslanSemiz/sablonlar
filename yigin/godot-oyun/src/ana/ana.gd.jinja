@@ -28,12 +28,11 @@ func _ready() -> void:
 	_dugme.boya(Tepki.PALET)
 	add_child(_ipucu)
 	add_child(_tepki)
+	var kamera: Camera2D = Camera2D.new()  # yalnız sarsıntı için; kabuk kendi katmanında, oynamaz
+	kamera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	add_child(kamera)
 	resized.connect(_yerlestir)
 	_yerlestir()
-
-
-func _process(gecen: float) -> void:
-	_tahta.position = _duzen.tahta.position + _tepki.kayma(gecen)
 
 
 ## Test, robot ve ekran görüntüsü aynı turu görsün diye tohum dışarıdan verilebilir.
@@ -114,7 +113,7 @@ func _on_hucre_secildi(hucre: int) -> void:
 	_tepki.patlat(yerler, {{ ozellik_sinif }}Gorunum.RENKLER[renk])
 	_yenile()
 	if eski_rekor > 0 and rekor > eski_rekor:
-		_tepki.kutla(_duzen.tahta.get_center())
+		_tepki.kutla(Rect2(Vector2.ZERO, size))
 	hamle_bitti.emit()
 
 

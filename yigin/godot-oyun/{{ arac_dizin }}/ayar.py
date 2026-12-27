@@ -25,6 +25,7 @@ EN_COK_KOD = 2_100_000_000  # Google Play siniri
 # Pakete hicbir zaman girmeyenler; kapali parcalar buna eklenir.
 DISLANAN = ("tests/*", "addons/gut/*", ".gutconfig.json", "scripts/*", "arac/*")
 GUT = "gut"
+HEP = "hep"  # [eklentiler]de: hicbir parcanin degil, her pakette var
 
 
 @dataclass(frozen=True)
@@ -107,7 +108,7 @@ def _hatalar(a: Ayar, parcalar: Mapping[str, object]) -> list[str]:
         or not all(DIL_RE.fullmatch(d) for d in a.diller),
         "bilinmeyen parca": set(parcalar) - set(PARCALAR),
         "parca true ya da false degil": any(type(v) is not bool for v in parcalar.values()),
-        "eklentinin parcasi bilinmiyor": set(a.eklentiler.values()) - set(PARCALAR),
+        "eklentinin parcasi bilinmiyor": set(a.eklentiler.values()) - {HEP, *PARCALAR},
     }
     return [neden for neden, var in kosullar.items() if var]
 
@@ -238,7 +239,7 @@ def denetle(kok: Path) -> list[str]:
     ]
     klasorler = {y.name for y in (kok / "addons").glob("*") if y.is_dir()} - {GUT}
     return hatalar + [
-        f"{DOSYA}: addons/{ad} hangi parcanin, [eklentiler]de yazmiyor"
+        f"{DOSYA}: addons/{ad} hangi parcanin (ya da {HEP}), [eklentiler]de yazmiyor"
         for ad in sorted(klasorler - set(a.eklentiler))
     ]
 

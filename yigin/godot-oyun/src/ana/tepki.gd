@@ -1,52 +1,73 @@
 class_name Tepki
 extends Node2D
 ## Oyunun olaylarını sese, taneye, titreşime ve sarsıntıya çevirir. Yalnız yer ve renk alır, kural
-## bilmez; ayarlara uymak `src/his` parçalarının işidir.
+## bilmez; ayara uymak efektin, ses yolunun ve Titretici'nin işidir.
 
 const PALET: KabukPaleti = preload("res://src/ana/palet.tres")
+const PAT: AudioStream = preload("res://varlik/ses/pop.wav")
+const REKOR: AudioStream = preload("res://varlik/ses/highscore.wav")
 ## Bu kadar taş birden patlarsa ekran da oynar.
 const BUYUK: int = 5
+const NOKTA_OMRU: float = 3.0
 
-static var _pat: AudioStreamWAV
-static var _fanfar: AudioStreamWAV
-
-var _ses: SesHavuzu = SesHavuzu.new()
-var _sacinti: Sacinti = Sacinti.new()
-var _sarsinti: Sarsinti = Sarsinti.new()
-var _kirik: SacintiBicimi = SacintiBicimi.new()
-var _konfeti: SacintiBicimi = SacintiBicimi.new()
+var _kirik: JuiceeBurstEffect = JuiceeBurstEffect.new()
+var _halka: JuiceeImpactRingEffect = JuiceeImpactRingEffect.new()
+var _sarsinti: JuiceeShakeEffect = JuiceeShakeEffect.new()
+var _konfeti: JuiceeConfettiEffect = JuiceeConfettiEffect.new()
 
 
 func _ready() -> void:
-	add_child(_ses)
-	add_child(_sacinti)
-	_konfeti.renkler = PALET.renkler
-	_konfeti.hiz = Vector2(180.0, 520.0)
-	_konfeti.yayilma = 1.2
-	_konfeti.omur = Vector2(0.8, 1.4)
-	_konfeti.gecikme = 0.15
-	if _pat == null:
-		_pat = SesUretici.ton(420.0, 560.0, 0.16)
-		_fanfar = SesUretici.akor([523.25, 659.25, 783.99], 0.6)
+	_kirik.amount = 8
+	_kirik.speed = 230.0
+	_kirik.lifetime = 0.6
+	_kirik.particle_shape = JuiceeBurstEffect.ParticleShape.SQUARE
+	_kirik.gravity = Vector2(0.0, 700.0)
+	_kirik.spin_degrees = 400.0
+	_kirik.particle_scale = 1.5
+	_halka.radius = 60.0
+	_halka.expand = 2.0
+	_halka.spikes = 0
+	_halka.duration = 0.35
+	_sarsinti.duration = 0.25
+	_konfeti.amount = 45
+	_konfeti.speed = 620.0
+	_konfeti.spread = 24.0
+	_konfeti.lifetime = 2.0
+	_konfeti.gravity = Vector2(0.0, 520.0)
+	_konfeti.air_drag = 120.0
+	_konfeti.piece_shape = JuiceeConfettiEffect.PieceShape.RECT
+	_konfeti.colors = PALET.renkler
 
 
 ## Büyük grup daha tiz çalar, daha çok titretir.
 func patlat(yerler: Array[Vector2], renk: Color) -> void:
-	_ses.cal(_pat, Ezgi.perde(yerler.size() - 2), 0.6)
+	KabukSesi.cal(PAT, Ezgi.perde(yerler.size() - 2))
 	Titretici.vur(8 + 2 * mini(yerler.size(), 10))
-	_kirik.renkler = [renk, renk.lightened(0.3)]
+	_kirik.color = renk.lightened(0.1)
+	var orta: Vector2 = Vector2.ZERO
 	for yer: Vector2 in yerler:
-		_sacinti.sac(yer, 5, _kirik)
+		_kirik.apply(_nokta(yer))
+		orta += yer / yerler.size()
 	if yerler.size() >= BUYUK:
-		_sarsinti.sars(yerler.size() * 0.08)
+		_halka.color = renk.lightened(0.4)
+		_halka.apply(_nokta(orta))
+		_sarsinti.intensity = yerler.size() * 1.2
+		_sarsinti.apply(self)
 
 
-func kutla(yer: Vector2) -> void:
-	_ses.cal_tam(_fanfar, 1.0, 0.7)
+## İki alt köşeden kâğıt fıskiyesi.
+func kutla(alan: Rect2) -> void:
+	KabukSesi.cal(REKOR)
 	Titretici.vur(30, 0.6)
-	_sacinti.sac(yer, 60, _konfeti)
+	for yan: float in [-1.0, 1.0]:
+		_konfeti.direction = Vector2(-yan * 0.45, -1.0)
+		_konfeti.apply(_nokta(Vector2(alan.get_center().x + yan * alan.size.x * 0.5, alan.end.y)))
 
 
-## Sarsıntının bu karedeki payı; sahne parçasının yerine eklenir.
-func kayma(gecen: float) -> Vector2:
-	return _sarsinti.ilerle(gecen)
+## Efektin çıkış noktası; efekt bitince gider.
+func _nokta(yer: Vector2) -> Node2D:
+	var nokta: Node2D = Node2D.new()
+	nokta.position = yer
+	add_child(nokta)
+	get_tree().create_timer(NOKTA_OMRU).timeout.connect(nokta.queue_free)
+	return nokta

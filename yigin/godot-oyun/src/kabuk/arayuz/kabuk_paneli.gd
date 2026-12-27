@@ -8,6 +8,7 @@ const YATAY_EN: float = 560.0
 var _govde: PanelContainer = PanelContainer.new()
 var _liste: VBoxContainer = VBoxContainer.new()
 var _izgara: GridContainer = GridContainer.new()
+var _acilis: JuiceePopInEffect = JuiceePopInEffect.new()
 
 
 func _init(baslik: String, metin: String = "") -> void:
@@ -26,6 +27,11 @@ func ekle(dugme: Button) -> void:
 	dugme.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dugme.custom_minimum_size.y = KabukOlcek.HEDEF
 	_izgara.add_child(dugme)
+
+
+## Küçükten büyüyerek açılır. Az harekette çağrılmaz: Juicee küçültmeyi değil şiddeti azaltır.
+func zipla() -> void:
+	_acilis.apply(self)
 
 
 func yerlestir(alan: Rect2, dikey: bool) -> void:

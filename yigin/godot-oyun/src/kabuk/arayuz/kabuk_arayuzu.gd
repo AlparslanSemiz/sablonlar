@@ -57,7 +57,9 @@ func goster(ekran: KabukAkisi.Ekran, yarim_tur: bool, hareketli: bool) -> void:
 	var acilan: Control = ekranlar[ekran]
 	acilan.visible = true
 	acilan.modulate.a = 1.0
-	if hareketli:
+	if hareketli and acilan is KabukPaneli:
+		(acilan as KabukPaneli).zipla()
+	elif hareketli:
 		acilan.create_tween().tween_property(acilan, "modulate:a", 1.0, GECIS).from(0.0)
 	_kilitle()
 

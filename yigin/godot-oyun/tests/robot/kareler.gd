@@ -34,6 +34,7 @@ func _cek() -> void:
 		var kare: Image = root.get_texture().get_image()
 		kare.convert(Image.FORMAT_RGBA8)
 		serit.blit_rect(kare, Rect2i(Vector2i.ZERO, boy), Vector2i(boy.x * sira, 0))
+	await Kapanis.bekle(self)
 	quit(serit.save_png(OS.get_cmdline_user_args()[0]))
 
 

@@ -45,6 +45,7 @@ func _cek() -> void:
 				quit(hata)
 				return
 			_oyuna_don()
+	await Kapanis.bekle(self)
 	quit()
 
 

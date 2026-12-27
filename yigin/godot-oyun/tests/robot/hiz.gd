@@ -43,6 +43,7 @@ func _olc() -> void:
 			ad += " (yeni tur)"
 		await _hamle(ana, strateji, oyun, ad)
 	print("HIZ oyun: ", oyun.metin())
+	await Kapanis.bekle(self)
 	_kabuk.queue_free()
 	await process_frame
 	quit()

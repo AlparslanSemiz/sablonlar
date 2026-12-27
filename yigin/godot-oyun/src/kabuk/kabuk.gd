@@ -7,8 +7,6 @@ const GERCEK_KAYIT: String = "user://kayit.kbk"
 const DENEME_KAYDI: String = "user://deneme/kayit.kbk"
 ## Oyunun kendi katmanlarının üstünde.
 const KATMAN: int = 1000
-const SES_YOLU: StringName = &"Ses"
-const MUZIK_YOLU: StringName = &"Muzik"
 
 ## Kökü KabukOyunu olan sahne.
 @export var oyun_sahnesi: PackedScene
@@ -17,6 +15,8 @@ const MUZIK_YOLU: StringName = &"Muzik"
 ## Menüdeki ad; boşsa project.godot'taki.
 @export var oyun_adi: String = ""
 @export var palet: KabukPaleti
+## Kabuğun ve oyunun düğme sesi; boşsa düğmeler sessizdir.
+@export var tik: AudioStream
 ## Boşsa: ana sahneyken oyuncunun kaydı, testte ya da robotta açılmışsa deneme kaydı.
 @export var kayit_yolu: String = ""
 
@@ -50,6 +50,7 @@ func _ready() -> void:
 	Ayarlar.gecerli = ayarlar
 	if kayit_yolu.is_empty():
 		kayit_yolu = GERCEK_KAYIT if get_tree().current_scene == self else DENEME_KAYDI
+	KabukSesi.kur(self, tik)
 	_parcalari_kur()
 	_kaydi_yukle()
 	get_viewport().size_changed.connect(_yerlestir)
@@ -70,6 +71,8 @@ func _exit_tree() -> void:
 	_yazici.bekle()
 	get_tree().paused = false
 	Ayarlar.gecerli = Ayarlar.new(ayarlar.dil)
+	Canlilik.uygula(Ayarlar.gecerli)
+	KabukSesi.kapat()
 
 
 func _notification(ne: int) -> void:
@@ -212,6 +215,7 @@ func _uygula() -> void:
 
 
 func _on_istendi(istek: KabukArayuzu.Istek) -> void:
+	KabukSesi.tikla()
 	match istek:
 		KabukArayuzu.Istek.OYNA:
 			if akis.oyna() and not _yarim_tur():
@@ -238,6 +242,7 @@ func _on_ayar_secildi(ayar: String) -> void:
 	var onceki_dil: String = ayarlar.dil
 	ayarlar.degistir(ayar)
 	_ayarlari_uygula()
+	KabukSesi.tikla()
 	if ayarlar.dil != onceki_dil:
 		gunluk.dil(onceki_dil, ayarlar.dil, tr("KABUK_DEVAM"))
 	kaydet()
@@ -245,13 +250,14 @@ func _on_ayar_secildi(ayar: String) -> void:
 
 func _ayarlari_uygula() -> void:
 	TranslationServer.set_locale(ayarlar.dil)
-	_sesi_ac(SES_YOLU, ayarlar.ses)
-	_sesi_ac(MUZIK_YOLU, ayarlar.muzik)
+	_sesi_ac(KabukSesi.YOL, ayarlar.ses)
+	_sesi_ac(KabukSesi.MUZIK_YOLU, ayarlar.muzik)
+	Canlilik.uygula(ayarlar)
 	_arayuz.ayarlari_goster(ayarlar)
 	oyun.ayar_degisti(ayarlar)
 
 
-## Ses yolu projede yoksa kurulur; oyun çalarını `bus = "Ses"` ya da `"Muzik"` ile bağlar.
+## Ses yolu projede yoksa kurulur; oyun `KabukSesi` ile çalar ya da çalarını bu yola bağlar.
 func _sesi_ac(yol: StringName, acik: bool) -> void:
 	if AudioServer.get_bus_index(yol) < 0:
 		AudioServer.add_bus()

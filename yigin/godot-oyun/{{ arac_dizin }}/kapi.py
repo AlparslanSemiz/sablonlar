@@ -10,7 +10,9 @@
   yok; her dosyanin sinif adi tests/unit/mantik altindaki bir testte gecer
 - src/kabuk ve src/his hicbir oyun sinifini kullanmaz (her oyunda aynen durur)
 Dalginligi yakalar; kasitli kandirmayi (Expression, source_code...) denetci yakalar.
-- varliklar.toml: her gorsel, ses, yazi tipi ve modelin kaynagi ile lisansi yazili
+- varliklar.toml: her gorsel, ses, yazi tipi ve modelin kaynagi ile lisansi yazili; addons/ altindaki her
+  eklentinin kaynagi, sabit commit'i ve lisans dosyasi da. Eklenti kodu bizim olcumlere girmez, yalniz
+  ag, dosya yazma ve program calistirma cagrisi icin taranir ("hep" olanlar)
 """
 
 from __future__ import annotations
@@ -48,10 +50,18 @@ TOHUMSUZ = re.compile(
     r"|\bRandomNumberGenerator\.new\(\)\.|\bCrypto\b"
 )
 VARLIK = re.compile(r"\.(?:svg|png|jpe?g|webp|wav|ogg|mp3|ttf|otf|woff2?|glb|gltf)$", re.IGNORECASE)
+EKLENTI_GUT = f"addons/{ayar.GUT}"
+COMMIT = re.compile(r"[0-9a-f]{40}")
 URETILEN = frozenset((".godot", ".arac", ".venv", "addons", "build"))
 KOD_YERI = re.compile(
     r"(?:src/(?:mantik|gorunum|ana|kabuk|his|parcalar)|tests)/.*\.gd|(?:scripts|arac)/ikon\.gd"
 )  # C# hicbir yerde
+# Her pakette duran eklentide olamaz; acilmasi gereken yerde eklenti kirpilir ya da alinmaz.
+EKLENTIDE_YASAK = re.compile(
+    r"\b(?:HTTP(?:Request|Client)|StreamPeer\w*|PacketPeer\w*|WebSocketPeer|TCPServer|UDPServer"
+    r"|JavaScriptBridge|JavaClassWrapper|DirAccess|ResourceSaver|ConfigFile|GDExtension\w*|EditorPlugin)\b"
+    r"|\bFileAccess\.\w*(?:WRITE|open_)|\bOS\.(?:execute|create_|shell_|kill)|\bsource_code\b"
+)
 SUSTURMA = re.compile(r"@warning_ignore(?!_restore)")
 UYARI = re.compile(r"^gdscript/warnings/([\w./]+)=(.*)$", re.MULTILINE)
 UYARILAR = {
@@ -226,10 +236,46 @@ def varlik_denetle(kok: Path) -> list[str]:
     ]
 
 
+def eklenti_denetle(kok: Path) -> list[str]:
+    """Ucuncu taraf kodu: kim yazdi, hangi commit, hangi lisans; her pakettekinde yasak cagri yok."""
+    veri = tomllib.loads((kok / "varliklar.toml").read_text(encoding="utf-8")).get("eklenti", [])
+    kayitli = {v["yol"]: v for v in veri}
+    var = {f"addons/{y.name}" for y in (kok / "addons").glob("*") if y.is_dir()} - {EKLENTI_GUT}
+    hatalar = [f"varliklar.toml: {y} eklentisi kayitsiz" for y in sorted(var - set(kayitli))]
+    hatalar += [f"varliklar.toml: {y} klasoru yok" for y in sorted(set(kayitli) - var)]
+    for yol, kayit in kayitli.items():
+        kosullar = {
+            "kaynak ya da lisans yazmiyor": not (kayit.get("kaynak") and kayit.get("lisans")),
+            "commit 40 haneli degil": not COMMIT.fullmatch(kayit.get("commit", "")),
+            "lisans dosyasi yok": not (kok / yol / kayit.get("lisans_dosyasi", "?")).is_file(),
+        }
+        hatalar += [f"varliklar.toml: {yol}: {neden}" for neden, hata in kosullar.items() if hata]
+    return hatalar + _yasak_cagrilar(kok)
+
+
+def _yasak_cagrilar(kok: Path) -> list[str]:
+    try:
+        eklentiler = ayar.oku(kok).eklentiler
+    except gd.GodotHatasi:
+        return []  # ayar.denetle soyluyor
+    hep = [ad for ad, parca in eklentiler.items() if parca == ayar.HEP]
+    hatalar = []
+    for y in sorted(y for ad in hep for y in (kok / "addons" / ad).rglob("*")):
+        yol = y.relative_to(kok).as_posix()
+        if y.suffix in {".cs", ".dll", ".so", ".gdextension"}:
+            hatalar.append(f"{yol}: eklentide yalniz GDScript olur")
+        elif y.suffix == ".gd":
+            kod = METIN_YORUM.sub(lambda m: '""' if m[1] else "", y.read_text(encoding="utf-8"))
+            cagrilar = sorted({m[0] for m in EKLENTIDE_YASAK.finditer(kod)})
+            hatalar += [f"{yol}: eklentide yasak cagri {c}" for c in cagrilar]
+    return hatalar
+
+
 def denetle(kok: Path) -> list[str]:
     veri = tomllib.loads((kok / ".kapi-esikler.toml").read_text(encoding="utf-8"))
     hatalar = gdlintrc_denetle(kok, {k: int(v) for k, v in veri.items()}) + ayar.denetle(kok)
     denetimler = (proje_denetle, export_denetle, hedef_denetle, yer_denetle, mantik_denetle)
-    for denetim in (*denetimler, ortak_denetle, parca_denetle, varlik_denetle):
+    ortak = (ortak_denetle, parca_denetle, varlik_denetle, eklenti_denetle)
+    for denetim in (*denetimler, *ortak):
         hatalar += denetim(kok)
     return hatalar

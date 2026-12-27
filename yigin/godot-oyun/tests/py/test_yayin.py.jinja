@@ -119,7 +119,7 @@ def test_ayar_uygulamasiz_parcayi_ve_sahipsiz_eklentiyi_yakalar(proje: Path) -> 
     (proje / "addons/yabanci").mkdir()
     assert ayar.denetle(proje) == [
         "oyun.toml: titresim acik ama src/parcalar/titresim/titresim.gd yok",
-        "oyun.toml: addons/yabanci hangi parcanin, [eklentiler]de yazmiyor",
+        "oyun.toml: addons/yabanci hangi parcanin (ya da hep), [eklentiler]de yazmiyor",
     ]
 
 
@@ -275,6 +275,15 @@ def test_paketteki_yabanci_dosya_yakalanir(
     a = ornek_ayar(eklentiler={"admob": "reklam"})
     [hata] = yayin.denetle(paket(tmp_path / "a.aab", a, (TITRESIM,), dosyalar), a)
     assert beklenen in hata
+
+
+def test_her_paketteki_eklentinin_lisansi_pakettedir(tmp_path: Path) -> None:
+    a = ornek_ayar(eklentiler={"ek": ayar.HEP})
+    lisansli = {"assets/addons/ek/a.gdc": b"x", "assets/addons/ek/LICENSE.md": b"x"}
+    assert yayin.denetle(paket(tmp_path / "a.aab", a, (TITRESIM,), lisansli), a) == []
+    lisansli.pop("assets/addons/ek/LICENSE.md")
+    hatalar = yayin.denetle(paket(tmp_path / "b.aab", a, (TITRESIM,), lisansli), a)
+    assert hatalar == ["addons/ek lisans metni pakette yok"]
 
 
 def test_izin_yalniz_acik_parcanindir(tmp_path: Path) -> None:

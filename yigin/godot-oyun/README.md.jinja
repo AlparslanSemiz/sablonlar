@@ -2,7 +2,7 @@
 # {{ ad }}
 
 Mobil öncelikli Godot 4.8 oyunu; aynı koddan Android, Windows (Steam yolu), Linux ve web. Şablon: `AlparslanSemiz/sablonlar`, yığın `godot-oyun`{% if yer != 'lonca' %}; kurallar `AGENTS.md`{% endif %}.
-Örnek oyun: aynı renkli komşu taşlara dokun, patlat; 20 hamlede en çok puan. Çevresi (menü, duraklatma, ayarlar, kayıt, geri hareketi) her oyunda aynı olan kabuktur; ses dosyası yoktur.
+Örnek oyun: aynı renkli komşu taşlara dokun, patlat; 20 hamlede en çok puan. Çevresi (menü, duraklatma, ayarlar, kayıt, geri hareketi) her oyunda aynı olan kabuktur; örnek sesler `varlik/ses`te.
 
 ## Komutlar{% if yer == 'lonca' %} (repo kökünden){% endif %}
 
@@ -31,10 +31,11 @@ Godot `GODOT` değişkeninde, PATH'te, `.arac/`de ya da `~/tools/godot`'ta aran�
 - `src/mantik`: kurallar. Ekranı, girdiyi, platformu ve saati bilmez; rastgelelik tohumludur. `kapi` zorlar; kapı dalgınlığı yakalar, kasıtlı kandırmayı (ör. `Expression`, `source_code`) denetçi yakalar. Tohumu unutulan üreteci `test` ve `robot` yakalar.
 - `src/gorunum`: çizim. Dikey ve yatay düzeni yalnız `yerlesim.gd` seçer.
 - `src/ana`: oyunun sahnesi (`ana.tscn`) girdiyi kurala, sonucu görüntüye bağlar; `acilis.tscn` onu kabuğa takar ve ana sahnedir. Oyunun metinleri `metinler.gd`de.
-- `src/his`: ses, tane, titreşim, sarsıntı, düğme, el ipucu; kabuk gibi her oyunda aynıdır ({% if yer == 'lonca' %}her dosyanın başında kullanımı yazar{% else %}`docs/MIMARI.md`, "His"{% endif %}). Rengi ve sesi oyun verir.
+- `src/his`: titreşim, düğme, sahne geçişi, el ipucu, ezgi; efektler Juicee'den, ses `KabukSesi`nden (`src/kabuk/kabuk_sesi.gd`). Kabuk gibi her oyunda aynıdır ({% if yer == 'lonca' %}her dosyanın başında kullanımı yazar{% else %}`docs/MIMARI.md`, "His"{% endif %}). Rengi ve sesi oyun verir.
 - `src/kabuk`: her oyunda aynı duran çevre. Elle düzenlenmez, düzeltme şablona yapılır; `kapi` oyunun sınıfını tanımasını yasaklar.
 - `tests/unit/mantik` hızlı kural testleri (`boz` bunları koşar) · `tests/unit/sahne` sahneyi açan testler · `tests/robot` robot oyuncu ve ekran görüntüsü · `tests/py` görev betikleri.
-- `varliklar.toml`: her görsel, ses ve yazı tipinin kaynağı ve lisansı.
+- `addons`: üçüncü taraf kod (Juicee, godot_sound_manager, geçiş gölgesi); düzenlenmez. Kimin, hangi commit, hangi lisans ve ne çıkarıldı: `varliklar.toml` `[[eklenti]]`. Bizim biçim, lint, ölçüm ve bozma kapılarımıza girmez; `kapi` kaydını ve ağ, dosya yazma, program çalıştırma çağrısı olmadığını denetler.
+- `varliklar.toml`: her görsel, ses, yazı tipi ve eklentinin kaynağı ve lisansı.
 
 {% if yer == 'lonca' %}`arac/` ve `tests/py/` elle düzenlenmez, düzeltme şablona yapılır ve `copier update` ile gelir. Her `arac/` modülünün `omurga/kaynaklar.toml`da bir `[[yazilan]]` kaydı olur; hazır metni üretim (`copier copy`) sonda basar.
 
@@ -49,7 +50,7 @@ Ad, paket kimliği, sürüm, sürüm kodu, yön, diller ve seçmeli parçalar ya
 | `reklam` | Kod, eklenti, internet ve reklam kimliği izinleri | `src/parcalar/reklam/reklam.gd`, tabanı `ReklamArkasi` |
 | `satin_alma` | Kod, eklenti, `BILLING` izni | `src/parcalar/satin_alma/satin_alma.gd`, tabanı `MagazaArkasi` |
 
-Eklenti `addons/`a girer ve `oyun.toml` `[eklentiler]`de hangi parçanın olduğu yazılır. Parça betiği `class_name` almaz, yalnız `Parcalar` yükler: kapalı parçanın dosyası pakette yoktur. Oyun eklentiyi çağırmaz, `gelir` ve `platform`u sorar:
+Eklenti `addons/`a girer, kaynağı `varliklar.toml` `[[eklenti]]`ye, hangi parçanın olduğu `oyun.toml` `[eklentiler]`e yazılır (`"hep"`: hiçbirinin, her pakette). Parça betiği `class_name` almaz, yalnız `Parcalar` yükler: kapalı parçanın dosyası pakette yoktur. Oyun eklentiyi çağırmaz, `gelir` ve `platform`u sorar:
 
 ```gdscript
 gelir.urun_verildi.connect(_on_urun_verildi)  # her işlem bir kez, yazıldıktan sonra
@@ -83,8 +84,8 @@ Oyunun ana sahnesi `KabukOyunu`yu genişletir, kabuk onu yalnız bu yüzden tan�
 | `ilerleme()`, `ilerleme_yukle(veri)` | İsteğe bağlı: turdan tura kalan (rekor) |
 | `kayit_surumu()`, `goc(eski, veri)` | `durum` ya da `ilerleme` biçimi değişince sürüm artar, `goc` eski kaydı bir sürüm yükseltir |
 
-- `acilis.tscn`de verilenler: `oyun_sahnesi`; isteğe bağlı `menu_arkasi` (menünün arkasındaki yuva), `oyun_adi`, `palet` (`KabukPaleti`: renkler ve yazı tipi).
-- Ses çalarları `bus = "Ses"` ya da `"Muzik"` yoluna bağlanır; yolları kabuk kurar ve ayara göre kısar. Titreşmeyen oyun `oyun.toml`da `titresim = false` yazar.
+- `acilis.tscn`de verilenler: `oyun_sahnesi`; isteğe bağlı `menu_arkasi` (menünün arkasındaki yuva), `oyun_adi`, `palet` (`KabukPaleti`: renkler ve yazı tipi), `tik` (bütün düğmelerin sesi).
+- Ses `KabukSesi.cal(dosya)`, müzik `KabukSesi.muzik(dosya)` ile çalınır; kendi çaları olan oyun onu `bus = "Ses"` ya da `"Muzik"` yoluna bağlar. Yolları kabuk kurar ve ayara göre kısar. Titreşmeyen oyun `oyun.toml`da `titresim = false` yazar.
 - Duraklat düğmesi dikeyde sağ üst, yatayda sol üst 48 dp köşededir; `Yerlesim.KOSE` orayı boş bırakır. Oyun dokunmayı `_gui_input` ya da `_unhandled_input` ile alır: `_input` panellerin altından da duyar.
 - Metin eklemek: `src/ana/metinler.gd`ye anahtar; düğme ve yazıda anahtarın kendisi, betikte `tr("ANAHTAR")`. Yeni dil `oyun.toml` `diller`e ve kabuğun metinlerine (`src/kabuk/kabuk_metinleri.gd`) yazılır.
 - Kayıt `user://kayit.kbk`; öncekisi `.yedek`, okunamayanı `.bozuk`. Kabuk ana sahne değilse (test, robot) deneme dosyası kullanır; `test`, `duman`, `robot` ve `goruntu` ayrıca `user://`i `build/oyuncu`ya çevirir.
@@ -114,7 +115,8 @@ Tur hamleden sonra, ekran değişince ve arkaya geçince yazılır; oyun öndeyk
 | `src/ana/ana.gd`, `src/ana/ana.tscn` | Kendi parçaların; `basla(tohum)`, `tur`, `_yerlestir` ve `KabukOyunu` işlevleri kalır |
 | `src/ana/metinler.gd` | Kendi metinlerin, iki dilde |
 | `src/ana/palet.tres` | Oyunun ve kabuğun ortak renkleri |
-| `src/ana/tepki.gd` | Hangi olay hangi sesi, taneyi ve titreşimi verir |
+| `src/ana/tepki.gd` | Hangi olay hangi sesi, efekti ve titreşimi verir |
+| `varlik/ses/` | Kendi seslerin; `varliklar.toml` kayıtları ve `acilis.tscn`deki `tik` ile |
 | `tests/unit/sahne/test_tepki.gd` | Kendi olayların; kapalı ayar hepsini susturur |
 | `tests/robot/hiz.gd`, `kareler.gd` | Yalnız hamlenin yeri: `ana.hucre_yeri(...)` |
 | `src/ana/acilis.tscn` | Kabuğun paleti, menünün arkası, menüde görünen ad (`oyun_adi`; telefondaki ad `oyun.toml`) |
@@ -139,10 +141,11 @@ Kendi oyununu yazmış ürün `copier update` sonrası sırayla:
 
 1. Gelen `oyun.toml`a **kendi** değerlerini yaz (ad, kimlik, sürüm; mağazaya yüklenmişse sürüm kodu). Bilgisayarda oyuncunun kayıt klasörü adla birlikte değişir: `ad`ı şimdiki `config/name` ile aynı tut.
 2. `export_presets.cfg` çakışırsa gelen sürümü al, sonra `ayar` koş.
-3. Oyunun kendi `class_name KareSayaci` ya da `class_name Parmak` dosyası varsa **önce sil ya da adını değiştir**: `src/his` aynı adları getirir, Godot aynı adlı iki sınıfta bütün projeyi derlemez.
-4. `Input.vibrate_handheld` yerine `Titretici.vur`, `Ayarlar.DILLER` yerine `Ayarlar.diller`, `Sacinti.EN_COK` yerine örneğin değeri (`sacinti.en_cok = 260`).
-5. `icon.svg`yi 108 birimlik iki katmana böl; `ikon` koş ve `build/ikon/`a bak.
-6. `kontrol`.
+3. Oyunun kendi `class_name KareSayaci`, `Parmak`, `Gecis` ya da `Canlilik` dosyası varsa **önce sil ya da adını değiştir**: şablon aynı adları getirir, Godot aynı adlı iki sınıfta bütün projeyi derlemez.
+4. `Input.vibrate_handheld` yerine `Titretici.vur`, `Ayarlar.DILLER` yerine `Ayarlar.diller`.
+5. `SesHavuzu`, `SesUretici`, `Sacinti`, `SacintiBicimi`, `Sarsinti` ve `Tane` kalktı: yerlerine `KabukSesi`, dosya sesleri ve Juicee efektleri (örnek `src/ana/tepki.gd`). Kendi benzer sınıfın varsa kalabilir. `oyun.toml` `[eklentiler]`e `gecis`, `juicee` ve `sound_manager` için `"hep"` yaz, `varliklar.toml`a gelen `[[eklenti]]` ve ses kayıtlarını al, `acilis.tscn`ye `tik` ver.
+6. `icon.svg`yi 108 birimlik iki katmana böl; `ikon` koş ve `build/ikon/`a bak.
+7. `kontrol`.
 
 ## Açık işler
 
