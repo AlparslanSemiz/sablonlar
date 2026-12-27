@@ -51,6 +51,7 @@ PARCALAR: Mapping[str, Parca] = {
     "satin_alma": Parca(
         izinler=("com.android.vending.BILLING",), siniflar=("com/android/billingclient",)
     ),
+    "gunluk": Parca(),
 }
 
 

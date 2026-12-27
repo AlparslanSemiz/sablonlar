@@ -24,10 +24,12 @@ var oyun: KabukOyunu
 var akis: KabukAkisi
 var ayarlar: Ayarlar
 ## Aşağıdakileri test değiştirir: çentiksiz alan (piksel), 1 dp'nin pikseli, uygulamadan çıkış.
-var guvenli_oku: Callable = _cihazin_guvenli_alani
-var yogunluk_oku: Callable = _cihazin_yogunlugu
-var cikis: Callable = _uygulamadan_cik
+var guvenli_oku: Callable = Cihaz.guvenli_alan
+var yogunluk_oku: Callable = Cihaz.yogunluk
+var cikis: Callable = Cihaz.cik
 var gunluk: KabukGunlugu = KabukGunlugu.new()
+var turlar: TurYoneticisi
+var hatalar: HataDinleyici
 
 var _yazici: KayitYazici
 var _sira: KayitSirasi = KayitSirasi.new()
@@ -36,20 +38,17 @@ var _hamle_ozeti: String
 var _hamle_suresi: float
 var _arayuz: KabukArayuzu
 var _yuva: Control = Control.new()
-## Oyunda sürdürülebilir bir tur açıldı mı.
-var _tur_var: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().quit_on_go_back = false
 	Ceviri.ekle(KabukMetinleri.TABLO)
-	ayarlar = Ayarlar.new(
-		OS.get_locale_language(), DisplayServer.accessibility_should_reduce_animation() == 1
-	)
+	ayarlar = Ayarlar.new(OS.get_locale_language(), Cihaz.az_hareket())
 	Ayarlar.gecerli = ayarlar
 	if kayit_yolu.is_empty():
 		kayit_yolu = GERCEK_KAYIT if get_tree().current_scene == self else DENEME_KAYDI
+	hatalar = HataDinleyici.kur(kayit_yolu.get_basename() + "-hata.txt")
 	KabukSesi.kur(self, tik)
 	_parcalari_kur()
 	_kaydi_yukle()
@@ -69,6 +68,7 @@ func _process(gecen: float) -> void:
 
 func _exit_tree() -> void:
 	_yazici.bekle()
+	OS.remove_logger(hatalar)
 	get_tree().paused = false
 	Ayarlar.gecerli = Ayarlar.new(ayarlar.dil)
 	Canlilik.uygula(Ayarlar.gecerli)
@@ -111,7 +111,7 @@ func _arkaya_gec(olay: String) -> void:
 	if akis.duraklat():
 		_uygula()
 	var yazildi: bool = kaydet()
-	gunluk.arkaplan(olay, akis.ustte(), yazildi, _durum())
+	gunluk.arkaplan(olay, akis.ustte(), yazildi, turlar.durum())
 
 
 ## Dönünce yazılmıştır; sistem uygulamayı hemen ardından öldürebilir.
@@ -124,7 +124,7 @@ func kaydet() -> bool:
 
 ## Oyun sürerken: diski beklemez.
 func _hamleyi_kaydet() -> void:
-	_hamle_ozeti = gunluk.ozet(_durum())
+	_hamle_ozeti = gunluk.ozet(turlar.durum())
 	var basi: int = Time.get_ticks_usec()
 	_yazici.arkada_yaz(_veri())
 	_hamle_suresi = (Time.get_ticks_usec() - basi) / 1000.0
@@ -137,12 +137,12 @@ func _yazilamadiysa_uyar(yazildi: bool) -> void:
 
 
 func _veri() -> Dictionary:
-	return {"ayarlar": ayarlar.sozluk(), "tur": _durum(), "ilerleme": oyun.ilerleme()}
-
-
-## Yarım turun durumu; sürdürülecek tur yoksa boş.
-func _durum() -> Dictionary:
-	return oyun.durum() if _tur_var else {}
+	return {
+		"ayarlar": ayarlar.sozluk(),
+		"tur": turlar.durum(),
+		"ilerleme": oyun.ilerleme(),
+		"gunluk": turlar.gunluk.sozluk(),
+	}
 
 
 func _parcalari_kur() -> void:
@@ -156,6 +156,9 @@ func _parcalari_kur() -> void:
 	oyun = oyun_sahnesi.instantiate() as KabukOyunu
 	oyun.process_mode = Node.PROCESS_MODE_PAUSABLE
 	oyun.hamle_bitti.connect(_sira.bildir)
+	turlar = TurYoneticisi.new(oyun)
+	oyun.tur_bitti.connect(_on_tur_bitti)
+	oyun.yeni_tur_istendi.connect(_on_yeni_tur_istendi)
 	oyun.gelir = Gelir.ac(kayit_yolu.get_basename() + "-sahiplik.kbk")
 	oyun.platform = Platform.ac()
 	add_child(oyun)
@@ -178,28 +181,21 @@ func _kaydi_yukle() -> void:
 	ayarlar.yukle(_parca(veri, "ayarlar"))
 	_ayarlari_uygula()
 	oyun.ilerleme_yukle(_parca(veri, "ilerleme"))
+	turlar.gunluk.yukle(_parca(veri, "gunluk"))
 	var tur: Dictionary = _parca(veri, "tur")
-	_tur_var = not tur.is_empty() and oyun.surdur(tur)
 	akis = KabukAkisi.new(veri.is_empty())
-	var sonuc: String = "surdu" if _tur_var else ("yok" if tur.is_empty() else "reddedildi")
+	var sonuc: String = (
+		"surdu" if turlar.surdur(tur) else ("yok" if tur.is_empty() else "reddedildi")
+	)
 	if akis.oynaniyor():
-		_yeni_tur()
+		turlar.yeni()
 		sonuc = "yeni"
 	_uygula()
-	gunluk.acilis(sonuc, _durum(), akis.ustte(), ayarlar.dil)
+	gunluk.acilis(sonuc, turlar.durum(), akis.ustte(), ayarlar.dil)
 
 
 func _parca(veri: Dictionary, ad: String) -> Dictionary:
 	return veri[ad] if veri.get(ad) is Dictionary else {}
-
-
-func _yeni_tur() -> void:
-	oyun.baslat()
-	_tur_var = true
-
-
-func _yarim_tur() -> bool:
-	return not _durum().is_empty()
 
 
 ## Akış değişince: ağacı durdurur ya da yürütür, doğru ekranı gösterir, kaydeder.
@@ -210,32 +206,63 @@ func _uygula() -> void:
 	get_tree().paused = durakta
 	oyun.visible = not akis.menude()
 	_yuva.visible = akis.menude()
-	_arayuz.goster(akis.ustte(), _yarim_tur(), not ayarlar.az_hareket)
+	if akis.ustte() == KabukAkisi.Ekran.GUNLUK:
+		_arayuz.gunu_goster(turlar)
+	_arayuz.goster(akis.ustte(), turlar.yarim(TurYoneticisi.SIRADAN), not ayarlar.az_hareket)
 	kaydet()
 
 
 func _on_istendi(istek: KabukArayuzu.Istek) -> void:
 	KabukSesi.tikla()
 	match istek:
+		KabukArayuzu.Istek.KOPYALA:
+			_sorunu_bildir()
+			return
 		KabukArayuzu.Istek.OYNA:
-			if akis.oyna() and not _yarim_tur():
-				_yeni_tur()
+			if akis.oyna():
+				turlar.gec(TurYoneticisi.SIRADAN)
+		KabukArayuzu.Istek.GUNLUK_OYNA:
+			if akis.gunluk_oyna():
+				turlar.gec(turlar.bugun())
 		KabukArayuzu.Istek.ONAYLA:
 			if akis.onayla():
-				_yeni_tur()
-		KabukArayuzu.Istek.DURAKLAT:
-			akis.duraklat()
-		KabukArayuzu.Istek.DEVAM:
-			akis.devam()
-		KabukArayuzu.Istek.ONAY_ISTE:
-			akis.onay_iste()
-		KabukArayuzu.Istek.AYARLAR:
-			akis.ayarlar()
-		KabukArayuzu.Istek.MENU:
-			akis.menuye()
-		KabukArayuzu.Istek.GERI:
-			akis.geri()
+				turlar.yeni()
+		_:
+			_gezin(istek)
 	_uygula()
+
+
+## Yalnız ekran değiştiren istekler.
+func _gezin(istek: KabukArayuzu.Istek) -> void:
+	var gecis: Dictionary[KabukArayuzu.Istek, Callable] = {
+		KabukArayuzu.Istek.DURAKLAT: akis.duraklat,
+		KabukArayuzu.Istek.DEVAM: akis.devam,
+		KabukArayuzu.Istek.ONAY_ISTE: akis.onay_iste,
+		KabukArayuzu.Istek.AYARLAR: akis.ayarlar,
+		KabukArayuzu.Istek.MENU: akis.menuye,
+		KabukArayuzu.Istek.GERI: akis.geri,
+		KabukArayuzu.Istek.SORUN: akis.sorun,
+		KabukArayuzu.Istek.GUNLUK: akis.gunluk,
+	}
+	gecis[istek].call()
+
+
+## Kendiliğinden hiçbir şey gitmez: paylaşım penceresinde ya da panoda, gerisi oyuncunun.
+func _sorunu_bildir() -> void:
+	var metin: String = Cihaz.sorun_metni(get_window().size, ayarlar.dil, hatalar.metin())
+	if not oyun.platform.paylas(metin):
+		DisplayServer.clipboard_set(metin)
+		_arayuz.kopyalandi()
+
+
+func _on_tur_bitti(sonuc: int) -> void:
+	turlar.gunluk.bitir(sonuc)
+	_sira.bildir()
+
+
+func _on_yeni_tur_istendi() -> void:
+	turlar.yeni_istendi()
+	_sira.bildir()
 
 
 func _on_ayar_secildi(ayar: String) -> void:
@@ -250,19 +277,11 @@ func _on_ayar_secildi(ayar: String) -> void:
 
 func _ayarlari_uygula() -> void:
 	TranslationServer.set_locale(ayarlar.dil)
-	_sesi_ac(KabukSesi.YOL, ayarlar.ses)
-	_sesi_ac(KabukSesi.MUZIK_YOLU, ayarlar.muzik)
+	KabukSesi.ac(KabukSesi.YOL, ayarlar.ses)
+	KabukSesi.ac(KabukSesi.MUZIK_YOLU, ayarlar.muzik)
 	Canlilik.uygula(ayarlar)
 	_arayuz.ayarlari_goster(ayarlar)
 	oyun.ayar_degisti(ayarlar)
-
-
-## Ses yolu projede yoksa kurulur; oyun `KabukSesi` ile çalar ya da çalarını bu yola bağlar.
-func _sesi_ac(yol: StringName, acik: bool) -> void:
-	if AudioServer.get_bus_index(yol) < 0:
-		AudioServer.add_bus()
-		AudioServer.set_bus_name(AudioServer.bus_count - 1, yol)
-	AudioServer.set_bus_mute(AudioServer.get_bus_index(yol), not acik)
 
 
 func _yerlestir() -> void:
@@ -277,19 +296,3 @@ func _yerlestir() -> void:
 	var alan: Rect2 = KabukOlcek.alan(pencere, guvenli, birim)
 	_arayuz.yerlestir(alan, pencere.y >= pencere.x)
 	gunluk.centik(pencere, guvenli, birim)
-
-
-## Bilgisayarda ve webde pencerenin tamamı kullanılır (boş alan).
-func _cihazin_guvenli_alani() -> Rect2:
-	return DisplayServer.get_display_safe_area() if OS.has_feature("mobile") else Rect2i()
-
-
-func _cihazin_yogunlugu() -> float:
-	if OS.has_feature("mobile"):
-		return DisplayServer.screen_get_dpi() / 160.0
-	return DisplayServer.screen_get_dpi() / 96.0 if OS.has_feature("web") else 1.0
-
-
-func _uygulamadan_cik() -> void:
-	if not OS.has_feature("web"):
-		get_tree().quit()

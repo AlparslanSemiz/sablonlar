@@ -81,14 +81,14 @@ func test_kapali_ayarlar_hepsini_susturur() -> void:
 	assert_true(JuiceeEffect.accessibility.no_haptics)
 
 
-func test_el_yalniz_ilk_turun_ilk_hamlesine_dek_gorunur() -> void:
+func test_el_ogretme_bitene_dek_gorunur() -> void:
 	_oyunu_ac()
-	assert_true(_ana._ipucu.visible)
-	_oyna()
+	for adim: Dictionary in OgretmeAdimlari.ADIMLAR:
+		assert_true(_ana._ipucu.visible, str(adim))
+		_oyna()
 	assert_false(_ana._ipucu.visible)
-	_ana.rekor = 5
 	_ana.baslat()
-	assert_false(_ana._ipucu.visible, "bir tur bitirmiş oyuncu bilir")
+	assert_false(_ana._ipucu.visible, "öğrenen oyuncuya yeniden gösterilmez")
 
 
 func test_yeni_rekor_kutlanir_ilk_rekor_kutlanmaz() -> void:

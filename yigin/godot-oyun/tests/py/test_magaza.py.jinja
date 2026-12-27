@@ -217,6 +217,17 @@ def test_reklamli_oyun_toplanani_soyler_ve_reklam_agini_ister() -> None:
     assert not any("[reklam]" in e for e in gizlilik.eksikler())
 
 
+def test_hata_kaydi_her_metinde_yazar_yolu_parcaya_gore() -> None:
+    kapali = gizlilik.sayfa(ayar.oku(), GENEL)
+    assert "kendiliğinden göndermez" in kapali
+    assert "panoya kopyalar" in kapali
+    oyun_yaz(("paylasma",))
+    acik = gizlilik.sayfa(ayar.oku(), GENEL)
+    assert "paylaşma penceresinde açar" in acik
+    assert "panoya kopyalar" not in acik
+    assert "Data Not Collected" in gizlilik.cevaplar(ayar.oku())
+
+
 @pytest.mark.parametrize("parca", gizlilik.SECMELI)
 def test_yalniz_acik_parcanin_bolumu_girer(parca: str) -> None:
     kapali = gizlilik.bolumler(ayar.oku())

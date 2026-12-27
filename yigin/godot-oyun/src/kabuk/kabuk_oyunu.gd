@@ -7,6 +7,11 @@ extends Control
 ## Art arda yayılabilir, kabuk birleştirir.
 @warning_ignore("unused_signal")  # oyun yayar, kabuk dinler
 signal hamle_bitti
+## Tur sonuna gelince yayılır; `sonuc` (puan, yıldız) günün turuysa takvime yazılır. Günlük parçası
+## kapalı oyun yaymayabilir.
+@warning_ignore("unused_signal")  # oyun yayar, kabuk dinler
+signal tur_bitti(sonuc: int)
+signal yeni_tur_istendi
 
 ## Kabuk açılışta kendininkini verir. Kabuksuz koşuda (robot, görüntü) boştur: reklam, ürün yok.
 var gelir: Gelir = Gelir.new(null, null, null)
@@ -16,6 +21,21 @@ var platform: Platform = Platform.new(null, null)
 ## Sıfırdan yeni tur.
 func baslat() -> void:
 	pass
+
+
+## Günün turu: aynı tohum her telefonda aynı bölümü açar. Bölümün nasıl kurulduğu oyunun kuralıdır.
+## Yalnız günlük parçası açıkken çağrılır.
+func gunluk_baslat(_tohum: int) -> void:
+	pass
+
+
+## Oyunun kendi "yeni tur" düğmesi bunu çağırır, `baslat`ı değil: günün turundan sonra ne
+## açılacağını kabuk bilir. Kabuksuz koşuda (robot, test) doğrudan başlar.
+func yeni_tur_iste() -> void:
+	if yeni_tur_istendi.has_connections():
+		yeni_tur_istendi.emit()
+	else:
+		baslat()
 
 
 ## Yarım turun tam durumu (sayı, metin, dizi, sözlük; nesne olmaz). Tur yoksa ya da bittiyse boş.

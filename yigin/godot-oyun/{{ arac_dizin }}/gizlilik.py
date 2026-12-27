@@ -49,6 +49,7 @@ def bolumler(a: ay.Ayar) -> list[tuple[str, tuple[str, ...]]]:
         ("", (f"giris_{durum}",)),
         ("b_cihaz", ("cihaz",)),
         *((f"b_{p}", (p,)) for p in SECMELI if p in a.acik),
+        ("b_sorun", ("sorun_paylas" if "paylasma" in a.acik else "sorun_pano", "sorun")),
         ("b_izin", tuple(izinler) or ("izin_yok",)),
         ("b_silme", (f"silme_{durum}",)),
         ("b_cocuk", (f"cocuk_{durum}",)),

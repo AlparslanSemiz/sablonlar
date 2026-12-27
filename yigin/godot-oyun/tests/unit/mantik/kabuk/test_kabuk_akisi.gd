@@ -6,15 +6,21 @@ const OYUN: KabukAkisi.Ekran = KabukAkisi.Ekran.OYUN
 const DURAKLAT: KabukAkisi.Ekran = KabukAkisi.Ekran.DURAKLAT
 const AYARLAR: KabukAkisi.Ekran = KabukAkisi.Ekran.AYARLAR
 const ONAY: KabukAkisi.Ekran = KabukAkisi.Ekran.ONAY
+const SORUN: KabukAkisi.Ekran = KabukAkisi.Ekran.SORUN
+const GUNLUK: KabukAkisi.Ekran = KabukAkisi.Ekran.GUNLUK
 
 
 ## Ekrana gerçek yoldan varan akış.
 func _ekranda(ekran: KabukAkisi.Ekran) -> KabukAkisi:
-	var akis: KabukAkisi = KabukAkisi.new(ekran != MENU)
-	if ekran in [DURAKLAT, AYARLAR, ONAY]:
+	var akis: KabukAkisi = KabukAkisi.new(ekran not in [MENU, GUNLUK])
+	if ekran in [DURAKLAT, AYARLAR, ONAY, SORUN]:
 		akis.duraklat()
-	if ekran == AYARLAR:
+	if ekran in [AYARLAR, SORUN]:
 		akis.ayarlar()
+	if ekran == SORUN:
+		akis.sorun()
+	if ekran == GUNLUK:
+		akis.gunluk()
 	if ekran == ONAY:
 		akis.onay_iste()
 	assert_eq(akis.ustte(), ekran)
@@ -35,9 +41,12 @@ func test_istek_yalniz_yerinden_gecerli() -> void:
 		"onay_iste": {DURAKLAT: ONAY},
 		"onayla": {ONAY: OYUN},
 		"ayarlar": {MENU: AYARLAR, DURAKLAT: AYARLAR},
+		"sorun": {AYARLAR: SORUN},
+		"gunluk": {MENU: GUNLUK},
+		"gunluk_oyna": {GUNLUK: OYUN},
 	}
 	for istek: String in gecisler:
-		for ekran: KabukAkisi.Ekran in [MENU, OYUN, DURAKLAT, AYARLAR, ONAY]:
+		for ekran: KabukAkisi.Ekran in [MENU, OYUN, DURAKLAT, AYARLAR, ONAY, SORUN, GUNLUK]:
 			var akis: KabukAkisi = _ekranda(ekran)
 			var gecerli: bool = ekran in gecisler[istek]
 			var ileti: String = "%s, ekran %d" % [istek, ekran]
@@ -57,7 +66,13 @@ func test_geri_oyunda_duraklatir_panelde_bir_geri_gider_menude_cikar() -> void:
 		assert_eq(akis.ustte(), DURAKLAT)
 		assert_true(akis.geri())
 		assert_eq(akis.ustte(), OYUN)
-	akis = _ekranda(MENU)
+	akis = _ekranda(SORUN)
+	assert_true(akis.geri())
+	assert_eq(akis.ustte(), AYARLAR)
+	akis = _ekranda(GUNLUK)
+	assert_true(akis.menude())
+	assert_true(akis.geri())
+	assert_eq(akis.ustte(), MENU)
 	akis.ayarlar()
 	assert_true(akis.geri())
 	assert_eq(akis.ustte(), MENU)

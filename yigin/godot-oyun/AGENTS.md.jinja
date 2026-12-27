@@ -40,6 +40,7 @@
 - Beklenen değer elle hesaplanmış sayıdır, koddan okunmaz. Oyuncunun gördüğü metin `src/ana/metinler.gd`de, iki dilde. Kayıt yalnız kabuğundur; kabuğu açan test `KabukTesti`yi genişletir, gerçek oyuncu kaydına dokunmaz.
 - Her değişken, parametre ve dönüş tipli (`var x: int`, `-> void`); `Variant` yalnız motor API'si zorunlu kılınca.
 - Ad, kimlik, sürüm, sürüm kodu, yön, dil ve parçalar yalnız `oyun.toml`da değişir, ardından `ayar`; `project.godot` ve `export_presets.cfg`deki karşılıkları elle yazılmaz.
+- İlk turda öğretilen her şey `src/ana/ogretme_adimlari.gd`de adımdır; robot onu yalnız ekrandaki eli izleyerek geçer. Beklenmeyen durum `push_error` ile söylenir (yayın paketinde betik hatası sessizdir), oyuncunun yazdığı metin ona konmaz.
 - Oyun reklamı, satın almayı, paylaşmayı ve değerlendirmeyi yalnız `gelir` ve `platform` üzerinden ister, sonucu `await` etmez.
 - `.uid` ve `.import` dosyaları commit'lenir; `.godot/`, `build/`, `addons/gut/` git dışı.
 - Ekran açan komut yok: Godot `--headless --audio-driver Dummy`; yalnız `goruntu`, `hiz` ve `magaza` pencere açar, o da ekranın dışında.

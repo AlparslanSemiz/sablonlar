@@ -15,6 +15,8 @@ var muzik: bool = true
 var titresim: bool = true
 var az_hareket: bool
 var dil: String = diller[0]
+## Oyuncu az hareketi kendisi seçti mi. Seçmediyse her açılışta cihazın ayarı geçerlidir.
+var hareket_secildi: bool = false
 
 
 ## İlk açılışta dil ve az hareket cihazdan gelir.
@@ -25,16 +27,21 @@ func _init(cihaz_dili: String, cihaz_az_hareket: bool = false) -> void:
 
 
 func sozluk() -> Dictionary:
-	var sonuc: Dictionary = {"dil": dil}
+	var sonuc: Dictionary = {"dil": dil, "hareket_secildi": hareket_secildi}
 	for ad: String in ANAHTARLAR:
 		sonuc[ad] = get(ad)
 	return sonuc
 
 
 func yukle(veri: Dictionary) -> void:
+	var cihazinki: bool = az_hareket
 	for ad: String in ANAHTARLAR:
 		if veri.get(ad) is bool:
 			set(ad, veri[ad])
+	# Eski kayıtta seçim bilgisi yok: açık bırakılmışsa oyuncu seçmiştir.
+	hareket_secildi = veri.get("hareket_secildi", veri.get("az_hareket")) == true
+	if not hareket_secildi:
+		az_hareket = cihazinki
 	if veri.get("dil") is String and veri["dil"] in diller:
 		dil = veri["dil"]
 
@@ -45,3 +52,4 @@ func degistir(ad: String) -> void:
 		dil = diller[diller.find(dil) - 1]
 	elif ad in ANAHTARLAR:
 		set(ad, not get(ad))
+		hareket_secildi = hareket_secildi or ad == "az_hareket"

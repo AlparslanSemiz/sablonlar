@@ -1,9 +1,12 @@
 extends GutTest
 ## Her anahtar her dilde vardır, boş değildir ve aynı yer tutucuları taşır.
 
+const TAKVIM: GDScript = preload("res://src/parcalar/gunluk/gunluk.gd")
 
+
+## Kapalı parçanın metni de denetlenir: açıldığı gün eksik çıkmasın.
 func _tablolar() -> Array[Dictionary]:
-	return [KabukMetinleri.TABLO, Metinler.TABLO]
+	return [KabukMetinleri.TABLO, Metinler.TABLO, TAKVIM.TABLO]
 
 
 func test_her_anahtar_her_dilde_dolu_ve_yer_tutuculari_ayni() -> void:

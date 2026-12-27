@@ -16,6 +16,9 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 - **godot-oyun:** yeni `magaza` görevi mağaza kitini oyunun gerçek karelerinden üretir (iki dilde ekran görüntüleri, öne çıkan görsel, simge, tanıtım ve sosyal video, fastlane düzeninde metin, gizlilik metni, veri güvenliği cevapları); `yayin-hazir` eksikleri tek listede söyler. Metin sınırı `kapi`dedir. Hiçbir şey yüklenmez, gizlilik metnini sahip onaylar.
 - **godot-oyun:** çeviri denetimi: boş, eksik, yer tutucusu farklı metin ve %40 uzun sahte çeviride 360 ve 320 genişlikte taşan yazı kırmızı.
 - **godot-oyun:** `hiz` ve `OLCUM ` satırı en uzun karenin ne sırasında olduğunu yazar.
+- **godot-oyun:** çevrimdışı hata kaydı (son 20 hata, kişisel veri silinerek) ve Ayarlar'da "Sorun bildir": metni kopyalar ya da paylaşma penceresini açar, kendiliğinden göndermez. Gizlilik metni bunu yazar. Az hareket, oyuncu seçene dek sistemin ayarını izler.
+- **godot-oyun:** seçmeli `gunluk` parçası: günün turu ve sakin takvim; öntanımı kapalı. `KabukOyunu`ya `gunluk_baslat`, `tur_bitti` ve `yeni_tur_iste` eklendi.
+- **godot-oyun:** ilk turun öğretmesi veri olarak yazılır; robot onu yalnız ekrandaki eli izleyerek geçer.
 - **Kırıcı (godot-oyun):** `Ayarlar.DILLER` yerine `Ayarlar.diller`; `SesHavuzu`, `SesUretici`, `Sacinti`, `SacintiBicimi`, `Sarsinti` ve `Tane` yerine `KabukSesi` ve Juicee; `oyun.toml` `[eklentiler]`de `"hep"`; `icon.svg` 108 birimlik iki katmandır; `kontrol` Android paketi çıkarır. Adımlar üründe README "Önceki sürümden taşıma".
 - **Kırıcı (godot-oyun):** `ana.gd` `KabukOyunu`yu genişletir ve `_ready`de tur başlatmaz. Kendi oyununu yazmış ürün `copier update` sonrası README "Kabuk" bölümündeki işlevleri yazar, düzeninde duraklat köşesini boş bırakır.
 

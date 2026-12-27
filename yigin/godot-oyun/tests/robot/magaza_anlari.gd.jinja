@@ -24,7 +24,7 @@ static func durum(an: String) -> Dictionary:
 ## Oyunu ana getirir; döndüğünde çekilecek kare ekrandadır. Bilinmeyen anda `false`.
 static func hazirla(oyun: KabukOyunu, an: String) -> bool:
 	var ana: Ana = oyun
-	ana.rekor = 1  # el ipucu ilk oyun içindir, karede olmaz
+	ana._ogretme.bitir()  # el ipucu mağaza karesinde olmaz
 	if an not in HAMLELER or not ana.surdur(durum(an)):
 		return false
 	if an == PATLAMA:

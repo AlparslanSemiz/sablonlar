@@ -5,7 +5,20 @@ extends Control
 signal istendi(istek: Istek)
 signal ayar_secildi(ayar: String)
 
-enum Istek { OYNA, DURAKLAT, DEVAM, ONAY_ISTE, ONAYLA, AYARLAR, MENU, GERI }
+enum Istek {
+	OYNA,
+	DURAKLAT,
+	DEVAM,
+	ONAY_ISTE,
+	ONAYLA,
+	AYARLAR,
+	MENU,
+	GERI,
+	SORUN,
+	KOPYALA,
+	GUNLUK,
+	GUNLUK_OYNA
+}
 
 const GECIS: float = 0.15
 ## Ekran değişince dokunma bu kadar kapalıdır: çift dokunuşun ikincisi yeni ekrana geçmesin.
@@ -15,6 +28,12 @@ var _menu: KabukMenusu
 var _duraklat: KabukPaneli = KabukPaneli.new("KABUK_DURAKLATILDI")
 var _ayarlar: KabukPaneli = KabukPaneli.new("KABUK_AYARLAR")
 var _onay: KabukPaneli = KabukPaneli.new("KABUK_ONAY_BASLIK", "KABUK_ONAY_METIN")
+var _sorun: KabukPaneli = KabukPaneli.new("KABUK_SORUN", "KABUK_SORUN_METIN")
+var _kopyala: Button
+var _gunluk: KabukPaneli = KabukPaneli.new("KABUK_GUNLUK")
+var _gunluk_oyna: Button
+## Günlük parçası kapalıysa boştur ve menüde simgesi yoktur.
+var _takvim: TakvimArkasi
 var _duraklat_dugmesi: SimgeDugmesi = SimgeDugmesi.new(
 	SimgeDugmesi.Simge.DURAKLAT, "KABUK_DURAKLAT"
 )
@@ -34,7 +53,8 @@ func _init(oyun_adi: String, palet: KabukPaleti) -> void:
 	_menuyu_kur()
 	_panelleri_kur()
 	_duraklat_dugmesi.pressed.connect(istendi.emit.bind(Istek.DURAKLAT))
-	for parca: Control in [_perde, _duraklat_dugmesi, _menu, _duraklat, _ayarlar, _onay, _kilit]:
+	var paneller: Array[Control] = [_duraklat, _ayarlar, _onay, _sorun, _gunluk]
+	for parca: Control in [_perde, _duraklat_dugmesi, _menu] + paneller + [_kilit]:
 		add_child(parca)
 	for ortu: Control in [_perde, _kilit]:
 		ortu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -47,9 +67,12 @@ func goster(ekran: KabukAkisi.Ekran, yarim_tur: bool, hareketli: bool) -> void:
 		KabukAkisi.Ekran.DURAKLAT: _duraklat,
 		KabukAkisi.Ekran.AYARLAR: _ayarlar,
 		KabukAkisi.Ekran.ONAY: _onay,
+		KabukAkisi.Ekran.SORUN: _sorun,
+		KabukAkisi.Ekran.GUNLUK: _gunluk,
 	}
 	for parca: Control in ekranlar.values():
 		parca.visible = false
+	_kopyala.text = "KABUK_PAYLAS" if Parcalar.acik("paylasma") else "KABUK_KOPYALA"
 	_menu.oyna.text = "KABUK_DEVAM_ET" if yarim_tur else "KABUK_OYNA"
 	# Menüde perde saydamdır: arkadaki yuva görünür ama dokunma oyuna geçmez.
 	_perde.visible = ekran != KabukAkisi.Ekran.OYUN
@@ -62,6 +85,21 @@ func goster(ekran: KabukAkisi.Ekran, yarim_tur: bool, hareketli: bool) -> void:
 	elif hareketli:
 		acilan.create_tween().tween_property(acilan, "modulate:a", 1.0, GECIS).from(0.0)
 	_kilitle()
+
+
+func kopyalandi() -> void:
+	_kopyala.text = "KABUK_KOPYALANDI"
+
+
+## Bugünün ayı ve düğmesi: yarım tur varsa sürer, oynandıysa yeniden oynanır.
+func gunu_goster(turlar: TurYoneticisi) -> void:
+	var bugun: int = turlar.bugun()
+	_gunluk.baslik_yaz(_takvim.goster(turlar.gunluk, bugun))
+	_gunluk_oyna.text = "KABUK_GUNLUK_OYNA"
+	if turlar.yarim(bugun):
+		_gunluk_oyna.text = "KABUK_DEVAM_ET"
+	elif turlar.gunluk.oynandi(bugun):
+		_gunluk_oyna.text = "KABUK_GUNLUK_YENIDEN"
 
 
 func ayarlari_goster(ayarlar: Ayarlar) -> void:
@@ -77,7 +115,9 @@ func ayarlari_goster(ayarlar: Ayarlar) -> void:
 ## `alan`: çentik dışında kalan yer, birimle.
 func yerlestir(alan: Rect2, dikey: bool) -> void:
 	_menu.yerlestir(alan, dikey)
-	for panel: KabukPaneli in [_duraklat, _ayarlar, _onay]:
+	if _takvim != null:
+		_takvim.diz(dikey)
+	for panel: KabukPaneli in [_duraklat, _ayarlar, _onay, _sorun, _gunluk]:
 		panel.yerlestir(alan, dikey)
 	var kutu: Rect2 = KabukOlcek.duraklat_kutusu(alan, dikey)
 	_duraklat_dugmesi.position = kutu.position
@@ -90,6 +130,12 @@ func _menuyu_kur() -> void:
 	ayar.pressed.connect(istendi.emit.bind(Istek.AYARLAR))
 	_ses_simgesi.pressed.connect(ayar_secildi.emit.bind("ses"))
 	_menu.simge_ekle(_ses_simgesi)
+	if Parcalar.acik("gunluk"):
+		var takvim: SimgeDugmesi = SimgeDugmesi.new(SimgeDugmesi.Simge.TAKVIM, "KABUK_GUNLUK")
+		takvim.pressed.connect(istendi.emit.bind(Istek.GUNLUK))
+		_menu.simge_ekle(takvim)
+		_takvim = Parcalar.yukle("gunluk").new()
+		_gunluk.uste_ekle(_takvim)
 	_menu.simge_ekle(ayar)
 
 
@@ -105,9 +151,16 @@ func _panelleri_kur() -> void:
 		satir.pressed.connect(ayar_secildi.emit.bind(ayar))
 		_ayarlar.ekle(satir)
 		_satirlar.append(satir)
+	_dugme(_ayarlar, "KABUK_SORUN", Istek.SORUN)
 	_dugme(_ayarlar, "KABUK_GERI", Istek.GERI).theme_type_variation = KabukTemasi.BIRINCIL
 	_dugme(_onay, "KABUK_VAZGEC", Istek.GERI).theme_type_variation = KabukTemasi.BIRINCIL
 	_dugme(_onay, "KABUK_BASTAN", Istek.ONAYLA)
+	_kopyala = _dugme(_sorun, "KABUK_KOPYALA", Istek.KOPYALA)
+	_kopyala.theme_type_variation = KabukTemasi.BIRINCIL
+	_dugme(_sorun, "KABUK_GERI", Istek.GERI)
+	_gunluk_oyna = _dugme(_gunluk, "KABUK_GUNLUK_OYNA", Istek.GUNLUK_OYNA)
+	_gunluk_oyna.theme_type_variation = KabukTemasi.BIRINCIL
+	_dugme(_gunluk, "KABUK_GERI", Istek.GERI)
 
 
 ## Titreşimsiz ya da tek dilli oyunda o satır yoktur.

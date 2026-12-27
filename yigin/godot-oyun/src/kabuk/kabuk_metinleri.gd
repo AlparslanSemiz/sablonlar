@@ -21,4 +21,18 @@ const TABLO: Dictionary[String, Dictionary] = {
 	"KABUK_TITRESIM": {"tr": "Titreşim", "en": "Vibration"},
 	"KABUK_AZ_HAREKET": {"tr": "Az hareket", "en": "Reduce motion"},
 	"KABUK_DIL": {"tr": "Dil", "en": "Language"},
+	"KABUK_SORUN": {"tr": "Sorun bildir", "en": "Report a problem"},
+	"KABUK_SORUN_METIN":
+	{
+		"tr":
+		"Son hataların kaydı kopyalanır, bize yapıştırıp gönderebilirsin. Kendiliğinden gönderilmez.",
+		"en":
+		"This copies the latest errors, so you can paste and send them to us. Nothing is sent by itself.",
+	},
+	"KABUK_KOPYALA": {"tr": "Kopyala", "en": "Copy"},
+	"KABUK_KOPYALANDI": {"tr": "Kopyalandı", "en": "Copied"},
+	"KABUK_PAYLAS": {"tr": "Paylaş", "en": "Share"},
+	"KABUK_GUNLUK": {"tr": "Günün turu", "en": "Daily round"},
+	"KABUK_GUNLUK_OYNA": {"tr": "Bugünü oyna", "en": "Play today"},
+	"KABUK_GUNLUK_YENIDEN": {"tr": "Yeniden oyna", "en": "Play again"},
 }

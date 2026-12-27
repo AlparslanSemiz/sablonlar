@@ -2,7 +2,7 @@ class_name KabukAkisi
 extends RefCounted
 ## Hangi ekran açık: alttan üste bir yığın. Geçersiz istek yok sayılır, `false` döner.
 
-enum Ekran { MENU, OYUN, DURAKLAT, AYARLAR, ONAY }
+enum Ekran { MENU, OYUN, DURAKLAT, AYARLAR, ONAY, SORUN, GUNLUK }
 
 var _yigin: Array[Ekran] = [Ekran.MENU]
 
@@ -52,10 +52,19 @@ func onayla() -> bool:
 
 ## Ayarlar menüden de duraklatınca da açılır; kapanınca geldiği yere döner.
 func ayarlar() -> bool:
-	if ustte() not in [Ekran.MENU, Ekran.DURAKLAT]:
-		return false
-	_yigin.append(Ekran.AYARLAR)
-	return true
+	return _ustune(Ekran.AYARLAR, [Ekran.MENU, Ekran.DURAKLAT])
+
+
+func sorun() -> bool:
+	return _ustune(Ekran.SORUN, [Ekran.AYARLAR])
+
+
+func gunluk() -> bool:
+	return _ustune(Ekran.GUNLUK, [Ekran.MENU])
+
+
+func gunluk_oyna() -> bool:
+	return _gec(Ekran.GUNLUK, [Ekran.OYUN])
 
 
 ## Geri hareketi: oyunda duraklatır, panelde bir geri gider. `false`: ana menüde, uygulama kapanır.
@@ -64,6 +73,13 @@ func geri() -> bool:
 		return false
 	if not duraklat():
 		_yigin.pop_back()
+	return true
+
+
+func _ustune(ekran: Ekran, nereden: Array[Ekran]) -> bool:
+	if ustte() not in nereden:
+		return false
+	_yigin.append(ekran)
 	return true
 
 

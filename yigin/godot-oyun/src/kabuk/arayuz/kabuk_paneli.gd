@@ -7,6 +7,7 @@ const YATAY_EN: float = 560.0
 
 var _govde: PanelContainer = PanelContainer.new()
 var _liste: VBoxContainer = VBoxContainer.new()
+var _baslik: Label
 var _izgara: GridContainer = GridContainer.new()
 var _acilis: JuiceePopInEffect = JuiceePopInEffect.new()
 
@@ -15,7 +16,8 @@ func _init(baslik: String, metin: String = "") -> void:
 	add_child(_govde)
 	_govde.add_child(_liste)
 	_liste.add_theme_constant_override("separation", 12)
-	_yazi_ekle(baslik).theme_type_variation = KabukTemasi.BASLIK
+	_baslik = _yazi_ekle(baslik)
+	_baslik.theme_type_variation = KabukTemasi.BASLIK
 	if not metin.is_empty():
 		_yazi_ekle(metin)
 	_izgara.add_theme_constant_override("h_separation", 10)
@@ -27,6 +29,16 @@ func ekle(dugme: Button) -> void:
 	dugme.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	dugme.custom_minimum_size.y = KabukOlcek.HEDEF
 	_izgara.add_child(dugme)
+
+
+## Düğmelerin üstüne, düğme olmayan parça.
+func uste_ekle(parca: Control) -> void:
+	_liste.add_child(parca)
+	_liste.move_child(parca, _izgara.get_index())
+
+
+func baslik_yaz(baslik: String) -> void:
+	_baslik.text = baslik
 
 
 ## Küçükten büyüyerek açılır. Az harekette çağrılmaz: Juicee küçültmeyi değil şiddeti azaltır.

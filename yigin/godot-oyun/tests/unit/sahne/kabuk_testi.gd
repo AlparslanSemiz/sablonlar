@@ -2,17 +2,20 @@ class_name KabukTesti
 extends GutTest
 ## Kabuk testlerinin ortak kurulumu: her test kendi geçici kaydıyla açılır, oyuncunun kaydına
 ## dokunmaz. Kabuk ağacı durdurduğu için test duraklamada da yürür. `oyun.toml` ne derse desin kabuk
-## iki dil ve titreşimle sınanır.
+## iki dil, titreşim ve günün turuyla sınanır.
 
 const KUCUK: Vector2i = Vector2i(360, 640)
 const YATAY: Vector2i = Vector2i(640, 360)
 
 var kabuk: Kabuk
+## Kabuğun ekleneceği yer.
+var kap: Node = self
 var cikis_sayisi: int = 0
 var gunluk_acik: bool = true
 var satirlar: Array[String] = []
 var oyunun_dilleri: PackedStringArray = Ayarlar.diller
 var yol: String = "user://deneme/kabuk-%d.kbk" % OS.get_process_id()
+var hata_yolu: String = yol.get_basename() + "-hata.txt"
 var _ilk_boyut: Vector2i
 var _ilk_taslak: Vector2i
 var _ilk_dil: String
@@ -38,7 +41,7 @@ func before_each() -> void:
 	satirlar.clear()
 	kaydi_sil()
 	Ayarlar.diller = ["en", "tr"]
-	ProjectSettings.set_setting("oyun/parcalar", PackedStringArray(["titresim"]))
+	ProjectSettings.set_setting("oyun/parcalar", PackedStringArray(["titresim", "gunluk"]))
 
 
 func after_each() -> void:
@@ -49,9 +52,9 @@ func after_each() -> void:
 
 
 func kaydi_sil() -> void:
-	for ek: String in ["", ".gecici", ".yedek", ".bozuk"]:
-		if FileAccess.file_exists(yol + ek):
-			DirAccess.remove_absolute(yol + ek)
+	for dosya: String in [yol, yol + ".gecici", yol + ".yedek", yol + ".bozuk", hata_yolu]:
+		if FileAccess.file_exists(dosya):
+			DirAccess.remove_absolute(dosya)
 
 
 ## Uygulama açılır; `kapat`tan sonra yeniden açmak yeniden başlatmaktır.
@@ -64,7 +67,7 @@ func ac(sahne: PackedScene = SahteOyun.sahne(), boyut: Vector2i = KUCUK) -> void
 	kabuk.cikis = func() -> void: cikis_sayisi += 1
 	kabuk.gunluk.acik = gunluk_acik
 	kabuk.gunluk.yazici = func(satir: String) -> void: satirlar.append(satir)
-	add_child(kabuk)
+	kap.add_child(kabuk)
 
 
 func kapat() -> void:

@@ -10,7 +10,9 @@ const EKRANLAR: Dictionary[String, Array] = {
 	"duraklat": [KabukArayuzu.Istek.DURAKLAT],
 	"onay": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.ONAY_ISTE],
 	"ayarlar": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR],
+	"sorun": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR, KabukArayuzu.Istek.SORUN],
 	"menu": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.MENU],
+	"gunluk": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.MENU, KabukArayuzu.Istek.GUNLUK],
 }
 
 var _kabuk: Kabuk
@@ -24,6 +26,9 @@ func _cek() -> void:
 	var secenekler: PackedStringArray = OS.get_cmdline_user_args()
 	root.borderless = true  # çerçeveli pencere bilgisayar ekranından uzun olamaz
 	root.size = Vector2i(int(secenekler[2]), int(secenekler[3]))
+	var parcalar: PackedStringArray = ProjectSettings.get_setting("oyun/parcalar")
+	if "gunluk" not in parcalar:  # kapalı oyunda da takvim gözle denetlensin
+		ProjectSettings.set_setting("oyun/parcalar", parcalar + PackedStringArray(["gunluk"]))
 	var sahne: PackedScene = load("res://src/ana/acilis.tscn")
 	_kabuk = sahne.instantiate()
 	_kabuk.kayit_yolu = YOL
@@ -32,6 +37,10 @@ func _cek() -> void:
 	_oyuna_don()  # önceki koşunun kaydı varsa menüyle açılmıştır
 	var ana: Ana = _kabuk.oyun
 	ana.basla(TOHUM)
+	var bugun: int = Gunluk.gun_no({"year": 2027, "month": 5, "day": 19})
+	_kabuk.turlar.tarih_oku = func() -> Dictionary: return Gunluk.tarih(bugun)
+	for gun: int in [bugun - 16, bugun - 9, bugun - 8, bugun - 4, bugun - 1]:
+		_kabuk.turlar.gunluk.sonuclar[gun] = 1
 	_kabuk.ayarlar.az_hareket = true
 	_kabuk.ayarlar.muzik = false  # anahtarın iki hali de görünsün
 	for dil: String in Ayarlar.diller:
@@ -57,7 +66,8 @@ func _yaz(yol: String) -> Error:
 
 
 func _oyuna_don() -> void:
-	if _kabuk.akis.menude():
-		_kabuk._on_istendi(KabukArayuzu.Istek.OYNA)
 	while not _kabuk.akis.oynaniyor():
-		_kabuk.geri()
+		if _kabuk.akis.ustte() == KabukAkisi.Ekran.MENU:
+			_kabuk._on_istendi(KabukArayuzu.Istek.OYNA)
+		else:
+			_kabuk.geri()

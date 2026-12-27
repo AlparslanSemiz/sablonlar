@@ -22,7 +22,9 @@ const YOLLAR: Dictionary[String, Array] = {
 	"duraklat": [KabukArayuzu.Istek.DURAKLAT],
 	"ayarlar": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR],
 	"onay": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.ONAY_ISTE],
+	"sorun": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR, KabukArayuzu.Istek.SORUN],
 	"menu": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.MENU],
+	"gunluk": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.MENU, KabukArayuzu.Istek.GUNLUK],
 }
 
 var _yogunluk: float
@@ -63,7 +65,7 @@ func _ekranla_ac(ekran: Vector2i) -> void:
 
 func _git(ekran: String) -> void:
 	while not kabuk.akis.oynaniyor():
-		if kabuk.akis.menude():
+		if kabuk.akis.ustte() == KabukAkisi.Ekran.MENU:
 			kabuk._on_istendi(KabukArayuzu.Istek.OYNA)
 		else:
 			kabuk.geri()

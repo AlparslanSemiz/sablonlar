@@ -33,6 +33,11 @@ func gizle() -> void:
 	goster([])
 
 
+## Gösterilen yol, bu düğümün biriminde; gizliyken boş.
+func yol() -> PackedVector2Array:
+	return _yol
+
+
 ## Parmak ucunun şu anki yeri.
 func uc() -> Vector2:
 	if _yol.is_empty():

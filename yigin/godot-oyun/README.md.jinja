@@ -51,6 +51,7 @@ Ad, paket kimliği, sürüm, sürüm kodu, yön, diller ve seçmeli parçalar ya
 | `paylasma`, `degerlendirme` | Kod, eklenti | `src/parcalar/<ad>/<ad>.gd`, tabanı `PlatformArkasi` |
 | `reklam` | Kod, eklenti, internet ve reklam kimliği izinleri | `src/parcalar/reklam/reklam.gd`, tabanı `ReklamArkasi` |
 | `satin_alma` | Kod, eklenti, `BILLING` izni | `src/parcalar/satin_alma/satin_alma.gd`, tabanı `MagazaArkasi` |
+| `gunluk` | Takvim, menüdeki simgesi | Hazır; oyun `gunluk_baslat` ve `tur_bitti`yi yazınca `gunluk = true` |
 
 Eklenti `addons/`a girer, kaynağı `varliklar.toml` `[[eklenti]]`ye, hangi parçanın olduğu `oyun.toml` `[eklentiler]`e yazılır (`"hep"`: hiçbirinin, her pakette). Parça betiği `class_name` almaz, yalnız `Parcalar` yükler: kapalı parçanın dosyası pakette yoktur. Oyun eklentiyi çağırmaz, `gelir` ve `platform`u sorar:
 
@@ -81,6 +82,9 @@ Oyunun ana sahnesi `KabukOyunu`yu genişletir, kabuk onu yalnız bu yüzden tan�
 | `durum() -> Dictionary` | Yarım turun tam durumu, üretecin durumu dahil; tur yoksa ya da bittiyse boş |
 | `surdur(durum) -> bool` | Kayıttan sürdürür; durum geçersizse hiçbir şeyi değiştirmeden `false` |
 | `hamle_bitti` sinyali | Durumu değiştiren her hamleden sonra `hamle_bitti.emit()`: kabuk turu yazar, oyun çökerse hamle gitmez. Art arda gelenler saniyede en çok dört kayıtta birleşir |
+| `tur_bitti(sonuc)` sinyali | Tur sonuna gelince, puan ya da yıldızla. Günün turuysa takvime yazılır, yinelenirse iyi sonuç kalır |
+| `gunluk_baslat(tohum)` | Günlük parçası açıksa: aynı tohum her telefonda aynı bölümü açar. Bölümü oyunun kuralı kurar |
+| `yeni_tur_iste()` | Oyunun kendi "yeni tur" düğmesi `baslat`ı değil bunu çağırır: günün turundan sonra ne açılacağını kabuk bilir |
 | `duraklat(durakta)` | Basılı parmağı bırakılmış say. Zaman, canlandırma ve ses ağaçla birlikte zaten durur |
 | `ayar_degisti(ayarlar)` | İsteğe bağlı: titreşim, az hareket, dil |
 | `ilerleme()`, `ilerleme_yukle(veri)` | İsteğe bağlı: turdan tura kalan (rekor) |
@@ -91,6 +95,21 @@ Oyunun ana sahnesi `KabukOyunu`yu genişletir, kabuk onu yalnız bu yüzden tan�
 - Duraklat düğmesi dikeyde sağ üst, yatayda sol üst 48 dp köşededir; `Yerlesim.KOSE` orayı boş bırakır. Oyun dokunmayı `_gui_input` ya da `_unhandled_input` ile alır: `_input` panellerin altından da duyar.
 - Metin eklemek: `src/ana/metinler.gd`ye anahtar; düğme ve yazıda anahtarın kendisi, betikte `tr("ANAHTAR")`. Yeni dil `oyun.toml` `diller`e ve kabuğun metinlerine (`src/kabuk/kabuk_metinleri.gd`) yazılır.
 - Kayıt `user://kayit.kbk`; öncekisi `.yedek`, okunamayanı `.bozuk`. Kabuk ana sahne değilse (test, robot) deneme dosyası kullanır; `test`, `duman`, `robot` ve `goruntu` ayrıca `user://`i `build/oyuncu`ya çevirir.
+
+### Günün turu
+
+Gün cihazın takvim günüdür: saat dilimi ve yaz saati onu kaydırmaz, gece yarısını geçen tur başladığı günündür. Tohum yalnız günden türer (`Gunluk.tohum`; değişirse herkesin bölümü değişir, test sayıyı tutar). Sıradan yarım tur ile günün yarım turu birbirini silmez. Takvim yalnız oynanan günleri işaretler: seri, sayaç, ceza ve hatırlatma yoktur. Cihazın saatini değiştiren oyuncu başka günün bölümünü açabilir; engellenmez.
+
+### Öğretme
+
+Adımlar veridir: `src/ana/ogretme_adimlari.gd`de her adımın gösterdiği (`ipucu`) ve onu geçiren (`olay`) yazar. `ana.gd` `_ipucu_yolu` adı ekrandaki yere çevirir (bir nokta dokunma, birkaç nokta sürükleme), olay olunca `_ogretme.oldu(&"…")` çağrılır. `test_ogretme.gd`deki robot kuralı bilmez, yalnız görünen eli gerçek dokunuşla izler: ipucu yoksa, ekranın dışındaysa, izlenince adım geçilmiyorsa ya da öğretme bitince el kalıyorsa kırmızı.
+
+### Hata kaydı
+
+Son 20 hata cihazda `user://kayit-hata.txt`dedir; klasör yolu, adres, e-posta ve uzun kimlik silinir, tarih ve cihaz adı yazılmaz. Ayarlar, "Sorun bildir" metni panoya kopyalar (`paylasma` parçası açıksa paylaşma penceresini açar); kendiliğinden hiçbir şey gönderilmez. Kayda giren: `push_error`, `push_warning` ve motorun hataları, yayın paketinde de betiğin satırıyla.
+
+- Yayın paketinde Godot **betik hatasını bildirmez**: boş nesnede çağrı oyunu çökertir, dizi sınırını aşmak sessizce geçer. Beklenmeyen durumu oyun `push_error` ile söyler; çökmeyi Play Console "Android vitals" ve Xcode Organizer gösterir.
+- `push_error`a oyuncunun yazdığı metni koyma.
 
 ### Telefonda sınama
 
@@ -135,6 +154,7 @@ Karakter sınırını aşan metin `kapi`yi, boş ya da `YAZ:` kalan metin `magaz
 | `src/gorunum/yerlesim.gd` | Kutular senin parçaların olur; `taslak`, güvenli alan ve iki yön kalır |
 | `src/ana/ana.gd`, `src/ana/ana.tscn` | Kendi parçaların; `basla(tohum)`, `tur`, `_yerlestir` ve `KabukOyunu` işlevleri kalır |
 | `src/ana/metinler.gd` | Kendi metinlerin, iki dilde |
+| `src/ana/ogretme_adimlari.gd` | Kendi ilk turunun adımları; `test_ogretme.gd`de yalnız robotun oynadığını gösteren satır değişir |
 | `src/ana/palet.tres` | Oyunun ve kabuğun ortak renkleri |
 | `src/ana/tepki.gd` | Hangi olay hangi sesi, efekti ve titreşimi verir |
 | `varlik/ses/` | Kendi seslerin; `varliklar.toml` kayıtları ve `acilis.tscn`deki `tik` ile |
@@ -168,7 +188,8 @@ Kendi oyununu yazmış ürün `copier update` sonrası sırayla:
 5. `SesHavuzu`, `SesUretici`, `Sacinti`, `SacintiBicimi`, `Sarsinti` ve `Tane` kalktı: yerlerine `KabukSesi`, dosya sesleri ve Juicee efektleri (örnek `src/ana/tepki.gd`). Kendi benzer sınıfın varsa kalabilir. `oyun.toml` `[eklentiler]`e `gecis`, `juicee` ve `sound_manager` için `"hep"` yaz, `varliklar.toml`a gelen `[[eklenti]]` ve ses kayıtlarını al, `acilis.tscn`ye `tik` ver.
 6. `icon.svg`yi 108 birimlik iki katmana böl; `ikon` koş ve `build/ikon/`a bak.
 7. `magaza/*.toml` ve `tests/robot/magaza_anlari.gd` bir kez gelir: anları kendi kural sınıfınla yaz. Ana sahnenin `guvenli_oku` değişkeni yoksa ekle.
-8. `kontrol`.
+8. `oyun.toml` `[parcalar]`a `gunluk = false` ekle, `ayar` koş. Oyunun yeni tur düğmesini `yeni_tur_iste`ye bağla. `src/ana/ogretme_adimlari.gd` bir kez gelir: `ana.gd`de `_ogretme`yi kur (örnekteki gibi) ya da adımları boş bırakıp `test_ogretme.gd`yi sil.
+9. `kontrol`.
 
 ## Açık işler
 

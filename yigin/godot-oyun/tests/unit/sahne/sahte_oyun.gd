@@ -31,6 +31,11 @@ func baslat() -> void:
 	sayi = 1
 
 
+func gunluk_baslat(tohum: int) -> void:
+	cagrilar.append("gunluk_baslat")
+	sayi = tohum
+
+
 func durum() -> Dictionary:
 	return {} if sayi == 0 else {"sayi": sayi}
 

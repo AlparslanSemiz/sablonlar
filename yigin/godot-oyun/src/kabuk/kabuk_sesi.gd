@@ -60,3 +60,11 @@ static func caliyor() -> bool:
 		return false
 	var calanlar: Array[AudioStreamPlayer] = yonetici.sound_effects.busy_players
 	return not (calanlar + yonetici.ui_sound_effects.busy_players).is_empty()
+
+
+## Ses yolu projede yoksa kurulur; oyun `KabukSesi` ile çalar ya da çalarını bu yola bağlar.
+static func ac(yol: StringName, acik: bool) -> void:
+	if AudioServer.get_bus_index(yol) < 0:
+		AudioServer.add_bus()
+		AudioServer.set_bus_name(AudioServer.bus_count - 1, yol)
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(yol), not acik)

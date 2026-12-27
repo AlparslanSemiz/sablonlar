@@ -2,7 +2,7 @@ class_name SimgeDugmesi
 extends Button
 ## Yazısız küçük düğme; simgesini kendi çizer, adını ekran okuyucuya söyler.
 
-enum Simge { DURAKLAT, AYARLAR, SES, GERI }
+enum Simge { DURAKLAT, AYARLAR, SES, GERI, TAKVIM }
 
 const KALINLIK: float = 3.0
 
@@ -37,6 +37,8 @@ func _draw() -> void:
 			_disli(renk)
 		Simge.SES:
 			_hoparlor(renk)
+		Simge.TAKVIM:
+			_takvim(renk)
 
 
 func _disli(renk: Color) -> void:
@@ -44,6 +46,14 @@ func _disli(renk: Color) -> void:
 		var yon: Vector2 = Vector2.from_angle(dis * TAU / 8)
 		draw_line(yon * 7, yon * 12, renk, 4.0, true)
 	draw_arc(Vector2.ZERO, 6.5, 0, TAU, 32, renk, 4.0, true)
+
+
+func _takvim(renk: Color) -> void:
+	draw_rect(Rect2(-10, -8, 20, 18), renk, false, KALINLIK)
+	draw_line(Vector2(-10, -3), Vector2(10, -3), renk, KALINLIK)
+	for x: float in [-5.0, 5.0]:
+		draw_line(Vector2(x, -12), Vector2(x, -7), renk, KALINLIK)
+	draw_rect(Rect2(-5, 1, 4, 4), renk)
 
 
 func _hoparlor(renk: Color) -> void:

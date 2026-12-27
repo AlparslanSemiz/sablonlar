@@ -316,9 +316,10 @@ def proje(tmp_path: Path) -> Path:
     test = tmp_path / "tests/unit/mantik/test_kural.gd"
     test.parent.mkdir(parents=True)
     test.write_text("extends GutTest\nvar k: Kural\n", encoding="utf-8")
-    parca = tmp_path / "src/parcalar/titresim/titresim.gd"
-    parca.parent.mkdir(parents=True)
-    parca.touch()
+    for ad in ayar.oku(KOK).acik:
+        parca = tmp_path / f"src/parcalar/{ad}/{ad}.gd"
+        parca.parent.mkdir(parents=True)
+        parca.touch()
     ust = tmp_path / "src/ana/ana.gd"
     ust.parent.mkdir()
     ust.write_text("class_name Ana\nextends Control\n", encoding="utf-8")

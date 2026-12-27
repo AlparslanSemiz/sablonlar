@@ -15,7 +15,12 @@ func after_all() -> void:
 func test_ilk_deger_cihazdan_gelir() -> void:
 	var ayarlar: Ayarlar = Ayarlar.new("tr")
 	var beklenen: Dictionary = {
-		"ses": true, "muzik": true, "titresim": true, "az_hareket": false, "dil": "tr"
+		"ses": true,
+		"muzik": true,
+		"titresim": true,
+		"az_hareket": false,
+		"dil": "tr",
+		"hareket_secildi": false,
 	}
 	assert_eq(ayarlar.sozluk(), beklenen)
 	assert_eq(Ayarlar.new("en").dil, "en")
@@ -28,7 +33,12 @@ func test_kayit_ayni_ayarlari_geri_getirir() -> void:
 	for ad: String in ["ses", "titresim", "az_hareket", "dil"]:
 		ayarlar.degistir(ad)
 	var beklenen: Dictionary = {
-		"ses": false, "muzik": true, "titresim": false, "az_hareket": true, "dil": "en"
+		"ses": false,
+		"muzik": true,
+		"titresim": false,
+		"az_hareket": true,
+		"dil": "en",
+		"hareket_secildi": true,
 	}
 	assert_eq(ayarlar.sozluk(), beklenen)
 	var geri: Ayarlar = Ayarlar.new("tr")
@@ -67,3 +77,27 @@ func test_degistir_cevirir_ve_dilde_basa_doner() -> void:
 	var once: Dictionary = ayarlar.sozluk()
 	ayarlar.degistir("yabanci")
 	assert_eq(ayarlar.sozluk(), once)
+
+
+## Oyuncu seçmedikçe sistemin "hareketi azalt" ayarı her açılışta geçerlidir.
+func test_cihazin_az_hareketi_oyuncu_secene_dek_izlenir() -> void:
+	var kayit: Dictionary = Ayarlar.new("tr", false).sozluk()
+	var acilis: Ayarlar = Ayarlar.new("tr", true)
+	acilis.yukle(kayit)
+	assert_true(acilis.az_hareket, "sistemde sonradan açıldı")
+	acilis.degistir("ses")
+	assert_false(acilis.hareket_secildi, "başka ayar seçim sayılmaz")
+	acilis.degistir("az_hareket")
+	var sonraki: Ayarlar = Ayarlar.new("tr", true)
+	sonraki.yukle(acilis.sozluk())
+	assert_false(sonraki.az_hareket, "oyuncunun kapattığı kapalı kalır")
+	sonraki.degistir("ses")
+	assert_true(sonraki.hareket_secildi)
+
+
+func test_secim_bilgisi_olmayan_eski_kayitta_acik_olan_secilmistir() -> void:
+	for acik: bool in [true, false]:
+		var ayarlar: Ayarlar = Ayarlar.new("tr", false)
+		ayarlar.yukle({"az_hareket": acik})
+		assert_eq(ayarlar.hareket_secildi, acik)
+		assert_eq(ayarlar.az_hareket, acik)
