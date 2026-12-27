@@ -1,0 +1,20 @@
+# Store text in English. Limits and gaps: `gorev magaza metin`. A text that still starts with
+# "YAZ:" (write this) keeps `yayin-hazir` red.
+
+[metin]
+ad = "YAZ: store name"                    # Google Play and App Store: 30 characters
+alt_baslik = "YAZ: App Store subtitle"    # 30 characters
+kisa = "YAZ: one line, what you do in the game"   # Google Play: 80 characters
+tanitim = "YAZ: App Store promotional text"       # 170 characters
+anahtar = "YAZ:,comma,separated"          # App Store: 100 bytes, no spaces after commas
+yenilik = "First release."                # 500 characters
+# 4000 characters, plain text
+uzun = """
+YAZ: what you do, why it is fun, what is in the game.
+"""
+
+# Captions of the screenshots and the video, in store order. Scenes: tests/robot/magaza_anlari.gd
+[anlar]
+grup = "Find the biggest group"
+patlama = "Pop it all at once"
+tur = "Twenty moves, make them count"

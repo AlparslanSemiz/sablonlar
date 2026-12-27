@@ -78,6 +78,25 @@ sınıf yolları. `scripts/manifest.py` APK'nın ikili XML'ini ve AAB'nin protob
 Android ön ayarı ikidir: `Android` Godot'nun hazır APK'sı (saniyeler), `Android Magaza` Gradle ile AAB. Gradle projesi
 `build/gradle/` altında yeniden kurulur, elle düzenlenmez. AAB'nin manifesti ve imzası da aynı denetimden geçer.
 
+## Mağaza kiti
+
+`magaza` ve `yayin-hazir` (`scripts/hazirlik.py`) oyunun gerçek karelerinden çalışır. `magaza.py` ölçüleri ve kareleri, `magaza_video.py`
+filmi, `magaza_metni.py` sınırları, `gizlilik.py` metni taşır; ölçülerin resmî kaynağı ve okunduğu gün dosyaların başındadır.
+
+- Kareyi süslemek yerine oyunun kendisi her mağaza boyunda yeniden çizilir; başlık bandı çentik payı gibi verilir. Aynı kareyle yan yana
+  denendi: [store-screenshots](https://github.com/LeeHueeng/store-screenshots) (6174023, MIT) kareyi tuvalin altına küçültüp çerçeveliyor,
+  oyun görselin yarısı kadar kalıyor ve kendi yazı tipini kullanmıyor. Ölçü listesi ve "oranı bozma" kuralı oradan alındı.
+  [open-screenshot-generator](https://github.com/dotnetdreamer/open-screenshot-generator) (d36cead, MIT) tarayıcıda koşan bir tasarım
+  editörüdür (Node, Chrome, şablon indirme); **çalıştırılıp denenmedi**, elle tasarım isteyen oyun kareleri ona verebilir.
+- Klasör düzeni [fastlane](https://github.com/fastlane/fastlane)'in `supply` ve `deliver` düzenidir; araç kurulmaz.
+- Film: Godot'nun film kipi, sonra ffmpeg ([imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) 0.6.0 ile sabit). Film kipi boyunu
+  yalnız proje ayarından alır; koşu boyunca `override.cfg` yazılır ve silinir, kalırsa `kapi` kırmızıdır.
+- `yayin-hazir` üretilenin eskidiğini de söyler: `build/magaza/damga.json` oyunun ve anların özetini tutar.
+- Onay bir evet değil, metnin özetidir: parça açılınca ya da cümle değişince kendiliğinden düşer.
+
+Çeviri: `tests/denetim/ceviri_denetimi.gd` boş, eksik ve yer tutucusu farklı metni bulur. Uzayan çeviri için Godot'nun kendi sahte çevirisi
+(`TranslationServer.pseudolocalization_enabled`, en az %40) 360 ve 320 genişlikte bütün ekranlarda koşar; ayrı paket gerekmedi.
+
 ## Gelir ve platform
 
 `src/kabuk/platform/`: `Gelir` ve `Platform` oyunun gördüğü yüz, `*_arkasi.gd` eklentiyi saracak parçaların boş tabanı. Hiçbir işlev

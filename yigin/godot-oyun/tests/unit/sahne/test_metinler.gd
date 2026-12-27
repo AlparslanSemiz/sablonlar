@@ -7,17 +7,31 @@ func _tablolar() -> Array[Dictionary]:
 
 
 func test_her_anahtar_her_dilde_dolu_ve_yer_tutuculari_ayni() -> void:
-	var tutucu: RegEx = RegEx.create_from_string("%[ds]")
+	for tablo: Dictionary[String, Dictionary] in _tablolar():
+		assert_eq("\n".join(CeviriDenetimi.hatalar(tablo, Ayarlar.diller)), "")
+
+
+## Tabloda olmayan anahtar ekranda büyük harfli anahtar olarak görünür.
+func test_kullanilan_her_anahtar_tabloda_var() -> void:
+	var anahtarlar: Array = []
 	for tablo: Dictionary in _tablolar():
-		for anahtar: String in tablo:
-			var diller: Dictionary = tablo[anahtar]
-			var ilk: int = -1
-			for dil: String in Ayarlar.diller:
-				var metin: String = diller.get(dil, "")
-				assert_ne(metin, "", "%s %s" % [anahtar, dil])
-				var adet: int = tutucu.search_all(metin).size()
-				assert_eq(adet, adet if ilk < 0 else ilk, anahtar)
-				ilk = adet
+		anahtarlar.append_array(tablo.keys())
+	var kullanilan: int = 0
+	for dosya: String in _kaynaklar("res://src"):
+		for anahtar: String in CeviriDenetimi.kullanilanlar(FileAccess.get_file_as_string(dosya)):
+			assert_has(anahtarlar, anahtar, dosya)
+			kullanilan += 1
+	assert_gt(kullanilan, 0)
+
+
+func _kaynaklar(dizin: String) -> PackedStringArray:
+	var sonuc: PackedStringArray = []
+	for ad: String in DirAccess.get_files_at(dizin):
+		if ad.get_extension() in ["gd", "tscn"]:
+			sonuc.append(dizin.path_join(ad))
+	for ad: String in DirAccess.get_directories_at(dizin):
+		sonuc.append_array(_kaynaklar(dizin.path_join(ad)))
+	return sonuc
 
 
 func test_her_dilin_kendi_adi_var() -> void:

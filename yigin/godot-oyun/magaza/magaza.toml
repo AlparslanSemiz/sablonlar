@@ -1,0 +1,23 @@
+# Mağaza kaydının dil dışındaki yanı. Eksiklerin tek listesi: `gorev yayin-hazir`.
+yayinci = ""            # gizlilik metninde ve mağazada görünen yayıncı adı
+eposta = ""             # oyuncunun yazacağı adres; mağaza sayfasında herkes görür
+gizlilik_adresi = ""    # build/magaza/gizlilik.html'in yayınlandığı https adresi
+destek_adresi = ""      # App Store ister (https)
+yururluk = ""           # gizlilik metninin yürürlük tarihi, YYYY-AA-GG
+one_cikan = "patlama"   # 1024x500 görseldeki an
+
+[video]
+tanitim_sn = 18         # App Store 15-30 sn ister, Play ilk 30 saniyeyi kendiliğinden oynatır
+sosyal_sn = 8           # dikey sosyal kesim, 6-10 sn
+sosyal = "patlama"      # sosyal kesimdeki an
+
+# Yalnız reklam parçası açıksa: gizlilik metninde adı geçer.
+[reklam]
+ag = ""
+gizlilik_adresi = ""
+
+# SAHİBİN ONAY KUTUSU. Gizlilik metni ve veri güvenliği cevapları hukuki beyandır: sahip ikisini okur,
+# doğruysa `gorev magaza gizlilik`in yazdığı özeti buraya kendi eliyle yazar. Metin değişirse özet de
+# değişir ve onay düşer. Ajan bu alanı DOLDURMAZ.
+[onay]
+ozet = ""

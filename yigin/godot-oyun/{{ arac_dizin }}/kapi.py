@@ -13,6 +13,7 @@ Dalginligi yakalar; kasitli kandirmayi (Expression, source_code...) denetci yaka
 - varliklar.toml: her gorsel, ses, yazi tipi ve modelin kaynagi ile lisansi yazili; addons/ altindaki her
   eklentinin kaynagi, sabit commit'i ve lisans dosyasi da. Eklenti kodu bizim olcumlere girmez, yalniz
   ag, dosya yazma ve program calistirma cagrisi icin taranir ("hep" olanlar)
+- magaza/<dil>.toml: yazilmis metin magazanin karakter sinirini asmaz
 """
 
 from __future__ import annotations
@@ -21,7 +22,7 @@ import re
 import tomllib
 from pathlib import Path
 
-from . import ayar
+from . import ayar, magaza_metni
 from . import godot as gd
 
 LINT_ESIKLERI = {"max-file-lines": "dosya_satir", "function-arguments-number": "parametre"}
@@ -276,6 +277,6 @@ def denetle(kok: Path) -> list[str]:
     hatalar = gdlintrc_denetle(kok, {k: int(v) for k, v in veri.items()}) + ayar.denetle(kok)
     denetimler = (proje_denetle, export_denetle, hedef_denetle, yer_denetle, mantik_denetle)
     ortak = (ortak_denetle, parca_denetle, varlik_denetle, eklenti_denetle)
-    for denetim in (*denetimler, *ortak):
+    for denetim in (*denetimler, *ortak, magaza_metni.sinir_hatalari):
         hatalar += denetim(kok)
     return hatalar

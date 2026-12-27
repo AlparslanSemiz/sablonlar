@@ -4,6 +4,7 @@ extends KabukTesti
 const ACILIS: PackedScene = preload("res://src/ana/ana.tscn")
 ## Pencere → 1 dp'nin pikseli.
 const EKRANLAR: Dictionary[Vector2i, float] = {
+	Vector2i(320, 568): 1.0,
 	Vector2i(360, 640): 1.0,
 	Vector2i(390, 844): 1.0,
 	Vector2i(720, 1600): 2.0,
@@ -26,6 +27,21 @@ const YOLLAR: Dictionary[String, Array] = {
 
 var _yogunluk: float
 var _guvenli: Rect2
+
+
+func after_each() -> void:
+	super()
+	_sahte_ceviri(false)
+
+
+## Motorun sahte çevirisi: her metin en az %40 uzar, yer tutucular kalır. Almanca gibi uzun diller
+## gelmeden taşan yeri gösterir.
+func _sahte_ceviri(acik: bool) -> void:
+	var on: String = "internationalization/pseudolocalization/"
+	ProjectSettings.set_setting(on + "expansion_ratio", 0.4)
+	ProjectSettings.set_setting(on + "replace_with_accents", false)
+	TranslationServer.pseudolocalization_enabled = acik
+	TranslationServer.reload_pseudolocalization()
 
 
 func _ekranla_ac(ekran: Vector2i) -> void:
@@ -168,17 +184,55 @@ func test_ekran_donunce_kabuk_yeniden_dizilir() -> void:
 func test_oyunun_yazilari_her_dilinde_sigar() -> void:
 	Ayarlar.diller = oyunun_dilleri
 	for ekran: Vector2i in EKRANLAR:
+		await _oyunun_yazilari_sigar(ekran)
+
+
+func _oyunun_yazilari_sigar(ekran: Vector2i) -> void:
+	_ekranla_ac(ekran)
+	var ana: Ana = kabuk.oyun
+	for bitti: bool in [false, true]:
+		ana.tur.puan = 9999
+		ana.tur.hamle = 0 if bitti else 20
+		for dil: String in Ayarlar.diller:
+			while kabuk.ayarlar.dil != dil:
+				kabuk._on_ayar_secildi("dil")
+			ana.ayar_degisti(kabuk.ayarlar)
+			await wait_process_frames(2)
+			_yazilar_sigar(ana, "%s %s" % [ekran, dil])
+	kapat()
+
+
+## Yazı taşıyan her parça: metni kutusuna, kutusu ekranın güvenli alanına.
+func _yazilar_sigar(kok: Control, nerede: String) -> void:
+	var sayi: int = 0
+	for aday: Node in kok.find_children("*", "Control"):
+		var parca: Control = aday
+		if not (parca is Label or parca is Button) or not parca.is_visible_in_tree():
+			continue
+		sayi += 1
+		var ad: String = "%s %s '%s'" % [nerede, parca.name, parca.get("text")]
+		var gereken: Vector2 = parca.get_combined_minimum_size()
+		assert_true(
+			parca.size.x >= gereken.x - 0.5 and parca.size.y >= gereken.y - 0.5, ad + " taşıyor"
+		)
+		assert_true(_guvenli.grow(1).encloses(piksel(parca)), ad + " ekran dışında")
+	assert_gt(sayi, 0, nerede)
+
+
+func test_uzun_ceviride_hicbir_yazi_tasmaz() -> void:
+	Ayarlar.diller = oyunun_dilleri
+	_sahte_ceviri(true)
+	for anahtar: String in KabukMetinleri.TABLO:
+		var metin: String = KabukMetinleri.TABLO[anahtar][TranslationServer.get_locale()]
+		assert_gte(tr(anahtar).length(), metin.length() * 1.4, "sahte çeviri: " + anahtar)
+	for ekran: Vector2i in [Vector2i(320, 568), Vector2i(360, 640)]:
 		_ekranla_ac(ekran)
-		var ana: Ana = kabuk.oyun
-		for bitti: bool in [false, true]:
-			ana.tur.puan = 9999
-			ana.tur.hamle = 0 if bitti else 20
-			for dil: String in Ayarlar.diller:
-				while kabuk.ayarlar.dil != dil:
-					kabuk._on_ayar_secildi("dil")
-				await wait_process_frames(2)
-				for ad: String in ["Baslik", "Dugme"]:
-					var parca: Control = ana.get_node(ad)
-					var gereken: Vector2 = parca.get_combined_minimum_size()
-					assert_true(parca.size.x >= gereken.x, "%s %s %s" % [ekran, dil, ad])
+		for dil: String in Ayarlar.diller:
+			while kabuk.ayarlar.dil != dil:
+				kabuk._on_ayar_secildi("dil")
+			for ad: String in YOLLAR:
+				await _git(ad)
+				for parca: Control in _gorunenler():
+					_sigar(parca, "uzun %s %s %s" % [ekran, dil, ad])
 		kapat()
+		await _oyunun_yazilari_sigar(ekran)

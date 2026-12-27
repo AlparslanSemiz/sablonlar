@@ -1,0 +1,61 @@
+class_name MagazaAnlari
+extends RefCounted
+## Mağazada görünecek anlar. Bu dosya oyunundur: hangi an, hangi kayıtlı durum, ne oynanır.
+## Yazıları ve sırası `magaza/<dil>.toml`da `[anlar]`dadır; adlar ikisinde aynı olmalı.
+
+const TOHUM: int = 7
+## An → o ana dek oynanan hamle. Durum oyunun kendi `durum` biçimidir: elle bulunan güzel bir an
+## kayıttan kopyalanıp buraya sözlük olarak da konabilir.
+const HAMLELER: Dictionary[String, int] = {"grup": 2, "patlama": 7, "tur": 14}
+## Bu an durağan değil: hamle gerçek dokunuşla oynanır, taşlar uçarken çekilir.
+const PATLAMA: String = "patlama"
+const PATLAMA_KARESI: int = 16
+const YERLESME: int = 3
+const HAMLE_ARASI: float = 0.8
+
+
+static func durum(an: String) -> Dictionary:
+	var tur: {{ ozellik_sinif }} = {{ ozellik_sinif }}.new(TOHUM)
+	for hamle: int in HAMLELER[an]:
+		tur.oyna(_sec(tur))
+	return tur.durum()
+
+
+## Oyunu ana getirir; döndüğünde çekilecek kare ekrandadır. Bilinmeyen anda `false`.
+static func hazirla(oyun: KabukOyunu, an: String) -> bool:
+	var ana: Ana = oyun
+	ana.rekor = 1  # el ipucu ilk oyun içindir, karede olmaz
+	if an not in HAMLELER or not ana.surdur(durum(an)):
+		return false
+	if an == PATLAMA:
+		_dokun(ana)
+	for kare: int in PATLAMA_KARESI if an == PATLAMA else YERLESME:
+		await ana.get_tree().process_frame
+	return true
+
+
+## Videoda bu anın süresi boyunca oynanan; süre dolunca sahne kendiliğinden değişir.
+static func canlandir(oyun: KabukOyunu, _an: String, saniye: float) -> void:
+	var ana: Ana = oyun
+	for hamle: int in int(saniye / HAMLE_ARASI):
+		await ana.get_tree().create_timer(HAMLE_ARASI, true, false, true).timeout
+		if ana.tur.bitti_mi():
+			return
+		_dokun(ana)
+
+
+## Öne çıkan görsele kesilen parça, oyunun kendi biriminde.
+static func kapak_kutusu(oyun: KabukOyunu) -> Rect2:
+	var tahta: Control = oyun.get_node("Tahta")
+	return Rect2(tahta.position, tahta.size)
+
+
+static func _dokun(ana: Ana) -> void:
+	var parmak: Parmak = Parmak.new(ana)
+	var yer: Vector2 = ana.hucre_yeri(_sec(ana.tur))
+	parmak.bas(yer)
+	parmak.kaldir(yer)
+
+
+static func _sec(tur: {{ ozellik_sinif }}) -> int:
+	return Strateji.new("acgozlu", TOHUM).sec(tur)

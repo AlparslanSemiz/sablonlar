@@ -1,0 +1,20 @@
+# Türkçe mağaza metni. Sınırlar ve eksikler: `gorev magaza metin`. "YAZ:" ile başlayan metin
+# doldurulmamıştır, `yayin-hazir` kırmızı kalır.
+
+[metin]
+ad = "YAZ: mağazadaki ad"                 # Google Play ve App Store: 30 karakter
+alt_baslik = "YAZ: App Store alt başlığı" # 30 karakter
+kisa = "YAZ: tek cümle, oyunda ne yapılır"        # Google Play: 80 karakter
+tanitim = "YAZ: App Store tanıtım metni"          # 170 karakter
+anahtar = "YAZ:,virgülle,ayrılmış"        # App Store: 100 bayt, virgülden sonra boşluk yok
+yenilik = "İlk sürüm."                    # 500 karakter
+# 4000 karakter, düz metin
+uzun = """
+YAZ: ne yapılır, neden keyifli, oyunda neler var.
+"""
+
+# Ekran görüntülerinin ve videonun yazıları, mağazadaki sırayla. Sahneler: tests/robot/magaza_anlari.gd
+[anlar]
+grup = "En büyük grubu bul"
+patlama = "Hepsini birden patlat"
+tur = "Yirmi hamle, iyi kullan"

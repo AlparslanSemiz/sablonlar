@@ -1,0 +1,436 @@
+"""Yayin kitinin birim testleri: metin sinirlari, gizlilik, gorsel ve video kunyesi (Godot'suz)."""
+
+from __future__ import annotations
+
+import json
+import re
+import struct
+import subprocess
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from {{ arac_paketi }} import ayar, gizlilik, hazirlik, kapi, magaza, magaza_metni, magaza_video
+from {{ arac_paketi }} import godot as gd
+
+KOK = Path(__file__).resolve().parents[2]
+HEPSI = tuple(ayar.PARCALAR)
+TAM = {
+    "ad": "Örnek: Taş Oyunu",
+    "alt_baslik": "Taşları patlat",
+    "kisa": "Aynı renkli taşları bul ve patlat.",
+    "tanitim": "Yirmi hamlede en çok puan.",
+    "anahtar": "taş,bulmaca,renk",
+    "yenilik": "İlk sürüm.",
+    "uzun": "Taşları patlat.",
+}
+ANLAR = {"bir": "Grubu bul", "iki": "Hepsini patlat", "uc": "Hamleni say"}
+GENEL = {
+    "yayinci": "Örnek Yayıncı",
+    "eposta": "destek@example.com",
+    "gizlilik_adresi": "https://example.com/gizlilik",
+    "destek_adresi": "https://example.com/destek",
+    "yururluk": "2027-01-15",
+    "one_cikan": "bir",
+}
+
+
+def toml(veri: dict[str, object]) -> str:
+    return "".join(f"{ad} = {json.dumps(v, ensure_ascii=False)}\n" for ad, v in veri.items())
+
+
+def yaz(dil: str, metin: dict[str, str] | None = None, anlar: dict[str, str] | None = None) -> None:
+    govde = f"[metin]\n{toml({**TAM, **(metin or {})})}[anlar]\n{toml(anlar or ANLAR)}"
+    Path(f"magaza/{dil}.toml").write_text(govde, encoding="utf-8")
+
+
+def genel_yaz(ek: str = "", **degisen: object) -> None:
+    video = '[video]\ntanitim_sn = 18\nsosyal_sn = 8\nsosyal = "iki"\n'
+    magaza_metni.AYAR.write_text(toml({**GENEL, **degisen}) + video + ek, encoding="utf-8")
+
+
+def oyun_yaz(acik: tuple[str, ...] = ("titresim",), diller: str = '["en", "tr"]') -> None:
+    parcalar = "".join(f"{ad} = {str(ad in acik).lower()}\n" for ad in HEPSI)
+    Path(ayar.DOSYA).write_text(
+        '[oyun]\nad = "Örnek"\nkimlik = "com.example.ornek"\nsurum = "1.0.0"\nsurum_kodu = 3\n'
+        f'yon = "dikey"\ndiller = {diller}\n[parcalar]\n{parcalar}',
+        encoding="utf-8",
+    )
+
+
+@pytest.fixture(autouse=True)
+def oyun(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    Path("magaza").mkdir()
+    oyun_yaz()
+    genel_yaz()
+    yaz("en")
+    yaz("tr")
+
+
+# --- Metin ---
+
+
+def test_tam_metin_temiz() -> None:
+    assert magaza_metni.eksikler() == []
+
+
+@pytest.mark.parametrize(("alan", "sinir"), magaza_metni.SINIRLAR.items())
+def test_sinirdaki_metin_gecer_bir_fazlasi_kapiyi_kirar(alan: str, sinir: int) -> None:
+    yaz("tr", {alan: "ş" * sinir})
+    assert magaza_metni.sinir_hatalari() == [], "karakter sayilir, bayt degil"
+    yaz("tr", {alan: "ş" * (sinir + 1)})
+    assert magaza_metni.sinir_hatalari() == [
+        f"magaza/tr.toml: {alan} {sinir + 1} karakter, sinir {sinir}"
+    ]
+
+
+def test_apple_anahtari_bayt_sayar() -> None:
+    yaz("tr", {"anahtar": "ş" * 50})
+    assert magaza_metni.sinir_hatalari() == []
+    yaz("tr", {"anahtar": "ş" * 50 + "a"})
+    assert magaza_metni.sinir_hatalari() == ["magaza/tr.toml: anahtar 101 bayt, sinir 100"]
+
+
+@pytest.mark.parametrize(
+    "tutucu",
+    ["YAZ: ad", "‹ad›", "TODO", "[OYUN ADI]", "<DEVELOPER_NAME>", "Lorem Ipsum", "xxx", " "],
+)
+def test_bos_ve_yer_tutucu_kalan_metin_eksiktir(tutucu: str) -> None:
+    yaz("en", {"kisa": tutucu})
+    hatalar = magaza_metni.eksikler()
+    assert len(hatalar) == 1
+    assert hatalar[0].startswith("magaza/en.toml: kisa ")
+    assert magaza_metni.sinir_hatalari() == [], "kapi yazilmamis metinle kirilmaz"
+
+
+def test_yazilmamis_alan_eksiktir() -> None:
+    metin = Path("magaza/en.toml").read_text(encoding="utf-8")
+    Path("magaza/en.toml").write_text(re.sub("(?m)^uzun = .*\n", "", metin), encoding="utf-8")
+    assert magaza_metni.eksikler() == ["magaza/en.toml: uzun bos"]
+
+
+@pytest.mark.parametrize("soz", ["The best game", "#1 puzzle", "Play now", "Şimdi oyna", "En iyi"])
+def test_goruntu_yazisinda_play_in_istemedigi_soz(soz: str) -> None:
+    yaz("en", anlar={**ANLAR, "iki": soz})
+    hatalar = magaza_metni.eksikler()
+    assert len(hatalar) == 1
+    assert "Google Play bu sozu istemez" in hatalar[0]
+
+
+def test_yasak_soz_kelimenin_parcasi_degildir() -> None:
+    yaz("en", anlar={**ANLAR, "iki": "Stop the newest topping"})
+    assert magaza_metni.eksikler() == []
+
+
+@pytest.mark.parametrize(
+    ("anahtar", "neden"),
+    [
+        ("taş,ab", "en az 3 harf"),
+        ("taş,renk,taş", "yinelenen"),
+        ("taş, renk", "bosluk"),
+        ("taş,örnek", "adini tekrar"),
+    ],
+)
+def test_anahtar_kelime_kurallari(anahtar: str, neden: str) -> None:
+    yaz("tr", {"anahtar": anahtar, "ad": "Örnek"})
+    hatalar = magaza_metni.eksikler()
+    assert len(hatalar) == 1
+    assert neden in hatalar[0]
+
+
+def test_anlar_her_dilde_ayni_ad_ve_sirada() -> None:
+    yaz("tr", anlar=dict(reversed(ANLAR.items())))
+    assert magaza_metni.sinir_hatalari() == [
+        "magaza/tr.toml: [anlar] adlari ya da sirasi en ile ayni degil"
+    ]
+
+
+@pytest.mark.parametrize("kac", [2, 9])
+def test_an_sayisi_play_in_istedigi_kadar(kac: int) -> None:
+    for dil in ("en", "tr"):
+        yaz(dil, anlar={f"an{i}": f"Yazı {i}" for i in range(kac)})
+    assert len(magaza_metni.eksikler()) == 2
+
+
+def test_eksik_dosya_bozuk_toml_ve_bilinmeyen_dil_acik_soylenir() -> None:
+    Path("magaza/tr.toml").unlink()
+    assert magaza_metni.sinir_hatalari() == ["magaza/tr.toml yok"]
+    Path("magaza/tr.toml").write_text("[metin", encoding="utf-8")
+    assert magaza_metni.sinir_hatalari()[0].startswith("magaza/tr.toml: ")
+    Path("magaza/tr.toml").write_text("[metin]\nad = 3\n[anlar]\n", encoding="utf-8")
+    assert "yalniz metin" in magaza_metni.sinir_hatalari()[0]
+    oyun_yaz(diller='["en", "xx"]')
+    assert "bilinmiyor: ['xx']" in magaza_metni.sinir_hatalari()[0]
+
+
+def test_fastlane_klasoru_iki_magazanin_dil_koduyla() -> None:
+    genel_yaz()
+    magaza_metni.fastlane_yaz()
+    kok = magaza_metni.FASTLANE / "metadata"
+    assert (kok / "android/tr-TR/title.txt").read_text(encoding="utf-8") == TAM["ad"]
+    assert (kok / "android/en-US/changelogs/3.txt").read_text(encoding="utf-8") == TAM["yenilik"]
+    assert (kok / "tr/keywords.txt").read_text(encoding="utf-8") == TAM["anahtar"]
+    assert (kok / "en-US/privacy_url.txt").read_text(encoding="utf-8") == GENEL["gizlilik_adresi"]
+
+
+def test_kapi_magaza_sinirini_da_denetler() -> None:
+    assert "magaza_metni.sinir_hatalari" in Path(kapi.__file__).read_text(encoding="utf-8")
+    assert magaza_metni.sinir_hatalari(KOK) == [], "sablonun kendi metni"
+
+
+# --- Gizlilik ---
+
+
+def onayla() -> None:
+    ozet = gizlilik.ozet(ayar.oku(), magaza_metni.ayar_oku())
+    genel_yaz(f'[onay]\nozet = "{ozet}"\n')
+
+
+def test_reklamsiz_oyun_veri_toplamadigini_soyler() -> None:
+    a = ayar.oku()
+    sayfa = gizlilik.sayfa(a, GENEL)
+    assert "veri toplamaz" in sayfa
+    assert "does not collect data" in sayfa
+    assert "Titreşim izni" in sayfa
+    assert "IP adresi" not in sayfa
+    assert "‹" not in sayfa
+    assert "Data Not Collected" in gizlilik.cevaplar(a)
+    assert "veri topluyor ya da paylaşıyor mu: Hayır" in gizlilik.cevaplar(a)
+
+
+def test_reklamli_oyun_toplanani_soyler_ve_reklam_agini_ister() -> None:
+    oyun_yaz(("reklam",))
+    a, ag = ayar.oku(), '[reklam]\nag = "Örnek Ağ"\ngizlilik_adresi = "https://example.com/ag"\n'
+    assert any("[reklam] ag bos" in e for e in gizlilik.eksikler())
+    genel_yaz(ag)
+    sayfa = gizlilik.sayfa(a, magaza_metni.ayar_oku())
+    assert "Örnek Ağ" in sayfa
+    assert "IP adresini" in sayfa
+    assert "veri toplamaz" not in sayfa, "reklamli metin toplamadigini soyleyemez"
+    assert "collects no data" not in sayfa
+    cevap = gizlilik.cevaplar(a)
+    assert "veri topluyor ya da paylaşıyor mu: Evet" in cevap
+    assert "Reklam kimliği (AD_ID) kullanıyor mu: Evet" in cevap
+    assert "Not Collected" not in cevap
+    assert not any("[reklam]" in e for e in gizlilik.eksikler())
+
+
+@pytest.mark.parametrize("parca", gizlilik.SECMELI)
+def test_yalniz_acik_parcanin_bolumu_girer(parca: str) -> None:
+    kapali = gizlilik.bolumler(ayar.oku())
+    oyun_yaz((parca,))
+    acik = gizlilik.bolumler(ayar.oku())
+    assert (f"b_{parca}", (parca,)) in acik
+    assert (f"b_{parca}", (parca,)) not in kapali
+
+
+def test_izinsiz_oyun_izin_istemedigini_soyler() -> None:
+    oyun_yaz(())
+    assert ("b_izin", ("izin_yok",)) in gizlilik.bolumler(ayar.oku())
+
+
+def test_her_dilin_butun_cumleleri_var() -> None:
+    cumleler = gizlilik._cumleler()
+    assert set(cumleler["tr"]) == set(cumleler["en"])
+    alanlar = {d: {a: re.findall(r"{\w+}", c) for a, c in cumleler[d].items()} for d in cumleler}
+    assert {a: sorted(set(v)) for a, v in alanlar["tr"].items()} == {
+        a: sorted(set(v)) for a, v in alanlar["en"].items()
+    }
+
+
+def test_onay_metne_baglidir_metin_degisince_duser() -> None:
+    assert any("onaysiz" in e for e in gizlilik.eksikler())
+    onayla()
+    assert gizlilik.eksikler() == []
+    oyun_yaz(("titresim", "paylasma"))
+    assert any("onaysiz" in e for e in gizlilik.eksikler()), "yeni parca metni degistirir"
+
+
+@pytest.mark.parametrize(
+    ("alan", "deger"),
+    [
+        ("eposta", "destek"),
+        ("gizlilik_adresi", "http://example.com"),
+        ("yururluk", "15.01.2027"),
+        ("destek_adresi", ""),
+        ("yayinci", ""),
+    ],
+)
+def test_yayinci_bilgisi_eksik_ya_da_gecersiz(alan: str, deger: str) -> None:
+    onayla()
+    genel_yaz(**{alan: deger})
+    assert any(f": {alan} " in e for e in gizlilik.eksikler())
+
+
+def test_yayinci_adi_metne_kacisla_girer_ve_cumlesiz_dil_hatadir() -> None:
+    assert "A &amp; &lt;B&gt;" in gizlilik.sayfa(ayar.oku(), {**GENEL, "yayinci": "A & <B>"})
+    oyun_yaz(diller='["en", "de"]')
+    with pytest.raises(gd.GodotHatasi, match="'de'"):
+        gizlilik.sayfa(ayar.oku(), GENEL)
+
+
+# --- Gorsel ---
+
+
+def png(yol: Path, boyut: tuple[int, int], renk: int = magaza.RGB, ek: bytes = b"") -> None:
+    yol.parent.mkdir(parents=True, exist_ok=True)
+    yol.write_bytes(b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR" + struct.pack(">IIBB", *boyut, 8, renk) + ek)
+
+
+def test_boylar_magazalarin_kuralina_uyar() -> None:
+    for yon in ("dikey", "yatay"):
+        for ad, b in magaza.boylar(yon).items():
+            kisa, uzun = sorted((b.en, b.boy))
+            assert (b.en > b.boy) == (yon == "yatay"), ad
+            if b.magaza == "play":
+                assert kisa >= 1080, "oneri kosulu"
+                assert uzun * 9 == kisa * 16
+    assert (magaza.BOYLAR["iphone"].en, magaza.BOYLAR["iphone"].boy) == (1206, 2622)
+    assert (magaza.BOYLAR["ipad"].en, magaza.BOYLAR["ipad"].boy) == (2064, 2752)
+
+
+def test_kare_yollari_fastlane_duzeninde_ve_sirali() -> None:
+    yollar = magaza.kare_yollari("dikey", magaza_metni.oku("tr"))
+    adlar = {y.relative_to(magaza_metni.FASTLANE).as_posix() for y in yollar}
+    assert len(adlar) == len(magaza.BOYLAR) * len(ANLAR)
+    assert "metadata/android/tr-TR/images/phoneScreenshots/2-iki.png" in adlar
+    assert "screenshots/tr/iphone-3-uc.png" in adlar
+
+
+def test_png_boyu_alfasi_ve_agirligi() -> None:
+    yol = Path("a.png")
+    assert magaza.png_hatalari(yol, (10, 20), 100) == ["a.png yok"]
+    png(yol, (10, 20))
+    assert magaza.png_hatalari(yol, (10, 20), 100) == []
+    assert "olmali" in magaza.png_hatalari(yol, (20, 10), 100)[0]
+    assert "sinir 5" in magaza.png_hatalari(yol, (10, 20), 5)[0]
+    png(yol, (10, 20), renk=6)
+    assert "saydamlik" in magaza.png_hatalari(yol, (10, 20), 100)[0]
+    assert magaza.png_hatalari(yol, (10, 20), 100, renk=None) == []
+
+
+def test_ayni_iki_kare_kirmizidir() -> None:
+    beklenen = {Path("k/1.png"): (10, 20), Path("k/2.png"): (10, 20), Path("m/1.png"): (10, 20)}
+    for yol, boyut in beklenen.items():
+        png(yol, boyut)
+    assert magaza.kare_hatalari(beklenen) == ["k/2.png: bir oncekiyle ayni resim"]
+    png(Path("k/2.png"), (10, 20), ek=b"farkli")
+    assert magaza.kare_hatalari(beklenen) == []
+
+
+# --- Video ---
+
+KUNYE = (
+    "Duration: 00:00:18.00, start: 0\nVideo: h264 (High) (avc1), yuv420p(tv, bt709, progressive),"
+    " 886x1920 [SAR 1:1], 11000 kb/s, 30 fps\nAudio: aac (LC) (mp4a), 48000 Hz, stereo, fltp"
+)
+
+
+@pytest.mark.parametrize(
+    ("eski", "yeni"),
+    [
+        ("18.00", "16.90"),
+        ("886x1920", "720x1280"),
+        ("h264 (High)", "hevc (Main)"),
+        ("30 fps", "60 fps"),
+        ("yuv420p(tv", "yuvj420p(pc"),
+        ("stereo", "mono"),
+        ("Duration", "Yok"),
+    ],
+)
+def test_video_kunyesi(eski: str, yeni: str) -> None:
+    assert magaza_video.kunye_hatalari(KUNYE, (886, 1920), 18) == []
+    assert len(magaza_video.kunye_hatalari(KUNYE.replace(eski, yeni), (886, 1920), 18)) == 1
+
+
+@pytest.mark.parametrize(
+    ("alan", "deger"), [("tanitim_sn", 14), ("tanitim_sn", 31), ("sosyal_sn", 11)]
+)
+def test_video_suresi_sinirda_kalir(alan: str, deger: int) -> None:
+    assert magaza_video.video_ayari()["tanitim_sn"] == 18
+    metin = magaza_metni.AYAR.read_text(encoding="utf-8")
+    yeni = re.sub(rf"{alan} = \d+", f"{alan} = {deger}", metin)
+    magaza_metni.AYAR.write_text(yeni, encoding="utf-8")
+    with pytest.raises(gd.GodotHatasi, match=alan):
+        magaza_video.video_ayari()
+
+
+def test_film_ayari_hata_olsa_da_silinir(monkeypatch: pytest.MonkeyPatch) -> None:
+    gorulen = []
+
+    def kos(*_: object) -> str:
+        gorulen.append(magaza_video.EZEN.read_text(encoding="utf-8"))
+        raise gd.GodotHatasi("takildi")
+
+    monkeypatch.setattr(magaza_video, "kos", kos)
+    with pytest.raises(gd.GodotHatasi):
+        magaza_video._film("godot", {}, (886, 1920))
+    assert "window_width_override.pc=886" in gorulen[0]
+    assert not magaza_video.EZEN.exists()
+
+
+def test_ffmpeg_yoksa_neden_soylenir(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(magaza_video.shutil, "which", lambda _: None)
+    with pytest.raises(gd.GodotHatasi, match="ffmpeg yok"):
+        magaza_video.ffmpeg_bul()
+    monkeypatch.setattr(magaza_video.shutil, "which", lambda ad: ad if ad == "uvx" else None)
+    sonuc = subprocess.CompletedProcess([], 1, "", "ag yok")
+    monkeypatch.setattr(magaza_video.subprocess, "run", lambda *_, **__: sonuc)
+    with pytest.raises(gd.GodotHatasi, match="ag yok"):
+        magaza_video.ffmpeg_bul()
+
+
+# --- magaza ve yayin-hazir ---
+
+
+def test_bilinmeyen_parca_hicbir_sey_uretmez() -> None:
+    with pytest.raises(gd.GodotHatasi, match="kare'"):
+        hazirlik.uret(["gizlilik", "kare"], lambda *_: 0)
+    assert not gizlilik.SAYFA.exists()
+
+
+def test_damga_basarili_uretimde_yazilir_oyun_degisince_eskir() -> None:
+    assert hazirlik._uretilen("kareler", list) == ["uretilmedi (`magaza kareler`)"]
+    assert hazirlik.uret(["kareler"], lambda *_: 1) == 1
+    assert "uretilmedi" in hazirlik._uretilen("kareler", list)[0]
+    assert hazirlik.uret(["kareler"], lambda *_: 0) == 0
+    assert hazirlik._uretilen("kareler", list) == []
+    yaz("en", {"uzun": "Başka açıklama."})
+    assert hazirlik._uretilen("kareler", list) == [], "aciklama kareyi eskitmez"
+    Path("src").mkdir()
+    Path("src/oyun.gd").touch()
+    assert "yeniden uret" in hazirlik._uretilen("kareler", list)[0]
+    assert hazirlik.uret(["kareler"], lambda *_: 0) == 0
+    yaz("en", anlar={**ANLAR, "iki": "Başka yazı"})
+    assert "yeniden uret" in hazirlik._uretilen("kareler", list)[0]
+
+
+def test_yayin_hazir_eksik_varken_kirmizi_yokken_yesil(
+    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    monkeypatch.setattr(hazirlik, "eksikler", lambda: {"metin": [], "video": ["bir", "iki"]})
+    assert hazirlik.yayin_hazir() == 1
+    cikti = capsys.readouterr().out
+    assert "[x] metin" in cikti
+    assert "[ ] video\n      - bir\n      - iki" in cikti
+    assert "2 eksik" in cikti
+    monkeypatch.setattr(hazirlik, "eksikler", lambda: {"metin": []})
+    assert hazirlik.yayin_hazir() == 0
+
+
+def test_yayin_hazir_uretilen_projede_kosar(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.chdir(KOK)
+    assert len(hazirlik.eksikler()) == 6
+
+
+def test_deneme_imzali_paket_yayina_hazir_degildir(monkeypatch: pytest.MonkeyPatch) -> None:
+    paket = Path("oyun.aab")
+    monkeypatch.setattr(hazirlik.yayin, "yol", lambda _: paket)
+    monkeypatch.setattr(hazirlik.yayin, "denetle", lambda *_: [])
+    assert hazirlik._paket_eksikleri() == ["oyun.aab yok (`paket aab`)"]
+    for imza, kac in ((b"CN=Android Debug", 1), (b"CN=Ornek", 0)):
+        with zipfile.ZipFile(paket, "w") as z:
+            z.writestr("META-INF/ANAHTAR.RSA", imza)
+        assert len(hazirlik._paket_eksikleri()) == kac

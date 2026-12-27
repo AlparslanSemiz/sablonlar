@@ -7,7 +7,7 @@ Repo kokunden cagrilir, oyunun dizininde kosar. Python lint, sir ve is akisi kap
 CI ve ajan ayni komutu calistirir. Her gorev iz adim gunlugune (.iz/) yazilir [K37].
 {%- endif %}
 Kapi kirilirsa kod duzeltilir, esik gevsetilmez. Seviye: {{ seviye }}.
-Godot ekran acmaz: --headless, --audio-driver Dummy; yalniz `goruntu` ve `hiz` ekran disi pencere acar.
+Godot ekran acmaz: --headless, --audio-driver Dummy; yalniz `goruntu`, `hiz` ve `magaza` ekran disi pencere acar.
 Godot yoksa kirmizi; yalniz GODOT_YOKSA_ATLA=1 iken acik "atlandi: godot yok" mesajiyla atlanir.
 `icerik` icin ayni kural: Android kurulu degilse kirmizi, ANDROID_YOKSA_ATLA=1 iken acik mesaj.
 """
@@ -26,7 +26,7 @@ import iz
 
 {% else %}
 {% endif -%}
-from . import ayar, kapi, olcme, robot, telefon, yayin
+from . import ayar, hazirlik, kapi, olcme, robot, telefon, yayin
 from . import godot as gd
 
 PROJE = Path(__file__).resolve().parents[1]
@@ -229,6 +229,15 @@ def gorev_ayar(_: Sequence[str]) -> int:
     return 0
 
 
+def gorev_magaza(args: Sequence[str]) -> int:
+    """Magaza kareleri, one cikan gorsel, simge, video, metin, gizlilik: build/magaza. Yuklemez."""
+    return hazirlik.uret(args, godotlu)
+
+
+def gorev_yayin_hazir(_: Sequence[str]) -> int:
+    return hazirlik.yayin_hazir()
+
+
 def gorev_surum(args: Sequence[str]) -> int:
     """`surum` yazar; `surum 1.2.0` surumu degistirir, kodu bir artirir (ayni surum: yalniz kod)."""
     simdi = ayar.surum_artir(args[0]) if args else ayar.oku()
@@ -310,6 +319,8 @@ ISLEVLER: Mapping[str, Callable[[Sequence[str]], int]] = {
     "ikon": gorev_ikon,
     "ayar": gorev_ayar,
     "surum": gorev_surum,
+    "magaza": gorev_magaza,
+    "yayin-hazir": gorev_yayin_hazir,
     "telefon": gorev_telefon,
     "yayinla": gorev_yayinla,
 }

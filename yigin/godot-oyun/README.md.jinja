@@ -21,6 +21,8 @@ Mobil öncelikli Godot 4.8 oyunu; aynı koddan Android, Windows (Steam yolu), Li
 | `… paket aab` · `… paket aab --deneme` | Google Play paketi (Gradle; ilk koşu dakikalar sürer), yayın anahtarıyla · deneme anahtarıyla |
 | `… ikon` | `icon.svg`den bütün boylar, `build/ikon/`; `paket` kendisi çağırır |
 | `… paket [android] [windows] [linux] [web]` | `build/<kanal>/`; ad verilmezse dördü. Android deneme imzalıdır, mağazaya gitmez. Bu makinenin paketi (Windows ya da Linux) bir kez başsız açılır: hata ya da sınama satırı yazarsa kırmızı |
+| `… magaza` · `… magaza kareler` | Mağaza kiti, `build/magaza/`: ekran görüntüleri, öne çıkan görsel, simge, video, metin, gizlilik · yalnız adı verilen parça (`gizlilik`, `kareler`, `kapak`, `video`, `metin`). Ekranı olan makinede; hiçbir şey yüklemez |
+| `… yayin-hazir` | Yayından önce kalan eksiklerin tek listesi; eksik varken kırmızı |
 | `… telefon` | Web sürümünü derler ve aynı Wi-Fi'daki telefona HTTPS ile sunar |
 | `… yayinla` | itch.io komutlarını yalnız yazdırır; yayın geri alınamaz, `--onayla` ile insan koşar |
 
@@ -105,6 +107,25 @@ Deneme paketi logcat'e `KABUK ` ile başlayan satırlar yazar (`adb logcat -s go
 
 Tur hamleden sonra, ekran değişince ve arkaya geçince yazılır; oyun öndeyken zorla kapatılırsa en çok son çeyrek saniye gider.
 
+## Mağaza kiti
+
+Üç dosya oyunundur, `copier update` dokunmaz:
+
+- `magaza/<dil>.toml`: ad, kısa ve uzun açıklama, anahtar kelimeler; `[anlar]`da ekran görüntülerinin yazıları, mağazadaki sırayla.
+- `tests/robot/magaza_anlari.gd`: her anın sahnesi. `durum(an)` kayıtlı durumu verir (oyunun kendi `durum()` biçimi), `hazirla` kareyi getirir, `canlandir` videoda oynar, `kapak_kutusu` öne çıkan görsele kesilen parçayı söyler.
+- `magaza/magaza.toml`: yayıncı adı, adresler, video süreleri ve **sahibin onay kutusu**.
+
+| Çıktı | Ölçü |
+|---|---|
+| `fastlane/metadata/android/<dil>/images/` | telefon ve 7 inç 1080x1920, 10 inç 1440x2560, `featureGraphic.png` 1024x500, `icon.png` 512 |
+| `fastlane/screenshots/<dil>/` | iPhone 1206x2622 (zorunlu) ve 1320x2868, iPhone Duo 1398x2034 ve 2007x2853, iPad 2064x2752 (iPad'de zorunlu) |
+| `video/tanitim-<dil>.mp4`, `video/sosyal-<dil>.mp4` | 886x1920, 15-30 sn · 1080x1920, 6-10 sn; H.264, 30 kare/sn, sesli |
+| `gizlilik.html`, `veri-guvenligi.md` | `oyun.toml`daki açık parçalardan; reklam kapalıysa "veri toplanmaz" |
+
+Klasör düzeni [fastlane](https://docs.fastlane.tools/actions/supply/)'indir: elle yüklerken dosyayı bulmak kolay, ileride otomatik yükleme isterse hazır. Kare oyunun gerçek ekranıdır, küçültülmez: oyun başlığın bandını çentik sanıp altına yerleşir. Bu yüzden oyunun ana sahnesinde `guvenli_oku` değişkeni kalmalıdır. Yatay oyunda ölçüler yan yatar.
+
+Karakter sınırını aşan metin `kapi`yi, boş ya da `YAZ:` kalan metin `magaza metin` ile `yayin-hazir`i kırar. Gizlilik metni hukuki beyandır: sahip `gizlilik.html` ve `veri-guvenligi.md`yi okur, doğruysa komutun yazdığı özeti `[onay]`a kendi koyar; metin değişirse onay düşer. Video için `ffmpeg` PATH'te yoksa `uvx` sabit sürümünü bir kez indirir.
+
 ## Örneği kendi oyununla değiştir
 
 | Dosya | Ne olur |
@@ -122,9 +143,10 @@ Tur hamleden sonra, ekran değişince ve arkaya geçince yazılır; oyun öndeyk
 | `src/ana/acilis.tscn` | Kabuğun paleti, menünün arkası, menüde görünen ad (`oyun_adi`; telefondaki ad `oyun.toml`) |
 | `tests/unit/mantik/test_{{ ozellik_py }}.gd` | Kendi kural testlerin; her `src/mantik` sınıfı bir testte geçer |
 | `tests/unit/sahne/test_ana.gd`, `test_yerlesim.gd` | Kendi parçaların; 48 dp hedef, 12 sp yazı, çentik ve tek dokunma sinyali sınavı kalır |
-| `tests/unit/sahne/test_kabuk_ekranlari.gd` | Yalnız `test_oyunun_yazilari_her_dilinde_sigar`: kendi yazıların. Öteki kabuk testleri aynen kalır |
+| `tests/unit/sahne/test_kabuk_ekranlari.gd` | Yalnız `_oyunun_yazilari_sigar`: oyununun yazı taşıyan durumları (burada tur sürerken ve bitince). Sahte uzun çeviri aynı durumlarda 360 ve 320 genişlikte koşar. Öteki kabuk testleri aynen kalır |
 | `tests/unit/sahne/test_yarim_tur.gd` | Kendi hamlen ve kendi yeni tur düğmen: çöken oyun aynı turla sürer |
 | `tests/robot/strateji.gd` | Kendi stratejilerin ve denge sınırın (`EN_AZ_PUAN`, `EN_COK_PUAN`). **Oyuncunun yapabildiği her hamle türünü** en az bir strateji oynar: altın iz yalnız oynananı korur. Sonra `robot --iz-yaz --neden "<metin>"` |
+| `magaza/*.toml`, `tests/robot/magaza_anlari.gd` | Kendi mağaza metnin ve anların |
 | `tests/robot/goruntu.gd` | Yalnız görüntüden önce oynanan hamleler |
 
 Robot (`tests/robot/robot.gd`) kural sınıfından şunu ister: `_init(tohum: int)`, `puan: int`, `bitti_mi() -> bool`, `oyna(hamle) -> bool` (geçersiz hamle `false`), `iz() -> String` (turun tam durumu). `Strateji.sec(tur)` sıradaki hamleyi döner. Sınıf adı değişince `robot.gd`deki ad da değişir.
@@ -145,7 +167,8 @@ Kendi oyununu yazmış ürün `copier update` sonrası sırayla:
 4. `Input.vibrate_handheld` yerine `Titretici.vur`, `Ayarlar.DILLER` yerine `Ayarlar.diller`.
 5. `SesHavuzu`, `SesUretici`, `Sacinti`, `SacintiBicimi`, `Sarsinti` ve `Tane` kalktı: yerlerine `KabukSesi`, dosya sesleri ve Juicee efektleri (örnek `src/ana/tepki.gd`). Kendi benzer sınıfın varsa kalabilir. `oyun.toml` `[eklentiler]`e `gecis`, `juicee` ve `sound_manager` için `"hep"` yaz, `varliklar.toml`a gelen `[[eklenti]]` ve ses kayıtlarını al, `acilis.tscn`ye `tik` ver.
 6. `icon.svg`yi 108 birimlik iki katmana böl; `ikon` koş ve `build/ikon/`a bak.
-7. `kontrol`.
+7. `magaza/*.toml` ve `tests/robot/magaza_anlari.gd` bir kez gelir: anları kendi kural sınıfınla yaz. Ana sahnenin `guvenli_oku` değişkeni yoksa ekle.
+8. `kontrol`.
 
 ## Açık işler
 

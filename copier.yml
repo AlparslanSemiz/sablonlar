@@ -14,6 +14,9 @@ _skip_if_exists:
   - tests/robot/altin_iz.txt.xz
   # Oyunun ayarı: cevaplar yalnız ilk değeri verir, sonrası oyun.toml'dadır.
   - oyun.toml
+  # Mağaza metni, anları ve sahibin onayı oyunundur.
+  - magaza/*.toml
+  - tests/robot/magaza_anlari.gd
 # Çekirdekte defter yok (kararlar docs/adr/): dosya üretilmez, eski üründeki dolu defteri update silmez.
 _exclude:
   - "{% if seviye == 'cekirdek' %}iz/defter.jsonl{% endif %}"
