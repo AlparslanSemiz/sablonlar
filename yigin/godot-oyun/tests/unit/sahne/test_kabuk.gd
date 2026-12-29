@@ -105,10 +105,12 @@ func test_bastan_basla_onay_ister() -> void:
 
 func test_cift_dokunusun_ikincisi_yeni_ekrana_gecmez() -> void:
 	ac()
+	Engine.time_scale = 0.01  # dolu makinede kareler uzar, kilit dokunuştan önce açılmasın
 	kabuk._on_istendi(KabukArayuzu.Istek.DURAKLAT)
 	await wait_process_frames(2)
 	await dokun_hemen("KABUK_DEVAM")
 	assert_eq(_ekran_adi(), "DURAKLAT", "ekran yeni açıldı")
+	Engine.time_scale = 1.0
 	await dokun("KABUK_DEVAM")
 	assert_eq(_ekran_adi(), "OYUN")
 
