@@ -172,6 +172,12 @@ Kendi oyununu yazmış ürün `copier update` sonrası sırayla:
 10. `oyun.toml` `[parcalar]`a `gunluk = false` ekle, `ayar` koş. Oyunun yeni tur düğmesini `yeni_tur_iste`ye bağla. `src/ana/ogretme_adimlari.gd` bir kez gelir: `ana.gd`de `_ogretme`yi kur (örnekteki gibi) ya da adımları boş bırakıp `test_ogretme.gd`yi sil.
 11. `kontrol`.
 
+### godot-oyun: v0.10.0'a geçiş
+
+1. `src/his`te yeni sınıf adları var: `rakip` cevabı evetse `Arama` ve `RakipIsci`, `kip_secimi` evetse `KipSecici`. Oyunun aynı adlı kendi dosyası varsa güncellemeden **önce** sil (yukarıda 4. madde).
+2. `test_yazi.gd` kırmızıysa oyunun yazı tipi yedi dilin harflerini taşımıyordur: `palet.tres`teki yazıya `latin-ext` dosyasını `fallbacks` olarak ekle.
+3. İki kişilik oyunda kurala `kazanan() -> int` ekle; robot kazanma paylarını yazar.
+
 ## Yeniden kullanılır iş akışları
 
 Ürünlerin `ci.yml` dosyası bunları `AlparslanSemiz/sablonlar/.github/workflows/<ad>.yml@<etiket>` ile çağırır:
