@@ -17,6 +17,21 @@ _skip_if_exists:
   # Mağaza metni, anları ve sahibin onayı oyunundur.
   - magaza/*.toml
   - tests/robot/magaza_anlari.gd
+  # Oyunun baştan yazdığı örnek dosyalar (ürün README'si "Örneği kendi oyununla değiştir"): yalnız ilk
+  # üretimde gelir. Birleştirmek işe yaramaz: aynı adla başka kod, her güncellemede çakışma çıkarırdı.
+  # `kapi` ve testler yeni sürümün istediğini söyler.
+  - icon.svg
+  - src/ana/*
+  - src/gorunum/*
+  - src/mantik/{{ ozellik_py }}.gd*
+  - tests/unit/mantik/test_{{ ozellik_py }}.gd*
+  - tests/unit/mantik/test_web_esligi.gd*
+  - tests/unit/sahne/test_ana.gd*
+  - tests/unit/sahne/test_tepki.gd*
+  - tests/unit/sahne/test_yerlesim.gd*
+  - tests/robot/strateji.gd*
+  - tests/veri/web_izi.json
+  - varlik/ses/*
 # Çekirdekte defter yok (kararlar docs/adr/): dosya üretilmez, eski üründeki dolu defteri update silmez.
 _exclude:
   - "{% if seviye == 'cekirdek' %}iz/defter.jsonl{% endif %}"
@@ -35,6 +50,11 @@ _exclude:
   - "{% if yer == 'lonca' %}/LICENSE{% endif %}"
   - "{% if yigin == 'godot-oyun' and yer != 'lonca' %}/__init__.py{% endif %}"
   - "{% if yigin == 'godot-oyun' and yer != 'lonca' %}/scripts/__main__.py{% endif %}"
+  # Web eşliği yalnız web'den taşınan oyunda (betikler/ozet.py KOSULLAR ile aynı).
+  - "{% if yigin == 'godot-oyun' and not web_eslik %}/src/mantik/es_zar.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/unit/mantik/web{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/unit/mantik/test_web_esligi.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/veri{% endif %}"
 
 # Lonca kipinde üretimden sonra: yapıştırılacak kayıtlar (Lonca'nın kontrolü kayıtsız modülde kırmızıdır).
 _message_after_copy: |
@@ -215,6 +235,14 @@ uygulama_kimligi:
     {% if not (uygulama_kimligi | regex_search('^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$')) %}
     Paket kimliği ters alan adı olmalı (ör. com.ornek.oyun): küçük harf, rakam, _ ve nokta.
     {% endif %}
+
+web_eslik:
+  type: bool
+  help: >-
+    Oyun web'den mi taşınıyor? Evet: web oyunlarının tohumlu üreteci (EsZar), web kuralının altın kaydını yazan
+    betik ve kaydı Godot'da yeniden oynayan eşlik testi gelir
+  default: false
+  when: "{{ yigin == 'godot-oyun' }}"
 
 godot_render:
   type: str

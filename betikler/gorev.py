@@ -37,7 +37,7 @@ VARSAYILAN_ADIMLAR = "uret,kur,kontrol,kir,update,eski,onceki"
 PYTEST_SURUM = "9.1.1"  # ortak/iz Python testleri (uvx)
 E2E_KOMBINASYONLARI = ("vite-react-urun", "astro-site-urun", "hono-ssr-urun")
 E2E_YIGINLARI = ("vite-react", "astro-site", "hono-ssr")
-YENI_ANAHTARLAR = ("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil", "godot_render", "itch_hedef", "uygulama_kimligi")
+YENI_ANAHTARLAR = ("profiller", "moduller", "alt_alan", "masaustu", "site_sorumlu", "site_adres", "ana_dil", "godot_render", "itch_hedef", "uygulama_kimligi", "web_eslik")
 YENI_DOSYALAR = ("worker-configuration.d.ts", "docs/openapi.json", ".size-limit.json")
 GIT_AYAR = [
     "-c", "user.name=sablon test", "-c", "user.email=sablon@example.invalid",
