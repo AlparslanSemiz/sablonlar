@@ -5,6 +5,7 @@
 // Çekirdeğin dışa verdiği:
 //   yeni(tohum) -> { hamleler(), oyna(hamle), bitti(), ozet() }
 //   TURLER ve hamleTuru(hamle)   isteğe bağlı: kayıtta hiç geçmeyen hamle türü kırmızıdır
+//   SENARYOLAR = [{ tohum, hamleler }]   isteğe bağlı: rastgele oyunda çıkmayan durum (ör. beraberlik) elle oynanır
 // Hamle ve özet JSON'a girebilen, kısa değerlerdir: kimlik, zaman ve metin koyma.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -23,16 +24,16 @@ function dur(neden) {
 const kopya = (deger) =>
   JSON.parse(JSON.stringify(deger, (ad, v) => (typeof v === 'number' && !Number.isFinite(v) ? dur(`${ad} sayı değil: ${v}`) : v)));
 
-function oynat(cekirdek, tohum, gecen) {
+function oynat(cekirdek, tohum, gecen, senaryo) {
   const tur = cekirdek.yeni(tohum);
   const bas = kopya(tur.ozet());
   const adimlar = [];
   let sec = tohum; // hamleyi seçen üreteç oyununkinden ayrıdır
-  while (!tur.bitti() && adimlar.length < EN_COK_ADIM) {
+  while (!tur.bitti() && adimlar.length < (senaryo?.length ?? EN_COK_ADIM)) {
     const hamleler = kopya(tur.hamleler());
     if (!hamleler.length) dur(`tohum ${tohum}: tur bitmedi ama hamle yok`);
     sec = (Math.imul(sec, 1103515245) + 12345) >>> 0;
-    const hamle = hamleler[(sec >>> 16) % hamleler.length];
+    const hamle = senaryo ? senaryo[adimlar.length] : hamleler[(sec >>> 16) % hamleler.length];
     gecen.add(cekirdek.hamleTuru?.(hamle));
     tur.oyna(hamle);
     adimlar.push({ hamleler, hamle, ozet: kopya(tur.ozet()) });
@@ -45,6 +46,7 @@ if (!yol) dur('kullanım: node web_izi_uret.mjs <çekirdek.mjs> [--bak]');
 const cekirdek = await import(pathToFileURL(resolve(yol)));
 const gecen = new Set();
 const turlar = TOHUMLAR.map((tohum) => oynat(cekirdek, tohum, gecen));
+for (const s of cekirdek.SENARYOLAR ?? []) turlar.push(oynat(cekirdek, s.tohum, gecen, s.hamleler));
 const eksik = (cekirdek.TURLER ?? []).filter((tur) => !gecen.has(tur));
 if (eksik.length) dur(`hiç oynanmayan hamle türü: ${eksik.join(', ')}`);
 if (!turlar.some((t) => t.bitti)) dur(`${EN_COK_ADIM} adımda hiçbir tur bitmedi: bitiş kuralı sınanmaz`);

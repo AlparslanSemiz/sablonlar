@@ -52,6 +52,13 @@ _exclude:
   - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/unit/mantik/web{% endif %}"
   - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/unit/mantik/test_web_esligi.gd*{% endif %}"
   - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/veri{% endif %}"
+  # Bilgisayar rakibi ile kip seçimi yalnız isteyen oyunda (betikler/ozet.py KOSULLAR ile aynı).
+  - "{% if yigin == 'godot-oyun' and not rakip %}/src/his/mantik/arama.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/src/his/rakip_isci.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/tests/unit/mantik/his/test_arama.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/tests/unit/sahne/test_rakip_isci.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not kip_secimi %}/src/his/kip_secici.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not kip_secimi %}/tests/unit/sahne/test_kip_secici.gd*{% endif %}"
 
 # Lonca kipinde üretimden sonra: yapıştırılacak kayıtlar (Lonca'nın kontrolü kayıtsız modülde kırmızıdır).
 _message_after_copy: |
@@ -238,6 +245,20 @@ web_eslik:
   help: >-
     Oyun web'den mi taşınıyor? Evet: web oyunlarının tohumlu üreteci (EsZar), web kuralının altın kaydını yazan
     betik ve kaydı Godot'da yeniden oynayan eşlik testi gelir
+  default: false
+  when: "{{ yigin == 'godot-oyun' }}"
+
+rakip:
+  type: bool
+  help: >-
+    İki kişilik oyunda bilgisayar rakibi olacak mı? Evet: ekranı dondurmayan arama gelir (Arama: derinleşen
+    alfa-beta, tahta bütçesi, iptal; RakipIsci: ayrı iş parçacığı, olmayan webde dilimli hesap)
+  default: false
+  when: "{{ yigin == 'godot-oyun' }}"
+
+kip_secimi:
+  type: bool
+  help: Ekranda kip ve zorluk seçimi (iki kişi, kolay, orta, zor gibi yan yana düğmeler) gelsin mi?
   default: false
   when: "{{ yigin == 'godot-oyun' }}"
 

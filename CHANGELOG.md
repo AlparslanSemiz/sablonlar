@@ -8,6 +8,11 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 İlk taşınan oyunun eksikleri: iki kişilik oyunlar, bilgisayar rakibi ve güvenli bozma testi.
 
 - **godot-oyun:** `boz` projenin geçici kopyasında koşar; yarıda kesilse de çalışma ağacında bozuk dosya kalmaz. `--is n` aynı anda açılan Godot sayısını seçer (öntanım en çok 4). Kod `olcme.py`den `bozma.py`ye ayrıldı.
+- **godot-oyun:** yeni soru `rakip` (öntanım hayır): `Arama` (derinleşen alfa-beta, tahta bütçesi, iptal) ve `RakipIsci` (ayrı iş parçacığı; iş parçacığı olmayan webde kareler arasında dilimli hesap, aynı hamle).
+- **godot-oyun:** yeni soru `kip_secimi` (öntanım hayır): `KipSecici`, yan yana kip ve zorluk düğmeleri.
+- **godot-oyun, `web_eslik`:** web çekirdeği `SENARYOLAR` verirse altın kayda elle seçilmiş turlar da girer (rastgele oyunda çıkmayan beraberlik gibi).
+- **godot-oyun:** `test_yazi.gd` oyunun yazı tipinde en, tr, de, pt-BR, es, fr ve pl harflerini arar. Kendi yazı tipi dar olan ürün güncellemeden sonra kırmızı olur; `latin-ext` dosyasını `fallbacks`a ekler.
+- **godot-oyun:** `robot` iki kişilik oyunu tanır (`kazanan()`): kazanma paylarını yazar, isteğe bağlı `EN_COK_FARK`ı denetler. `puan`ı olmayan kuralda hamle sayısını ölçer. `goruntu` tanelerin durulmasını bekler.
 
 ## v0.9.0 (2026-12-29)
 

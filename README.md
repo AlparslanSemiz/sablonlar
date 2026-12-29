@@ -52,6 +52,8 @@ Sorular:
 | `yer` | godot-oyun: `ayri-repo` (öntanım) ya da `lonca` (Lonca'da `urunler/<ad, - yerine _>/`; iç içe pyproject, uv.lock, .github, lefthook, `iz/`, `docs/` üretilmez) |
 | `uygulama_kimligi` | godot-oyun: Android paket kimliği; mağazada ilk yayından sonra değişmez |
 | `web_eslik` | godot-oyun: web'den taşınan oyuna web üreteci, altın kayıt betiği ve eşlik testi (öntanım hayır) |
+| `rakip` | godot-oyun: iki kişilik oyuna bilgisayar rakibinin araması ve ekranı dondurmayan işçisi (öntanım hayır) |
+| `kip_secimi` | godot-oyun: yan yana kip ve zorluk düğmeleri (öntanım hayır) |
 | `godot_render` | godot-oyun: `gl_compatibility` (öntanım; web dahil her hedefte aynı görüntü), `mobile` (Vulkan) ya da `forward_plus` (gelişmiş 3D ışık) |
 | `itch_hedef` | godot-oyun: butler hedefi `kullanici/oyun`; öntanım `‹itch-kullanici›/<ad>` yer tutucusu, doldurulana kadar `yayinla` reddeder |
 | `ana_dil`, `site_sorumlu`, `site_adres` | astro-site: ana dil (hreflang x-default), Impressum/Datenschutz sorumlusu ve adresi. Öntanım `‹...›` yer tutucusudur; şablonda gerçek kişisel bilgi yoktur ve `mimari_denetim` yer tutucuyu (ve wrangler'daki gerçek `account_id`/`database_id` ile gerçek e-posta desenini) kırmızı sayar |

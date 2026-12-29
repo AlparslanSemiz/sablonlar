@@ -45,6 +45,11 @@ KOSULLAR = {
     "yer == 'lonca'": (f"{ARAC}/__main__.py",),
     "yer != 'lonca'": ("iz/*",),
     "web_eslik": ("src/mantik/es_zar.gd", "tests/unit/mantik/web/*", "tests/veri/*"),
+    "rakip": (
+        *("src/his/mantik/arama.gd", "src/his/rakip_isci.gd"),
+        *("tests/unit/mantik/his/test_arama.gd", "tests/unit/sahne/test_rakip_isci.gd"),
+    ),
+    "kip_secimi": ("src/his/kip_secici.gd", "tests/unit/sahne/test_kip_secici.gd"),
 }
 BAS = """\
 {#- Elle yazılmaz: `python3 betikler/ozet.py` -#}

@@ -5,6 +5,8 @@ extends SceneTree
 const TOHUM: int = 7
 const HAMLE: int = 5
 const BEKLE: int = 5
+## Hamlelerin taneleri ve kayan parçalar durulur, tahta açık kalır.
+const DURULMA: float = 1.5
 
 
 func _initialize() -> void:
@@ -19,6 +21,7 @@ func _cek() -> void:
 	var strateji: Strateji = Strateji.new("acgozlu", TOHUM)
 	for sira: int in HAMLE:
 		ana._on_hucre_secildi(strateji.sec(ana.tur))
+	await create_timer(DURULMA).timeout
 	for kare: int in BEKLE:
 		await process_frame
 	await RenderingServer.frame_post_draw

@@ -1,6 +1,8 @@
 extends SceneTree
 ## Robot oyuncu: sahnesiz, tohumlu turlar oynar; bütün stratejiler tek süreçte, strateji başına bir
-## JSON satırı. godot --headless -s tests/robot/robot.gd -- <strateji başına tur>
+## JSON satırı. Kuralın `kazanan() -> int` işlevi varsa (0, 1; -1 berabere) oyun iki kişiliktir: iki
+## tarafı da strateji oynar, kazanma payları da ölçülür. Kuralın `puan`ı yoksa puan hamle sayısıdır.
+## godot --headless -s tests/robot/robot.gd -- <strateji başına tur>
 
 const EN_COK_ADIM: int = 2000
 ## Bu tohumlara dek her adım da yazılır; robot.py saklanan altın izle karşılaştırır.
@@ -8,6 +10,8 @@ const IZ_TOHUMU: int = 10
 
 var _takilan: int = 0
 var _puan: int = 0
+## İki kişilik oyunda başlayanın, ötekinin kazandığı ve berabere biten tur; tek kişilikte boş.
+var _kazanma: PackedInt32Array = []
 
 
 func _initialize() -> void:
@@ -20,6 +24,7 @@ func _initialize() -> void:
 func _olc(ad: String, adet: int) -> void:
 	_takilan = 0
 	_puan = 0
+	_kazanma = []
 	var izler: Dictionary[String, bool] = {}
 	for tohum: int in range(1, adet + 1):
 		var durumlar: PackedStringArray = _oyna(ad, tohum)
@@ -34,6 +39,8 @@ func _olc(ad: String, adet: int) -> void:
 		"puan": _puan,
 		"en_az": Strateji.EN_AZ_PUAN[ad],
 		"en_cok": Strateji.EN_COK_PUAN[ad],
+		"kazanma": _kazanma,
+		"en_cok_fark": _en_cok_fark(ad),
 		"iz": "".join(izler.keys()).sha256_text(),
 	}
 	print("ROBOT ", JSON.stringify(ozet))
@@ -44,12 +51,34 @@ func _oyna(ad: String, tohum: int) -> PackedStringArray:
 	var tur: {{ ozellik_sinif }} = {{ ozellik_sinif }}.new(tohum)
 	var strateji: Strateji = Strateji.new(ad, tohum)
 	var durumlar: PackedStringArray = [tur.iz()]
+	var baslayan: int = _sayi(tur, &"sira", 0)
 	for adim: int in EN_COK_ADIM:
 		if tur.bitti_mi():
-			_puan += tur.puan
+			_bitir(tur, durumlar.size() - 1, baslayan)
 			return durumlar
 		if not tur.oyna(strateji.sec(tur)):
 			break
 		durumlar.append(tur.iz())
 	_takilan += 1
 	return durumlar
+
+
+func _bitir(tur: RefCounted, hamle: int, baslayan: int) -> void:
+	_puan += _sayi(tur, &"puan", hamle)
+	if not tur.has_method(&"kazanan"):
+		return
+	_kazanma.resize(3)
+	var kazanan: int = tur.call(&"kazanan")
+	_kazanma[2 if kazanan < 0 else int(kazanan != baslayan)] += 1
+
+
+## Kuralda bu ad yoksa `yoksa`.
+func _sayi(tur: RefCounted, ad: StringName, yoksa: int) -> int:
+	return tur.get(ad) if ad in tur else yoksa
+
+
+## İsteğe bağlı sınır: `Strateji.EN_COK_FARK`, yüzde puanı.
+func _en_cok_fark(ad: String) -> Variant:
+	var sabitler: Dictionary = (Strateji as Script).get_script_constant_map()
+	var sinirlar: Dictionary = sabitler.get("EN_COK_FARK", {})
+	return sinirlar.get(ad)

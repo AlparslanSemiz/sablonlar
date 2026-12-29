@@ -3,6 +3,8 @@
 Kirmizi: coken surec, takilan tur, iki kosunun izinin farkli olmasi ya da birbirinin ayni turlar.
 Surec acmak pahali, tur ucuz: tur sayisi artinca surec sayisi artmaz.
 Denge siniri oyunundur: tests/robot/strateji.gd EN_AZ_PUAN ve EN_COK_PUAN; disina cikan kirmizi.
+Iki kisilik oyunda (kural `kazanan()` verir) kazanma paylari da yazilir; istege bagli EN_COK_FARK
+(yuzde puani) baslayan ile oteki arasindaki farki sinirlar.
 Altin iz: strateji basina ilk 10 tohumun adimlari saklanan dosyadakiyle ayni degilse kirmizi.
 """
 
@@ -80,6 +82,11 @@ def iz_denetle(iz: str) -> list[str]:
     return [f"kural davranisi degisti ({ipucu}): {fark}"] if fark else []
 
 
+def _paylar(olcum: Olcum) -> str:
+    """Iki kisilik oyunda baslayan / oteki / berabere yuzdesi; tek kisilikte `-`."""
+    return " / ".join(f"{100 * k / olcum['tur']:.0f}" for k in olcum.get("kazanma") or []) or "-"
+
+
 def sorunlar(ilk: Olcum, ikinci: Olcum) -> list[str]:
     ad, bulunan = ilk["ad"], []
     if ilk != ikinci:
@@ -90,6 +97,9 @@ def sorunlar(ilk: Olcum, ikinci: Olcum) -> list[str]:
     if not ilk["en_az"] <= ortalama <= ilk["en_cok"]:
         sinir = f"{ilk['en_az']}-{ilk['en_cok']}"
         bulunan.append(f"{ad}: tur basina puan {ortalama:.1f}, sinir {sinir}")
+    kazanma, sinir = ilk.get("kazanma"), ilk.get("en_cok_fark")
+    if kazanma and sinir is not None and abs(kazanma[0] - kazanma[1]) * 100 > sinir * ilk["tur"]:
+        bulunan.append(f"{ad}: baslayan ile oteki arasi yuzde {sinir}i asti: {_paylar(ilk)}")
     if ilk["farkli"] != ilk["tur"]:
         bulunan.append(f"{ad}: {ilk['tur']} turun yalniz {ilk['farkli']} tanesi farkli")
     return bulunan
@@ -103,10 +113,11 @@ def rapor(godot: str, tur: int = ONTANIM_TUR) -> int:
         (ilk, iz), (ikinci, _) = havuz.map(lambda _: _kos(godot, tur), range(2))
     sure = time.monotonic() - basla
     hatalar = iz_denetle(iz)
-    print("| strateji | tur | ortalama puan | takilan | iz |\n|---|---|---|---|---|")
+    print("| strateji | tur | ortalama puan | ilk / oteki / berabere % | takilan | iz |")
+    print("|---|---|---|---|---|---|")
     for a, b in zip(ilk, ikinci, strict=True):
-        ortalama = a["puan"] / tur
-        print(f"| {a['ad']} | {tur} | {ortalama:.1f} | {a['takilan']} | {str(a['iz'])[:12]} |")
+        olculen = f"{a['puan'] / tur:.1f} | {_paylar(a)} | {a['takilan']}"
+        print(f"| {a['ad']} | {tur} | {olculen} | {str(a['iz'])[:12]} |")
         hatalar += sorunlar(a, b)
     print(f"robot: {2 * tur * len(ilk)} tur, 2 surec, {sure:.1f} sn")
     for hata in hatalar:

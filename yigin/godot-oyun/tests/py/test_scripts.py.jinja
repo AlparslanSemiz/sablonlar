@@ -323,6 +323,19 @@ def test_boz_secenekleri_gdmutanta_gecer_bozugu_reddedilir(monkeypatch: pytest.M
             bozma.secenekler(bozuk)
 
 
+def test_robot_iki_kisilikte_kazanma_farkini_denetler() -> None:
+    olcum = {"ad": "a", "tur": 200, "farkli": 200, "takilan": 0}
+    olcum |= {"puan": 200, "en_az": 1, "en_cok": 1}
+    assert robot._paylar(olcum) == "-"
+    assert robot.sorunlar(olcum, olcum) == []
+    olcum |= {"kazanma": [120, 60, 20]}
+    assert robot._paylar(olcum) == "60 / 30 / 10"
+    assert robot.sorunlar(olcum, olcum) == [], "sinir verilmedi"
+    assert robot.sorunlar(olcum | {"en_cok_fark": 30}, olcum | {"en_cok_fark": 30}) == []
+    (sorun,) = robot.sorunlar(olcum | {"en_cok_fark": 29}, olcum | {"en_cok_fark": 29})
+    assert "60 / 30 / 10" in sorun
+
+
 def test_robot_ciktisi_strateji_basina_okunur() -> None:
     cikti = 'Godot 4.8\nROBOT {"ad": "a", "puan": 3}\nROBOT {"ad": "b", "puan": 4}\n'
     assert [o["puan"] for o in robot.olcumler(cikti)] == [3, 4]
