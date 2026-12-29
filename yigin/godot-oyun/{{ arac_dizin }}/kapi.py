@@ -37,7 +37,7 @@ HEDEFLER = {  # on ayarin adi: platformu
 }
 MANTIK_TABANI = {"RefCounted", "Resource"}  # ve src/mantik'in kendi siniflari
 TABAN = re.compile(r"\bextends\s+([^\s:]+)")
-SINIF = re.compile(r"^class_name\s+(\w+)", re.MULTILINE)
+SINIF = re.compile(r"^(?:@abstract\s+)?class_name\s+(\w+)", re.MULTILINE)
 IC_SINIF = re.compile(r"^\s*class\s+(\w+)", re.MULTILINE)
 PLATFORM = re.compile(
     r"\b(Input\w*|DisplayServer|RenderingServer|JavaScriptBridge|Engine|OS|Time)\."

@@ -452,6 +452,20 @@ def test_kapi_tohumlu_uretece_ve_yoruma_karismaz(proje: Path) -> None:
     assert kapi.denetle(proje) == []
 
 
+def test_kapi_soyut_sablon_sinifini_ve_onu_genisleten_oyunu_kabul_eder(proje: Path) -> None:
+    dosyalar = {
+        "src/mantik/arama.gd": "@abstract class_name Arama\nextends RefCounted\n",
+        "src/mantik/kural.gd": "class_name Kural\nextends Arama\n",
+        "src/his/isci.gd": "extends Node\nvar a: Arama\n",
+        "tests/unit/mantik/test_arama.gd": "extends GutTest\nvar a: Arama\nvar t: Tane\n",
+        "src/his/mantik/tane.gd": "class_name Tane\nextends RefCounted\n",
+    }
+    for ad, metin in dosyalar.items():
+        (proje / ad).parent.mkdir(parents=True, exist_ok=True)
+        (proje / ad).write_text(metin, encoding="utf-8")
+    assert kapi.denetle(proje) == []
+
+
 def test_kapi_autoload_override_yabanci_yer_ve_csharp(proje: Path) -> None:
     ayar = proje / "project.godot"
     metin = ayar.read_text(encoding="utf-8")
