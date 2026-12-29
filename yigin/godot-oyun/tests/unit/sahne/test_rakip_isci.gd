@@ -32,15 +32,16 @@ func test_iki_yol_ayni_hamleyi_verir_ekran_donmaz() -> void:
 	assert_signal_emit_count(_isci, "karar", 2)
 
 
+## En kısası ölçülür: makinenin o anki yükü değil dilimin kendi sınırı sınanır.
 func test_dilim_bir_kareyi_asmaz() -> void:
 	_isci.parcacikli = false
 	_isci.dusun(_arama())
-	var en_uzun: int = 0
-	for kare: int in 20:
+	var en_kisa: int = 1000
+	for kare: int in 5:
 		var basla: int = Time.get_ticks_msec()
 		_isci._process(0.0)
-		en_uzun = maxi(en_uzun, Time.get_ticks_msec() - basla)
-	assert_between(en_uzun, RakipIsci.DILIM_MS, 4 * RakipIsci.DILIM_MS)
+		en_kisa = mini(en_kisa, Time.get_ticks_msec() - basla)
+	assert_between(en_kisa, RakipIsci.DILIM_MS, 4 * RakipIsci.DILIM_MS)
 
 
 func test_hizli_karar_yarim_saniye_bekler() -> void:

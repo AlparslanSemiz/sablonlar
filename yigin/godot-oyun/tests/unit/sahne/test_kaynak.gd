@@ -17,4 +17,4 @@ func test_src_altindaki_her_betik_derlenir() -> void:
 	assert_has(betikler, "res://src/ana/ana.gd")
 	for yol: String in betikler:
 		var betik: GDScript = load(yol)
-		assert_true(betik != null and betik.can_instantiate(), yol)
+		assert_true(betik != null and (betik.can_instantiate() or betik.is_abstract()), yol)

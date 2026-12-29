@@ -156,6 +156,34 @@ func test_durdurulan_arama_hemen_biter() -> void:
 	assert_between(rakip.secilen, 0, 8)
 
 
+func test_baslamadan_durdurulan_arama_hic_bakmaz_ilk_hamleyi_verir() -> void:
+	for tohum: int in 5:
+		var rakip: UcTasRakip = UcTasRakip.new(1000000)
+		rakip.baslat(UcTas.new(), 9, tohum)
+		assert_false(rakip.adim(0))
+		assert_eq(rakip.bakilan, 0)
+		rakip.dur()
+		assert_true(rakip.adim(50))
+		assert_eq(rakip.bakilan, 0)
+		assert_eq(rakip.secilen, Arama._karistir(UcTas.new().boslar(), tohum)[0])
+
+
+func test_hamlesiz_konumda_arama_hemen_biter_hamle_vermez() -> void:
+	var rakip: UcTasRakip = UcTasRakip.new(1000000)
+	assert_eq(rakip.sec(UcTas.kur([0, 1, 2, 4, 3, 5, 7, 6, 8]), 3, 1), -1)
+	assert_true(rakip.bitti)
+	assert_eq(rakip.bakilan, 0)
+
+
+func test_yeniden_baslayan_arama_yenisiyle_ayni_bakar() -> void:
+	var eski: UcTasRakip = UcTasRakip.new(1000000)
+	for tohum: int in 6:
+		var yeni: UcTasRakip = UcTasRakip.new(1000000)
+		yeni.sec(UcTas.new(), 4, tohum)
+		eski.sec(UcTas.new(), 4, tohum)
+		assert_eq(eski.bakilan, yeni.bakilan, "tohum %d" % tohum)
+
+
 func test_tek_hamle_varsa_aramaz_yeniden_baslayinca_sayac_sifirlanir() -> void:
 	var rakip: UcTasRakip = UcTasRakip.new(1000000)
 	rakip.sec(UcTas.new(), 2, 1)
@@ -163,17 +191,16 @@ func test_tek_hamle_varsa_aramaz_yeniden_baslayinca_sayac_sifirlanir() -> void:
 	assert_eq([rakip.bakilan, rakip.derinlik], [0, 0])
 
 
-## İyi hamle önce bakılırsa budama erken başlar: sıralama ya da kesen hamle bozulursa sayı büyür.
-func test_siralama_aramayi_kisaltir() -> void:
+## İyi hamle önce bakılırsa budama erken başlar. Sayılar ölçümdür: sıralama, kesen hamle ya da
+## karıştırma bilerek değişince yenilenir; büyüyorsa arama yavaşlamıştır.
+func test_bakilan_tahta_sayisi_degismez() -> void:
 	var toplam: PackedInt32Array = [0, 0, 0]
-	var en_cok: PackedInt32Array = [215, 860, 2640]
 	for tohum: int in 6:
 		for sira: int in 3:
 			var rakip: UcTasRakip = UcTasRakip.new(1000000)
 			rakip.sec(UcTas.new(), sira + 2, tohum)
 			toplam[sira] += rakip.bakilan
-	for sira: int in 3:
-		assert_lt(toplam[sira], en_cok[sira], "derinlik %d" % (sira + 2))
+	assert_eq(toplam, PackedInt32Array([204, 822, 2502]))
 
 
 func test_degere_gore_siralama_hamle_yitirmez() -> void:

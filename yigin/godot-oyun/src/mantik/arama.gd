@@ -1,4 +1,4 @@
-class_name Arama
+@abstract class_name Arama
 extends RefCounted
 ## Bilgisayar rakibinin araması: iki kişilik, her şeyi görünen oyun için derinleşen alfa-beta.
 ## Oyun bunu genişletir, beş soruyu cevaplar: `_hamleler`, `_sonrasi`, `_sira`, `_kazanan`,
@@ -7,7 +7,7 @@ extends RefCounted
 ## bırakılıp sürdürülür (`adim`), ayrı iş parçacığında ya da kareler arasında koşar (`RakipIsci`).
 
 ## `_kazanan` cevapları; öbürü kazanan oyuncunun numarasıdır.
-const SURUYOR: int = -2
+const SURUYOR: int = -2  # gdmutant: ignore[numeric] öbür cevaplardan ayrı olması yeter
 const BERABERE: int = -1
 const KAZANC: int = 1 << 40  # gdmutant: ignore[numeric] her değerden büyük olması yeter
 ## Her sonuçtan büyük.
@@ -16,12 +16,12 @@ const SONSUZ: int = 1 << 50  # gdmutant: ignore[numeric] KAZANC'tan büyük olma
 const SIRA_YERI: int = 1024
 
 ## Bakılan tahta sayısı.
-var bakilan: int = 0
+var bakilan: int
 ## Sonuna dek bitirilen derinlik.
-var derinlik: int = 0
-## Şimdiye dek bulunan en iyi hamle; `bitti` olunca karardır.
-var secilen: int = -1
-var bitti: bool = false
+var derinlik: int
+## Şimdiye dek bulunan en iyi hamle; `bitti` olunca karardır. Oyun bitmişse -1.
+var secilen: int
+var bitti: bool
 
 var _ben: int
 var _butce: int
@@ -40,7 +40,8 @@ class Dugum:
 	var alfa: int = -SONSUZ
 	var beta: int = SONSUZ
 	var en_iyi: int
-	var bulunan: int = -1
+	## En iyi hamle; daha bakılmadıysa önceki derinliğinki.
+	var bulunan: int
 	## Sıradaki hamle.
 	var yer: int = 0
 
@@ -56,26 +57,17 @@ func _init(butce: int) -> void:
 
 
 ## Sıradaki oyuncunun hamleleri; oyun sürerken boş olamaz.
-func _hamleler(_tur: RefCounted) -> PackedInt32Array:
-	return []
-
+@abstract func _hamleler(tur: RefCounted) -> PackedInt32Array
 
 ## Hamle oynanmış kopya; `tur` değişmez.
-func _sonrasi(_tur: RefCounted, _hamle: int) -> RefCounted:
-	return null
+@abstract func _sonrasi(tur: RefCounted, hamle: int) -> RefCounted
 
+@abstract func _sira(tur: RefCounted) -> int
 
-func _sira(_tur: RefCounted) -> int:
-	return 0
-
-
-func _kazanan(_tur: RefCounted) -> int:
-	return SURUYOR
-
+@abstract func _kazanan(tur: RefCounted) -> int
 
 ## Süren oyun `oyuncu` için ne kadar iyi; iki oyuncuda birbirinin eksisi, KAZANC'tan küçük.
-func _deger(_tur: RefCounted, _oyuncu: int) -> int:
-	return 0
+@abstract func _deger(tur: RefCounted, oyuncu: int) -> int
 
 
 ## Eşit hamleler arasında tohum seçer. İş parçacığı `tur`u okur: oyunun kendisi değil kopyası
@@ -83,14 +75,15 @@ func _deger(_tur: RefCounted, _oyuncu: int) -> int:
 func baslat(tur: RefCounted, en_derin: int, tohum: int) -> void:
 	_ben = _sira(tur)
 	_en_derin = en_derin
-	_kesen.resize(en_derin + 1)
-	_kesen.fill(-1)
+	_kesen.resize(en_derin)
+	_kesen.fill(-1)  # gdmutant: ignore[numeric] hamle olmaması yeter
 	bakilan = 0
 	derinlik = 0
 	var kok: Dugum = Dugum.new(tur, 1, true)
 	kok.hamleler = _karistir(_hamleler(tur), tohum)
-	secilen = kok.hamleler[0]
-	bitti = kok.hamleler.size() == 1
+	secilen = -1 if kok.hamleler.is_empty() else kok.hamleler[0]
+	bitti = kok.hamleler.size() < 2
+	kok.bulunan = secilen
 	_yigin = [kok]
 
 
@@ -115,13 +108,12 @@ func sec(tur: RefCounted, en_derin: int, tohum: int) -> int:
 
 ## Başka iş parçacığından çağrılır: süren arama hemen biter.
 func dur() -> void:
-	_butce = 0
+	_butce = 0  # gdmutant: ignore[numeric] eksi de durdurur
 
 
 ## Yarım derinlikte de ilk bakılan önceki derinliğin en iyisidir: bulunan ondan kötü değildir.
 func _yarida_kes() -> void:
-	if _yigin[0].bulunan >= 0:
-		secilen = _yigin[0].bulunan
+	secilen = _yigin[0].bulunan
 	bitti = true
 
 
@@ -169,6 +161,7 @@ func _derinlik_bitti(kok: Dugum) -> void:
 	bitti = kok.en_iyi >= KAZANC or derinlik == _en_derin
 	var yeni: Dugum = Dugum.new(kok.tur, derinlik + 1, true)
 	yeni.hamleler = kok.hamleler
+	yeni.bulunan = secilen
 	_one_al(yeni.hamleler, secilen)
 	_yigin = [yeni]
 
@@ -215,7 +208,7 @@ func _sonuc(tur: RefCounted, kalan: int) -> int:
 static func _karistir(hamleler: PackedInt32Array, tohum: int) -> PackedInt32Array:
 	var zar: RandomNumberGenerator = RandomNumberGenerator.new()
 	zar.seed = tohum
-	for yer: int in range(hamleler.size() - 1, 0, -1):
+	for yer: int in hamleler.size():
 		var oteki: int = zar.randi_range(0, yer)
 		var tutulan: int = hamleler[yer]
 		hamleler[yer] = hamleler[oteki]
