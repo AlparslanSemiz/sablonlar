@@ -201,21 +201,6 @@ Robot (`tests/robot/robot.gd`) kural sınıfından şunu ister: `_init(tohum: in
 - Oyun ikinci bir kayıt dosyası açmaz: tur `durum()`, kalıcı bilgi `ilerleme()` ile kabuğun dosyasına girer. Kabuğu açan test `KabukTesti`yi genişletir; o geçici yol verir.
 - Aynı yerde anlam değiştiren düğme (ör. "Sıradaki" → "Yardım") geçişte kısa süre kapalı kalır; yoksa ikinci dokunuş yanlış işi yapar.
 
-## Önceki sürümden taşıma
-
-Kendi oyununu yazmış ürün `copier update` sonrası sırayla:
-
-1. Gelen `oyun.toml`a **kendi** değerlerini yaz (ad, kimlik, sürüm; mağazaya yüklenmişse sürüm kodu). Bilgisayarda oyuncunun kayıt klasörü adla birlikte değişir: `ad`ı şimdiki `config/name` ile aynı tut.
-2. `export_presets.cfg` çakışırsa gelen sürümü al, sonra `ayar` koş.
-3. Oyunun kendi `class_name KareSayaci`, `Parmak`, `Gecis` ya da `Canlilik` dosyası varsa **önce sil ya da adını değiştir**: şablon aynı adları getirir, Godot aynı adlı iki sınıfta bütün projeyi derlemez.
-4. `Input.vibrate_handheld` yerine `Titretici.vur`, `Ayarlar.DILLER` yerine `Ayarlar.diller`.
-5. `SesHavuzu`, `SesUretici`, `Sacinti`, `SacintiBicimi`, `Sarsinti` ve `Tane` kalktı: yerlerine `KabukSesi`, dosya sesleri ve Juicee efektleri (örnek `src/ana/tepki.gd`). Kendi benzer sınıfın varsa kalabilir. `oyun.toml` `[eklentiler]`e `gecis`, `juicee` ve `sound_manager` için `"hep"` yaz, `varliklar.toml`a gelen `[[eklenti]]` ve ses kayıtlarını al, `acilis.tscn`ye `tik` ver.
-6. `icon.svg`yi 108 birimlik iki katmana böl; `ikon` koş ve `build/ikon/`a bak.
-7. `magaza/*.toml` ve `tests/robot/magaza_anlari.gd` bir kez gelir: anları kendi kural sınıfınla yaz. Ana sahnenin `guvenli_oku` değişkeni yoksa ekle.
-8. `kapi` "şablonun dosyası" diyorsa: kendi değişikliğin duruyorsa şablondakini geri al ya da `oyun.toml` `[sapma]`ya nedenini yaz.
-9. `oyun.toml` `[parcalar]`a `gunluk = false` ekle, `ayar` koş. Oyunun yeni tur düğmesini `yeni_tur_iste`ye bağla. `src/ana/ogretme_adimlari.gd` bir kez gelir: `ana.gd`de `_ogretme`yi kur (örnekteki gibi) ya da adımları boş bırakıp `test_ogretme.gd`yi sil.
-10. `kontrol`.
-
 ## Açık işler
 
 - **iOS:** ön ayar denenmedi; Mac, Xcode ve Apple geliştirici hesabı ister, `app_store_team_id` boştur.

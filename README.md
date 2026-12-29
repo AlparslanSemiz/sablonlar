@@ -154,6 +154,22 @@ uvx copier@9.19.1 update --vcs-ref v0.7.0 --data ci_surum=v0.7.0
 
 Kök `python3 betikler/gorev.py kontrol` bunu her kombinasyonda dener (`gorev.py dene` `onceki` adımı): kökteki son etiketten (v0.3.0) geçici klonda ürün üretilir, çalışma ağacı yalnız o klonda geçici yerel etiketle (`ci_surum`) işaretlenir, `copier update` koşar; çakışma işareti ve `.rej` kalmamalı, `_commit` o etiket olmalı, `worker-configuration.d.ts`, `docs/openapi.json`, `.size-limit.json` çakışmasız eklenmeli, `check_gates` ve `mimari_denetim` yeşil kalmalıdır. Kökte etiket oluşmaz; etiket yoksa ya da son etiket `ci_surum`a eşitse adım mesajla atlanır.
 
+### godot-oyun: v0.9.0'a geçiş
+
+Kendi oyununu yazmış ürün `copier update` sonrası sırayla:
+
+1. Çakışmada şablonun dosyasında (`.sablon-ozet.toml`da adı olan; Lonca'da `arac/`) geleni, oyunun dosyasında kendininkini al; `project.godot`, `varliklar.toml` ve README elle birleşir. Eski ağacın artık istenmeyen dosyalarını sil.
+2. Gelen `oyun.toml`a **kendi** değerlerini yaz (ad, kimlik, sürüm; mağazaya yüklenmişse sürüm kodu). Bilgisayarda oyuncunun kayıt klasörü adla birlikte değişir: `ad`ı şimdiki `config/name` ile aynı tut.
+3. `export_presets.cfg` çakışırsa gelen sürümü al, sonra `ayar` koş.
+4. Oyunun kendi `class_name KareSayaci`, `Parmak`, `Gecis` ya da `Canlilik` dosyası varsa **önce sil ya da adını değiştir**: şablon aynı adları getirir, Godot aynı adlı iki sınıfta bütün projeyi derlemez.
+5. `Input.vibrate_handheld` yerine `Titretici.vur`, `Ayarlar.DILLER` yerine `Ayarlar.diller`.
+6. `SesHavuzu`, `SesUretici`, `Sacinti`, `SacintiBicimi`, `Sarsinti` ve `Tane` kalktı: yerlerine `KabukSesi`, dosya sesleri ve Juicee efektleri (örnek `src/ana/tepki.gd`). Kendi benzer sınıfın varsa kalabilir. `oyun.toml` `[eklentiler]`e `gecis`, `juicee` ve `sound_manager` için `"hep"` yaz, `varliklar.toml`a gelen `[[eklenti]]` ve ses kayıtlarını al, `acilis.tscn`ye `tik` ver.
+7. `icon.svg`yi 108 birimlik iki katmana böl; `ikon` koş ve `build/ikon/`a bak.
+8. `magaza/*.toml` ve `tests/robot/magaza_anlari.gd` bir kez gelir: anları kendi kural sınıfınla yaz. Ana sahnenin `guvenli_oku` değişkeni yoksa ekle.
+9. `kapi` "şablonun dosyası" diyorsa: kendi değişikliğin duruyorsa şablondakini geri al ya da `oyun.toml` `[sapma]`ya nedenini yaz.
+10. `oyun.toml` `[parcalar]`a `gunluk = false` ekle, `ayar` koş. Oyunun yeni tur düğmesini `yeni_tur_iste`ye bağla. `src/ana/ogretme_adimlari.gd` bir kez gelir: `ana.gd`de `_ogretme`yi kur (örnekteki gibi) ya da adımları boş bırakıp `test_ogretme.gd`yi sil.
+11. `kontrol`.
+
 ## Yeniden kullanılır iş akışları
 
 Ürünlerin `ci.yml` dosyası bunları `AlparslanSemiz/sablonlar/.github/workflows/<ad>.yml@<etiket>` ile çağırır:
