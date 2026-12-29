@@ -3,6 +3,12 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## v0.10.0 (2026-12-29)
+
+İlk taşınan oyunun eksikleri: iki kişilik oyunlar, bilgisayar rakibi ve güvenli bozma testi.
+
+- **godot-oyun:** `boz` projenin geçici kopyasında koşar; yarıda kesilse de çalışma ağacında bozuk dosya kalmaz. `--is n` aynı anda açılan Godot sayısını seçer (öntanım en çok 4). Kod `olcme.py`den `bozma.py`ye ayrıldı.
+
 ## v0.9.0 (2026-12-29)
 
 `godot-oyun` yeniden bakımda: her yeni oyun bu yığından başlar.

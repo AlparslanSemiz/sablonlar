@@ -26,7 +26,7 @@ import iz
 
 {% else %}
 {% endif -%}
-from . import ayar, hazirlik, kapi, olcme, robot, telefon, yayin
+from . import ayar, bozma, hazirlik, kapi, olcme, robot, telefon, yayin
 from . import godot as gd
 
 PROJE = Path(__file__).resolve().parents[1]
@@ -163,7 +163,7 @@ def gorev_robot(args: Sequence[str]) -> int:
 
 
 def gorev_boz(args: Sequence[str]) -> int:
-    return godotlu("boz", lambda godot: olcme.boz(godot, args))
+    return godotlu("boz", lambda godot: bozma.boz(godot, args))
 
 
 def gorev_goruntu(_: Sequence[str]) -> int:
