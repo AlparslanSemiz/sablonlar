@@ -3,8 +3,14 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
-## Yayımlanmadı
+## v0.9.0 (2026-12-29)
 
+`godot-oyun` yeniden bakımda: her yeni oyun bu yığından başlar.
+
+- **godot-oyun:** şablondan sapma kapısı. Şablonun sahibi olduğu dosyaların özeti `.sablon-ozet.toml` ile gelir; biri elle değişir, silinir ya da `src/kabuk` ile `src/his`e yeni betik girerse `kapi` dosyanın adını söyler. Bilerek ayrılan dosya `oyun.toml` `[sapma]`ya gerekçesiyle yazılır, gereksiz satır da kırmızıdır. Listeyi `betikler/ozet.py` yazar, bayatsa kök test kırmızıdır.
+- **godot-oyun:** yeni soru `web_eslik` (öntanım hayır): web oyunlarının tohumlu üreteci (`EsZar`), web kuralının altın kaydını yazan `tests/veri/web_izi_uret.mjs` ve kaydı Godot'da yeniden oynayıp ilk farkı söyleyen eşlik testi.
+- **godot-oyun:** `copier update` oyunun baştan yazdığı örnek dosyalara (`src/ana`, `src/gorunum`, örnek kural ve testleri, `strateji.gd`, `icon.svg`, `varlik/ses`) artık dokunmaz; aynı adlı başka kodu birleştirmeye çalışıp çakışma çıkarmaz.
+- **godot-oyun, Lonca:** üretimin sonda bastığı kayıtlar bütün araç modüllerini kapsar (mağaza ve hazırlık modülleri eksikti).
 - **godot-oyun:** oyunun çevresi hazır gelir (`src/kabuk`): ana menü, duraklatma, onaylı baştan başlatma, ayarlar (ses, müzik, titreşim, az hareket, dil), Android geri hareketi, arkaya geçince duraklama, bozulmaya dayanıklı tek kayıt dosyası ve sürüm göçü, Türkçe ve İngilizce. Oyun `KabukOyunu` yüzüyle bağlanır; `hamle_bitti` sinyaliyle tur her hamlede yazılır, çökme hamle yutmaz. Ana sahne artık `src/ana/acilis.tscn`.
 - **godot-oyun:** `test`, `duman`, `robot` ve `goruntu` `user://`i `build/oyuncu` altında görür; oyuncunun kaydına dokunulmaz. `boz` kabuğun mantığını ve kaydını da bozar, `--parca k/n` ile bölünür. `kapi` kabuk ile oyunun birbirini tanımadığını denetler. `goruntu` kabuğun ekranlarını da çeker.
 - **godot-oyun:** deneme paketi telefonda sınama için logcat'e `KABUK ` satırları yazar; `paket` bu makinenin yayın paketini açar, satır ya da hata görürse kırmızıdır.
@@ -21,11 +27,6 @@ Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etik
 - **godot-oyun:** ilk turun öğretmesi veri olarak yazılır; robot onu yalnız ekrandaki eli izleyerek geçer.
 - **Kırıcı (godot-oyun):** `Ayarlar.DILLER` yerine `Ayarlar.diller`; `SesHavuzu`, `SesUretici`, `Sacinti`, `SacintiBicimi`, `Sarsinti` ve `Tane` yerine `KabukSesi` ve Juicee; `oyun.toml` `[eklentiler]`de `"hep"`; `icon.svg` 108 birimlik iki katmandır; `kontrol` Android paketi çıkarır. Adımlar üründe README "Önceki sürümden taşıma".
 - **Kırıcı (godot-oyun):** `ana.gd` `KabukOyunu`yu genişletir ve `_ready`de tur başlatmaz. Kendi oyununu yazmış ürün `copier update` sonrası README "Kabuk" bölümündeki işlevleri yazar, düzeninde duraklat köşesini boş bırakır.
-
-## v0.9.0 (2026-12-26)
-
-`godot-oyun` yeniden bakımda: Lonca oyun kolunun her yeni oyunu bu yığından başlar.
-
 - **godot-oyun:** Godot 4.8; ikili (Linux, Windows) ve dışa aktarma şablonları resmî SHA512 ile sabit. `sablon-kur [dosya.tpz]` inmiş arşivi kullanır, yalnız gereken dokuz dosyayı açar.
 - **godot-oyun:** mobil öncelik. Android, Windows, Linux ve web ön ayarı; `paket [kanal...]`. `export` görevi kalktı: yerine `paket linux windows`. iOS Mac istediği için açık iş (ürün README'si).
 - **godot-oyun:** katmanlar `src/mantik`, `src/gorunum`, `src/ana`; dikey ve yatay düzeni `yerlesim.gd` seçer. Örnek özellik artık oynanan küçük bir taş patlatma oyunu (`ozellik` öntanımı `tahta`).

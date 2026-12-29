@@ -65,7 +65,29 @@ platform.paylas(tr("PAYLAS_METNI"))
 
 Sahiplik oyuncunun kaydından ayrı dosyadadır (`user://kayit-sahiplik.kbk`): kayıt bozulsa da alınan ürün kalır.
 
-## Mağaza paketi
+## Şablondan ayrılmak
+
+Kabuk, his, parçalar, görev betikleri, onların testleri, `addons/` ve kapı ayarları şablonundur; özetleri `.sablon-ozet.toml`dadır. Biri elle değişir, silinir ya da `src/kabuk` ile `src/his`e yeni betik girerse `kapi` dosyanın adını söyler ve kırmızıdır. Düzeltme şablonda yapılır, `copier update` ile gelir. Beklenemiyorsa `oyun.toml`a gerekçesi yazılır; dosya yeniden şablonla aynı olunca `kapi` o satırı da sildirir:
+
+```toml
+[sapma]
+"src/kabuk/kabuk.gd" = "motor hatası, şablonda düzelene dek"
+```
+
+Örnek oyunun dosyaları (aşağıdaki tablo), `project.godot`, `export_presets.cfg`, belgeler ve kayıtlar oyunundur. Godot'nun yazdığı `.uid` ve `.import` denetlenmez.
+
+{% if web_eslik %}## Web eşliği
+
+Web'den taşınan kural, webdekiyle aynı oynadığını altın kayıtla kanıtlar: 44 tohum, her adımda geçerli hamleler, oynanan hamle ve durum özeti.
+
+1. `tests/veri/`ye web kuralını saran bir `.mjs` yaz: `yeni(tohum)` bir tur açar, turun `hamleler()`, `oyna(hamle)`, `bitti()`, `ozet()` işlevleri olur. `TURLER` ve `hamleTuru` da ver ki hiç oynanmayan hamle türü kırmızı olsun. Node `.ts` dosyasını da içe alır.
+2. `node tests/veri/web_izi_uret.mjs <çekirdek.mjs>` kaydı yazar (`tests/veri/web_izi.json`); `--bak` web kuralı sonradan değişmişse kırmızıdır.
+3. Godot kuralını saran bir `WebCekirdegi` yaz, `test_web_esligi.gd`de onu aç. `test` ilk farkı söyler: `tohum 3, adım 12, ozet.puan: webde 5.0, Godot'da 6.0`.
+4. Kuralı bozup (`boz`) eşliğin yakaladığına bak.
+
+Rastgelelik `EsZar`dır: webdeki mulberry32 ile bit bit aynı; `zar.tam(6)` webdeki `Math.floor(zar() * 6)`. Yarım tura `zar.hal()` yazılır, `EsZar.new(hal)` kaldığı yerden sürer. Tam sayılı oyunda fark sıfırdır; kesirli oyunda `WebIzi.fark`a sapma (1e-6) verilir. Dikkat: JS `Math.round` ile `roundi` eksi yarımda, `>>>` ile `|0` işarette ayrılır; `sort_custom` eşit ögelerin sırasını korumaz.
+
+{% endif %}## Mağaza paketi
 
 - **İkon:** `icon.svg` 108 birimlik karedir, iki katmanlıdır: `<g id="arka">` bütün kareyi doldurur, `<g id="on">` ortadaki 66 birimlik dairede kalır. İç içe `<g>` kullanma.
 - **Yayın imzası:** `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `_USER`, `_PASSWORD` ortam değişkenlerinden okunur; eksikse adını söyleyip durur. Değer dosyaya ya da günlüğe yazılmaz. `--deneme` herkesçe bilinen deneme anahtarını kullanır; Play onu kabul etmez.
@@ -153,7 +175,8 @@ Karakter sınırını aşan metin `kapi`yi, boş ya da `YAZ:` kalan metin `magaz
 | `src/mantik/{{ ozellik_py }}.gd` | Kendi kuralların |
 | `src/gorunum/{{ ozellik_py }}_gorunum.gd` | Kendi çizimin; dokunulan yeri sinyalle bildirir |
 | `src/gorunum/yerlesim.gd` | Kutular senin parçaların olur; `taslak`, güvenli alan ve iki yön kalır |
-| `src/ana/ana.gd`, `src/ana/ana.tscn` | Kendi parçaların; `basla(tohum)`, `tur`, `_yerlestir` ve `KabukOyunu` işlevleri kalır |
+{% if web_eslik %}| `tests/unit/mantik/web/ornek_cekirdek.gd`, `tests/veri/ornek_cekirdek.mjs` | Kendi çekirdeğini saran iki sınıf ("Web eşliği") |
+{% endif %}| `src/ana/ana.gd`, `src/ana/ana.tscn` | Kendi parçaların; `basla(tohum)`, `tur`, `_yerlestir` ve `KabukOyunu` işlevleri kalır |
 | `src/ana/metinler.gd` | Kendi metinlerin, iki dilde |
 | `src/ana/ogretme_adimlari.gd` | Kendi ilk turunun adımları; `test_ogretme.gd`de yalnız robotun oynadığını gösteren satır değişir |
 | `src/ana/palet.tres` | Oyunun ve kabuğun ortak renkleri |
@@ -189,8 +212,9 @@ Kendi oyununu yazmış ürün `copier update` sonrası sırayla:
 5. `SesHavuzu`, `SesUretici`, `Sacinti`, `SacintiBicimi`, `Sarsinti` ve `Tane` kalktı: yerlerine `KabukSesi`, dosya sesleri ve Juicee efektleri (örnek `src/ana/tepki.gd`). Kendi benzer sınıfın varsa kalabilir. `oyun.toml` `[eklentiler]`e `gecis`, `juicee` ve `sound_manager` için `"hep"` yaz, `varliklar.toml`a gelen `[[eklenti]]` ve ses kayıtlarını al, `acilis.tscn`ye `tik` ver.
 6. `icon.svg`yi 108 birimlik iki katmana böl; `ikon` koş ve `build/ikon/`a bak.
 7. `magaza/*.toml` ve `tests/robot/magaza_anlari.gd` bir kez gelir: anları kendi kural sınıfınla yaz. Ana sahnenin `guvenli_oku` değişkeni yoksa ekle.
-8. `oyun.toml` `[parcalar]`a `gunluk = false` ekle, `ayar` koş. Oyunun yeni tur düğmesini `yeni_tur_iste`ye bağla. `src/ana/ogretme_adimlari.gd` bir kez gelir: `ana.gd`de `_ogretme`yi kur (örnekteki gibi) ya da adımları boş bırakıp `test_ogretme.gd`yi sil.
-9. `kontrol`.
+8. `kapi` "şablonun dosyası" diyorsa: kendi değişikliğin duruyorsa şablondakini geri al ya da `oyun.toml` `[sapma]`ya nedenini yaz.
+9. `oyun.toml` `[parcalar]`a `gunluk = false` ekle, `ayar` koş. Oyunun yeni tur düğmesini `yeni_tur_iste`ye bağla. `src/ana/ogretme_adimlari.gd` bir kez gelir: `ana.gd`de `_ogretme`yi kur (örnekteki gibi) ya da adımları boş bırakıp `test_ogretme.gd`yi sil.
+10. `kontrol`.
 
 ## Açık işler
 

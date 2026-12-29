@@ -298,7 +298,7 @@ def gorev_kapi(_: Sequence[str]) -> int:
     for h in hatalar:
         sys.stderr.write(f"KAPI UYUMU KIRMIZI: {h}\n")
     if not hatalar:
-        print("kapi: esikler, statik tip, surum, katman, varlik kaydi ve hedefler uyumlu")
+        print("kapi: esikler, statik tip, surum, katman, varlik kaydi, hedefler ve sablon uyumlu")
     return 1 if hatalar else 0
 
 

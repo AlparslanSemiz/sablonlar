@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from {{ arac_paketi }} import ayar, gd_olcum, gorev, kapi, olcme, robot, telefon
+from {{ arac_paketi }} import ayar, gd_olcum, gorev, kapi, olcme, robot, sapma, telefon
 from {{ arac_paketi }} import godot as gd
 
 KOK = Path(__file__).resolve().parents[2]
@@ -303,7 +303,8 @@ def test_kapi_sablon_yesil() -> None:
 
 
 @pytest.fixture
-def proje(tmp_path: Path) -> Path:
+def proje(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setattr(sapma, "denetle", lambda _: [])  # test_sapma.py sinar
     dosyalar = ("gdlintrc", "project.godot", "export_presets.cfg", ".kapi-esikler.toml", ayar.DOSYA)
     for ad in (*dosyalar, "icon.svg"):
         (tmp_path / ad).write_text((KOK / ad).read_text(encoding="utf-8"), encoding="utf-8")

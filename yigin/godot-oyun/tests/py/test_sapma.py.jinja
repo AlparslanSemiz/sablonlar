@@ -1,0 +1,86 @@
+"""Sablon sapmasi kapisinin birim testleri."""
+
+from __future__ import annotations
+
+import tomllib
+from pathlib import Path
+
+import pytest
+
+from {{ arac_paketi }} import ayar, kapi, sapma
+
+KOK = Path(__file__).resolve().parents[2]
+SAHIPLI = "src/kabuk/kabuk.gd"
+NEDEN = "motor hatasi, sablonda duzelene dek"
+
+
+@pytest.fixture
+def oyun(tmp_path: Path) -> Path:
+    """Tek ortak dosyali kucuk oyun."""
+    (tmp_path / "src/kabuk").mkdir(parents=True)
+    (tmp_path / "src/his").mkdir()
+    (tmp_path / SAHIPLI).write_bytes(b"extends Node\nvar a: int\n")
+    deger = sapma.ozet(tmp_path / SAHIPLI)
+    (tmp_path / sapma.OZET).write_text(f'[dosya]\n"{SAHIPLI}" = "{deger}"\n', encoding="utf-8")
+    (tmp_path / ayar.DOSYA).write_text("", encoding="utf-8")
+    return tmp_path
+
+
+def izin_yaz(oyun: Path, yol: str, neden: str) -> None:
+    (oyun / ayar.DOSYA).write_text(f'[sapma]\n"{yol}" = "{neden}"\n', encoding="utf-8")
+
+
+def test_gercek_oyunda_liste_dolu_ve_her_ayrilik_izinli() -> None:
+    liste = tomllib.loads((KOK / sapma.OZET).read_text(encoding="utf-8"))["dosya"]
+    assert SAHIPLI in liste
+    assert not [yol for yol in liste if yol.startswith(("src/ana/", "src/gorunum/"))]
+    assert sapma.denetle(KOK) == []
+
+
+def test_degismemis_dosya_ve_satir_sonu_farki_yesil(oyun: Path) -> None:
+    assert sapma.denetle(oyun) == []
+    (oyun / SAHIPLI).write_bytes(b"extends Node\r\nvar a: int\r\n")
+    assert sapma.denetle(oyun) == []
+
+
+def test_tek_harf_degisince_dosyanin_adi_yazar(oyun: Path) -> None:
+    (oyun / SAHIPLI).write_bytes(b"extends Node\nvar b: int\n")
+    (hata,) = sapma.denetle(oyun)
+    assert hata.startswith(f"{SAHIPLI}: ")
+    assert "elle degismis" in hata
+
+
+def test_silinen_ve_eklenen_dosya_kirmizi(oyun: Path) -> None:
+    (oyun / SAHIPLI).unlink()
+    (oyun / "src/his/benim.gd").touch()
+    eklenen, silinen = sapma.denetle(oyun)
+    assert "src/his/benim.gd: sablonun dosyasi, sablonda yok" in eklenen
+    assert f"{SAHIPLI}: sablonun dosyasi, silinmis" in silinen
+
+
+def test_gerekceli_izin_yesil_gerekcesiz_kirmizi(oyun: Path) -> None:
+    (oyun / SAHIPLI).write_bytes(b"baska\n")
+    izin_yaz(oyun, SAHIPLI, NEDEN)
+    assert sapma.denetle(oyun) == []
+    izin_yaz(oyun, SAHIPLI, "  oyle   ")
+    (hata,) = sapma.denetle(oyun)
+    assert "gerekcesiz" in hata
+
+
+@pytest.mark.parametrize("yol", [SAHIPLI, "src/ana/ana.gd"])
+def test_gereksiz_izin_kirmizi(oyun: Path, yol: str) -> None:
+    izin_yaz(oyun, yol, NEDEN)
+    (hata,) = sapma.denetle(oyun)
+    assert yol in hata
+    assert "satiri sil" in hata
+
+
+def test_liste_silinince_kirmizi(oyun: Path) -> None:
+    (oyun / sapma.OZET).unlink()
+    (hata,) = sapma.denetle(oyun)
+    assert sapma.OZET in hata
+
+
+def test_kapi_sapmayi_da_denetler(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sapma, "denetle", lambda _: ["ayrik"])
+    assert "ayrik" in kapi.denetle(KOK)

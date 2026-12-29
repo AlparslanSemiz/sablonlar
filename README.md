@@ -51,6 +51,7 @@ Sorular:
 | `masaustu` | vite-react: Tauri masaüstü kabuğu (öntanım hayır) |
 | `yer` | godot-oyun: `ayri-repo` (öntanım) ya da `lonca` (Lonca'da `urunler/<ad, - yerine _>/`; iç içe pyproject, uv.lock, .github, lefthook, `iz/`, `docs/` üretilmez) |
 | `uygulama_kimligi` | godot-oyun: Android paket kimliği; mağazada ilk yayından sonra değişmez |
+| `web_eslik` | godot-oyun: web'den taşınan oyuna web üreteci, altın kayıt betiği ve eşlik testi (öntanım hayır) |
 | `godot_render` | godot-oyun: `gl_compatibility` (öntanım; web dahil her hedefte aynı görüntü), `mobile` (Vulkan) ya da `forward_plus` (gelişmiş 3D ışık) |
 | `itch_hedef` | godot-oyun: butler hedefi `kullanici/oyun`; öntanım `‹itch-kullanici›/<ad>` yer tutucusu, doldurulana kadar `yayinla` reddeder |
 | `ana_dil`, `site_sorumlu`, `site_adres` | astro-site: ana dil (hreflang x-default), Impressum/Datenschutz sorumlusu ve adresi. Öntanım `‹...›` yer tutucusudur; şablonda gerçek kişisel bilgi yoktur ve `mimari_denetim` yer tutucuyu (ve wrangler'daki gerçek `account_id`/`database_id` ile gerçek e-posta desenini) kırmızı sayar |
@@ -79,8 +80,8 @@ uv run python -m urunler.yeni_oyun.arac kontrol
 
 Dizin adı Python paketidir: `ad` içindeki `-` dizinde `_` olur. `urunler/__init__.py` Lonca'da vardır.
 
-- **Kayıt:** Lonca her Python modülü için `omurga/kaynaklar.toml`da `[[yazilan]]` ister. `copier copy` sekiz kaydı bu oyunun adıyla sonda basar (kaynak `ortak/lonca-kayit.toml.jinja`); dosyanın sonuna olduğu gibi yapıştır, sonra `uv run cog -r -I . alanlar/yetenekler.md` koş.
-- **`arac/` ve `tests/py/` elle düzenlenmez:** copier çıktısıdır; düzeltme şablona yapılır, `copier update` ile gelir. Oyuna özgü ayar oyunun dosyasındadır (denge sınırı `tests/robot/strateji.gd`).
+- **Kayıt:** Lonca her Python modülü için `omurga/kaynaklar.toml`da `[[yazilan]]` ister. `copier copy` her araç modülünün kaydını bu oyunun adıyla sonda basar (kaynak `ortak/lonca-kayit.toml.jinja`); dosyanın sonuna olduğu gibi yapıştır, sonra `uv run cog -r -I . alanlar/yetenekler.md` koş.
+- **Şablonun dosyaları elle düzenlenmez:** `kapi` özetlerinden yakalar (`arac/sapma.py`); düzeltme şablona yapılır, `copier update` ile gelir. Liste `python3 betikler/ozet.py` ile yenilenir: `yigin/godot-oyun`da ortak dosya değişince koş, bayatsa `ortak/betikler/test_ozet.py` kırmızıdır. Oyuna özgü ayar oyunun dosyasındadır (denge sınırı `tests/robot/strateji.gd`).
 
 ## Seviyeler
 
@@ -173,7 +174,7 @@ Her `run:` tek satırdır (K36); çok adımlı iş (`check_gates` taban karşıl
 `copier --data-file`). Yeni yığın, profil, modül ya da soru eklemek kök kabulü genişletir: yeni kombinasyon dosyası eklenir,
 kök `python3 betikler/gorev.py kontrol` ve kök CI matrisi (`.github/workflows/ci.yml`, dizini okuyup `fromJSON` ile matris kurar; elle liste yok) onu
 kendiliğinden alır. Mevcut kombinasyonlar: her yığın x iki seviye (ts-kutuphane yalnız prototip: kütüphane ve `mcp`), hono `zamanli`/`llm`/`veritabani`, python `llm`/`belge`/`veritabani`, astro `blog,waitlist,alt-alan`,
-vite-react `masaustu`, `ts-kutuphane-prototip`, `ts-kutuphane-prototip-mcp`, `godot-oyun-prototip`, `godot-oyun-prototip-lonca` (Godot gerektiren test, duman, robot ve dışa aktarım makinede `godot`/`godot4` ya da `GODOT` yoksa
+vite-react `masaustu`, `ts-kutuphane-prototip`, `ts-kutuphane-prototip-mcp`, `godot-oyun-prototip`, `godot-oyun-prototip-web`, `godot-oyun-prototip-lonca` (Godot gerektiren test, duman, robot ve dışa aktarım makinede `godot`/`godot4` ya da `GODOT` yoksa
 açık `atlandı: godot yok` mesajıyla atlanır; varsa gerçekten koşar, Linux, Windows ve web dışa aktarılır ve `yayinla`nın yer tutucu hedefi reddettiği sınanır).
 
 `python3 betikler/gorev.py dene <yigin> <seviye> --veri-dosyasi <dosya>` bir kombinasyonu geçici dizinde üretir, kurar, ürün
