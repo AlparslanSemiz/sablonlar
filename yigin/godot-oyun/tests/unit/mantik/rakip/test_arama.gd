@@ -146,6 +146,16 @@ func test_yarim_derinlik_oncekinden_kotusunu_secmez() -> void:
 			assert_eq(hamle, 2, "bütçe %d" % butce)
 
 
+func test_yarim_derinlikte_bulunan_daha_iyi_hamle_secilir() -> void:
+	var tur: UcTas = UcTas.kur([0, 1])
+	var butun: UcTasRakip = UcTasRakip.new(1000000)
+	assert_eq(butun.sec(tur, 2, 0), 4)
+	assert_eq(butun.sec(tur, 3, 0), 6, "üçüncü kat fikrini değiştirir")
+	var yarim: UcTasRakip = UcTasRakip.new(butun.bakilan - 1)
+	assert_eq(yarim.sec(tur, 3, 0), 6)
+	assert_eq(yarim.derinlik, 2)
+
+
 func test_durdurulan_arama_hemen_biter() -> void:
 	var rakip: UcTasRakip = UcTasRakip.new(1000000)
 	rakip.baslat(UcTas.new(), 9, 1)
@@ -177,11 +187,12 @@ func test_hamlesiz_konumda_arama_hemen_biter_hamle_vermez() -> void:
 
 func test_yeniden_baslayan_arama_yenisiyle_ayni_bakar() -> void:
 	var eski: UcTasRakip = UcTasRakip.new(1000000)
-	for tohum: int in 6:
-		var yeni: UcTasRakip = UcTasRakip.new(1000000)
-		yeni.sec(UcTas.new(), 4, tohum)
-		eski.sec(UcTas.new(), 4, tohum)
-		assert_eq(eski.bakilan, yeni.bakilan, "tohum %d" % tohum)
+	for hamleler: PackedInt32Array in KONUMLAR:
+		for tohum: int in 6:
+			var yeni: UcTasRakip = UcTasRakip.new(1000000)
+			yeni.sec(UcTas.kur(hamleler), 3, tohum)
+			eski.sec(UcTas.kur(hamleler), 3, tohum)
+			assert_eq(eski.bakilan, yeni.bakilan, "%s, tohum %d" % [hamleler, tohum])
 
 
 func test_tek_hamle_varsa_aramaz_yeniden_baslayinca_sayac_sifirlanir() -> void:
@@ -189,6 +200,8 @@ func test_tek_hamle_varsa_aramaz_yeniden_baslayinca_sayac_sifirlanir() -> void:
 	rakip.sec(UcTas.new(), 2, 1)
 	assert_eq(rakip.sec(UcTas.kur([0, 1, 2, 4, 3, 5, 7, 6]), 9, 1), 8)
 	assert_eq([rakip.bakilan, rakip.derinlik], [0, 0])
+	rakip.sec(UcTas.kur([0, 1, 2, 4, 3, 5, 7]), 1, 1)
+	assert_eq(rakip.bakilan, 2, "iki hamle varsa ikisine de bakar")
 
 
 ## İyi hamle önce bakılırsa budama erken başlar. Sayılar ölçümdür: sıralama, kesen hamle ya da
