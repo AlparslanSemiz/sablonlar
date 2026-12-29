@@ -1,7 +1,7 @@
 extends GutTest
 ## Rakip düşünürken kareler akar; iş parçacıklı ve dilimli yol aynı hamleyi verir.
 
-const OYUN: GDScript = preload("res://tests/unit/mantik/his/test_arama.gd")
+const OYUN: GDScript = preload("res://tests/unit/mantik/rakip/test_arama.gd")
 
 var _isci: RakipIsci
 

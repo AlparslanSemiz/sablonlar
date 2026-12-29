@@ -53,9 +53,9 @@ _exclude:
   - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/unit/mantik/test_web_esligi.gd*{% endif %}"
   - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/veri{% endif %}"
   # Bilgisayar rakibi ile kip seçimi yalnız isteyen oyunda (betikler/ozet.py KOSULLAR ile aynı).
-  - "{% if yigin == 'godot-oyun' and not rakip %}/src/his/mantik/arama.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/src/mantik/arama.gd*{% endif %}"
   - "{% if yigin == 'godot-oyun' and not rakip %}/src/his/rakip_isci.gd*{% endif %}"
-  - "{% if yigin == 'godot-oyun' and not rakip %}/tests/unit/mantik/his/test_arama.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/tests/unit/mantik/rakip{% endif %}"
   - "{% if yigin == 'godot-oyun' and not rakip %}/tests/unit/sahne/test_rakip_isci.gd*{% endif %}"
   - "{% if yigin == 'godot-oyun' and not kip_secimi %}/src/his/kip_secici.gd*{% endif %}"
   - "{% if yigin == 'godot-oyun' and not kip_secimi %}/tests/unit/sahne/test_kip_secici.gd*{% endif %}"

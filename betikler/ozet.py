@@ -27,6 +27,7 @@ SAHIPLI = (
     *("tests/denetim/*", "tests/py/*", "tests/robot/*", "tests/unit/sahne/*"),
     *("tests/unit/mantik/denetim/*", "tests/unit/mantik/his/*", "tests/unit/mantik/kabuk/*"),
     *("src/mantik/es_zar.gd", "tests/unit/mantik/web/*", "tests/veri/web_izi_uret.mjs"),
+    *("src/mantik/arama.gd", "tests/unit/mantik/rakip/*"),
     *(".gutconfig.json", ".kapi-esikler.toml*", "gdformatrc", "gdlintrc*"),
 )
 # Ürün README'si "Örneği kendi oyununla değiştir": sahipli klasördeki bu dosyalar oyunundur.
@@ -46,8 +47,8 @@ KOSULLAR = {
     "yer != 'lonca'": ("iz/*",),
     "web_eslik": ("src/mantik/es_zar.gd", "tests/unit/mantik/web/*", "tests/veri/*"),
     "rakip": (
-        *("src/his/mantik/arama.gd", "src/his/rakip_isci.gd"),
-        *("tests/unit/mantik/his/test_arama.gd", "tests/unit/sahne/test_rakip_isci.gd"),
+        *("src/mantik/arama.gd", "src/his/rakip_isci.gd"),
+        *("tests/unit/mantik/rakip/test_arama.gd", "tests/unit/sahne/test_rakip_isci.gd"),
     ),
     "kip_secimi": ("src/his/kip_secici.gd", "tests/unit/sahne/test_kip_secici.gd"),
 }
