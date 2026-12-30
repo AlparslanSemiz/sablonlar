@@ -21,6 +21,7 @@ ON_AYARLAR = "export_presets.cfg"
 YONLER = {"dikey": 1, "yatay": 4, "serbest": 6}  # DisplayServer.ScreenOrientation
 KIMLIK_RE = re.compile(r"[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+")
 DIL_RE = re.compile(r"[a-z]{2,3}(_[A-Z]{2})?")
+COLOR_RE = re.compile(r"#[0-9a-fA-F]{6}")
 EN_COK_KOD = 2_100_000_000  # Google Play siniri
 # Pakete hicbir zaman girmeyenler; kapali parcalar buna eklenir.
 DISLANAN = ("tests/*", "addons/gut/*", ".gutconfig.json", "scripts/*", "arac/*")
@@ -65,6 +66,7 @@ class Ayar:
     diller: tuple[str, ...]
     acik: tuple[str, ...]
     eklentiler: Mapping[str, str] = field(default_factory=dict)
+    splash_color: str = "#171c29"  # acilis goruntusunun zemini
 
     @property
     def kapali(self) -> tuple[str, ...]:
@@ -107,6 +109,7 @@ def _hatalar(a: Ayar, parcalar: Mapping[str, object]) -> list[str]:
         f"yon {list(YONLER)} disinda": a.yon not in YONLER,
         "diller bos ya da dil kodu degil": not a.diller
         or not all(DIL_RE.fullmatch(d) for d in a.diller),
+        "splash_color #rrggbb degil": not COLOR_RE.fullmatch(str(a.splash_color)),
         "bilinmeyen parca": set(parcalar) - set(PARCALAR),
         "parca true ya da false degil": any(type(v) is not bool for v in parcalar.values()),
         "eklentinin parcasi bilinmiyor": set(a.eklentiler.values()) - {HEP, *PARCALAR},
@@ -123,6 +126,11 @@ def _dizi(degerler: tuple[str, ...]) -> str:
 
 def _metin(deger: str) -> str:
     return json.dumps(deger, ensure_ascii=False)
+
+
+def _color(value: str) -> str:
+    red, green, blue = (round(int(value[i : i + 2], 16) / 255, 4) for i in (1, 3, 5))
+    return f"Color({red:g}, {green:g}, {blue:g}, 1)"
 
 
 def _bolum(metin: str, bolum: str) -> re.Match[str] | None:
@@ -165,6 +173,7 @@ def _proje_degerleri(kok: Path, a: Ayar) -> dict[tuple[str, str], str]:
     return {
         ("application", "config/name"): _metin(a.ad),
         ("application", "config/version"): _metin(a.surum),
+        ("application", "boot_splash/bg_color"): _color(a.splash_color),
         ("display", "window/handheld/orientation"): str(YONLER[a.yon]),
         ("editor_plugins", "enabled"): _dizi(
             tuple(f"res://addons/{k}/plugin.cfg" for k in eklentiler)
@@ -180,6 +189,7 @@ def _on_ayar_degerleri(metin: str, a: Ayar) -> dict[tuple[str, str], str]:
             "version/code": str(a.surum_kodu),
             "package/unique_name": _metin(a.kimlik),
             "package/name": _metin(a.ad),
+            "splash_screen/background_color": _color(a.splash_color),
             "permissions/vibrate": "true" if "titresim" in a.acik else "false",
         },
         "iOS": {

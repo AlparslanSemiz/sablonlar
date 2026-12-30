@@ -33,9 +33,9 @@ KANALLAR: Mapping[str, Kanal] = {
     "web": Kanal("Web", "--export-release"),
     "aab": Kanal("Android Magaza", "--export-release"),
 }
-ONTANIM = ("android", "windows", "linux", "web")  # aab yalniz adiyla: Gradle dakikalar surer
+ONTANIM = ("android", "windows", "linux", "web")  # aab yalniz adiyla: yayin anahtari ister
 ANDROID = ("android", "aab")
-AAB_SURESI = 1800  # ilk Gradle kosusu bagimlilik indirir
+GRADLE_TIMEOUT = 1800  # ilk Gradle kosusu bagimlilik indirir
 # Play: 31.08.2026'dan beri yeni uygulama ve guncelleme API 36 hedefler
 # https://developer.android.com/google/play/requirements/target-sdk
 EN_AZ_HEDEF_SDK = 36
@@ -64,11 +64,11 @@ def paketle(godot: str, kanal: str, deneme: bool = False) -> int:
     imza = imza_ortami(deneme) if kanal == "aab" else {}
     shutil.rmtree(cikti.parent, ignore_errors=True)
     cikti.parent.mkdir(parents=True)
-    if kanal in ANDROID and (kod := ikon_uret(godot)):
+    if kod := ikon_uret(godot):
         return kod
     tur, sure = (bilgi.tur,), gd.SURE
-    if kanal == "aab":
-        tur, sure = ("--install-android-build-template", bilgi.tur), AAB_SURESI
+    if kanal in ANDROID:  # hazir APK acilis rengini almaz, Gradle ile derlenen alir
+        tur, sure = ("--install-android-build-template", bilgi.tur), GRADLE_TIMEOUT
     kod, metin = gd.kos(godot, *tur, bilgi.on_ayar, str(cikti), ek_ortam=imza, sure=sure)
     if kod or not cikti.is_file():
         return _kirmizi(metin, kanal, cikti) or kod
@@ -187,7 +187,7 @@ def editor_ayari(ad: str) -> str:
 
 def android_eksigi() -> str:
     """Bu makine Android paketi cikaramiyorsa nedeni."""
-    if "android_debug.apk" in gd.eksik_sablonlar():
+    if {"android_debug.apk", "android_source.zip"} & set(gd.eksik_sablonlar()):
         return "disa aktarim sablonu (`sablon-kur`)"
     for ad in ("android_sdk_path", "java_sdk_path"):
         if not (deger := editor_ayari(ad)) or not Path(deger).is_dir():
@@ -210,7 +210,7 @@ def icerik_paketi(godot: str) -> int:
 
 
 def ikon_uret(godot: str) -> int:
-    """icon.svg'nin `arka` ve `on` katmanlarindan butun boylari build/ikon/ altina cizer."""
+    """icon.svg'nin `arka` ve `on` katmanlarindan butun boylari build/ikon/ altina, acilis resmini varlik/a."""
     shutil.rmtree(IKONLAR, ignore_errors=True)
     IKONLAR.mkdir(parents=True)
     betik = Path(__file__).with_name("ikon.gd").relative_to(Path.cwd()).as_posix()

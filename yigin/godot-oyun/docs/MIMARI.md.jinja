@@ -75,7 +75,10 @@ kapalı. `icerik` bunların hiçbirine güvenmez, çıkan APK'yı okur: dosya li
 sınıf yolları. `scripts/manifest.py` APK'nın ikili XML'ini ve AAB'nin protobuf'unu okur; hazır aday
 [pyaxmlparser](https://github.com/appknox/pyaxmlparser) (Apache-2.0) yalnız APK okur ve lxml ister, görev betikleri bağımlılıksızdır.
 
-Android ön ayarı ikidir: `Android` Godot'nun hazır APK'sı (saniyeler), `Android Magaza` Gradle ile AAB. Gradle projesi
+Açılış görüntüsü tek kaynaktandır: zemin `oyun.toml` `splash_color`, resim `icon.svg`nin `on` katmanı (`varlik/splash.png`). Android'in
+açılış ekranı, motorun açılışı ve `LaunchCover` aynı resmi aynı yere çizer; `LaunchCover` oyun `prepare_launch()`te hazır olunca solar.
+
+Android ön ayarı ikidir, ikisi de Gradle iledir (hazır APK açılış rengini almaz): `Android` deneme APK'sı, `Android Magaza` AAB. Gradle projesi
 `build/gradle/` altında yeniden kurulur, elle düzenlenmez. AAB'nin manifesti ve imzası da aynı denetimden geçer.
 
 ## Mağaza kiti

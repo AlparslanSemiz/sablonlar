@@ -21,6 +21,7 @@ _skip_if_exists:
   # güncellemede çakışma çıkarırdı; `kapi` ve testler yeni sürümün istediğini söyler. Oyunun sildiği örnekler
   # (kural, görünüm, sesler) burada yazılmaz: copier bu listedeki silinmiş dosyayı her güncellemede geri getirir.
   - icon.svg
+  - varlik/splash.png
   - src/ana/*
   - src/gorunum/yerlesim.gd*
   - tests/unit/mantik/test_web_esligi.gd*

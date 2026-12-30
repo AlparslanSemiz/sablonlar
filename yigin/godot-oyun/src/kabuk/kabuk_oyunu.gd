@@ -18,6 +18,12 @@ var gelir: Gelir = Gelir.new(null, null, null)
 var platform: Platform = Platform.new(null, null)
 
 
+## Açılış görüntüsünün arkasında kare kare hazırlanır (çizim kalıpları, bölüm); bitince `true`.
+## Bir çağrı birkaç ms sürmeli: görüntü en çok `LaunchCover.MAX_WAIT` bekler.
+func prepare_launch() -> bool:
+	return true
+
+
 ## Sıfırdan yeni tur.
 func baslat() -> void:
 	pass

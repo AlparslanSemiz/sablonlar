@@ -40,6 +40,16 @@ def degistir(yol: Path, eski: str, yeni: str) -> None:
     yol.write_text(metin.replace(eski, yeni), encoding="utf-8")
 
 
+def test_splash_color_reaches_engine_and_both_android_packages(proje: Path) -> None:
+    degistir(proje / ayar.DOSYA, "[parcalar]", 'splash_color = "#33324f"\n[parcalar]')
+    ayar.uygula(proje)
+    color = "Color(0.2, 0.1961, 0.3098, 1)"
+    metin = (proje / ayar.PROJE).read_text(encoding="utf-8")
+    assert ayar.deger(metin, "application", "boot_splash/bg_color") == color
+    on_ayar = (proje / ayar.ON_AYARLAR).read_text(encoding="utf-8")
+    assert on_ayar.count(f"splash_screen/background_color={color}") == 2
+
+
 def test_ayar_yazilinca_her_sey_oyun_toml_ile_ayni(proje: Path) -> None:
     assert ayar.denetle(proje), "ornek degerler henuz yazilmadi"
     assert ayar.uygula(proje)
@@ -93,6 +103,7 @@ def test_kapali_parca_her_on_ayarin_disinda_ve_izinsiz(proje: Path, kapali: str)
         (ayar.DOSYA, "yon = ", "yonu = ", "eksik, fazla ya da bozuk"),
         (ayar.DOSYA, "reklam = false\n", "", "eksik, fazla ya da bozuk"),
         (ayar.DOSYA, "reklam = false", "reklam = 0", "true ya da false degil"),
+        (ayar.DOSYA, "[parcalar]", 'splash_color = "red"\n[parcalar]', "splash_color"),
         (ayar.DOSYA, "reklam = false", "reklam = false\nreklm = true", "bilinmeyen parca"),
         (ayar.DOSYA, '"serbest"', '"yan"', "yon"),
         (ayar.DOSYA, "surum_kodu = 7", "surum_kodu = 0", "surum_kodu"),

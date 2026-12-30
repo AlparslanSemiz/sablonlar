@@ -8,6 +8,8 @@ const KAPAK_KARESI: Vector2i = Vector2i(1080, 1920)
 const YERLESME: int = 4
 ## Önceki anın parçacıkları sonrakine karışmasın (saniyede 60 kare).
 const SONME: int = 100
+## Biten sesin bırakılması (ms)
+const SES_SONMESI: int = 400
 ## Yazı bandı: Google Play başlığın görselin beşte birini geçmemesini ister.
 const BANT: float = 0.17
 
@@ -26,6 +28,7 @@ func _kos() -> void:
 	var secenekler: PackedStringArray = OS.get_cmdline_user_args()
 	_plan = JSON.parse_string(FileAccess.get_file_as_string(secenekler[1]))
 	seed(1)
+	root.unfocusable = true  # kullanıcının penceresinden odağı almaz
 	root.borderless = true  # çerçeveli pencere bilgisayar ekranından uzun olamaz
 	_ac()
 	var tamam: bool
@@ -37,6 +40,13 @@ func _kos() -> void:
 		"video":
 			tamam = await _video()
 	await Kapanis.bekle(self)
+	if is_instance_valid(_kabuk):
+		_kabuk.queue_free()
+		await _bekle(SONME)
+	await Kapanis.bekle(self)
+	var son: int = Time.get_ticks_msec() + SES_SONMESI
+	while Time.get_ticks_msec() < son:  # ses sunucusu gerçek zamanla bırakır, film zamanıyla değil
+		await process_frame
 	quit(0 if tamam else 1)
 
 
@@ -50,6 +60,7 @@ func _ac() -> void:
 	root.add_child(_kabuk)
 	_kabuk.oyun.set("guvenli_oku", _guvenli)
 	_kabuk._on_istendi(KabukArayuzu.Istek.OYNA)  # önceki koşunun kaydı varsa menüyle açılmıştır
+	_kabuk.akis = DurmazAkis.new(true)
 	while _kabuk.ayarlar.dil != _plan["dil"]:
 		_kabuk._on_ayar_secildi("dil")
 	_yazi = MagazaYazisi.new(_kabuk.palet if _kabuk.palet != null else KabukPaleti.new())
@@ -134,6 +145,7 @@ func _kapak() -> bool:
 	var oyun: KabukOyunu = _kabuk.oyun
 	var piksele: Transform2D = root.get_screen_transform() * oyun.get_global_transform_with_canvas()
 	var kutu: Rect2i = Rect2i(piksele * MagazaAnlari.kapak_kutusu(oyun))
+	await Kapanis.bekle(self)  # çalan ses kabukla silinirse çıkışta sızıntı sayılır
 	_kabuk.queue_free()
 	root.size = KAPAK
 	root.content_scale_size = KAPAK
@@ -172,3 +184,11 @@ func _video() -> bool:
 		await son.timeout
 	await _bekle(SONME)
 	return true
+
+
+## Kullanıcı başka pencereye geçince çekim duraklamasın.
+class DurmazAkis:
+	extends KabukAkisi
+
+	func duraklat() -> bool:
+		return false

@@ -19,7 +19,7 @@ Mobil öncelikli Godot 4.8 oyunu; aynı koddan Android, Windows (Steam yolu), Li
 | `… sablon-kur [dosya.tpz]` | Dışa aktarma şablonları; inmiş arşiv verilirse 1,3 GB yeniden inmez |
 | `… icerik` | Android paketini çıkarıp okur: kapalı parçanın kodu, eklentisi ve izni, test ve araç dosyaları içinde olamaz; ad, sürüm ve hedef SDK `oyun.toml` ile aynıdır. Android kurulu değilse kırmızı; `ANDROID_YOKSA_ATLA=1` iken yalnız dosyalar denetlenir |
 | `… paket aab` · `… paket aab --deneme` | Google Play paketi (Gradle; ilk koşu dakikalar sürer), yayın anahtarıyla · deneme anahtarıyla |
-| `… ikon` | `icon.svg`den bütün boylar, `build/ikon/`; `paket` kendisi çağırır |
+| `… ikon` | `icon.svg`den bütün boylar (`build/ikon/`) ve açılış resmi (`varlik/splash.png`); `paket` kendisi çağırır |
 | `… paket [android] [windows] [linux] [web]` | `build/<kanal>/`; ad verilmezse dördü. Android deneme imzalıdır, mağazaya gitmez. Bu makinenin paketi (Windows ya da Linux) bir kez başsız açılır: hata ya da sınama satırı yazarsa kırmızı |
 | `… magaza` · `… magaza kareler` | Mağaza kiti, `build/magaza/`: ekran görüntüleri, öne çıkan görsel, simge, video, metin, gizlilik · yalnız adı verilen parça (`gizlilik`, `kareler`, `kapak`, `video`, `metin`). Ekranı olan makinede; hiçbir şey yüklemez |
 | `… yayin-hazir` | Yayından önce kalan eksiklerin tek listesi; eksik varken kırmızı |

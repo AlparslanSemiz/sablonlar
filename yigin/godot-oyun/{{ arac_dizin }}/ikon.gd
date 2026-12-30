@@ -9,6 +9,11 @@ const GORUNEN: float = 72.0
 ## Uyarlanır ikonun katmanları: dosya adı -> atılan katman.
 const KATMANLAR: Dictionary[String, String] = {"arka": "on", "on": "arka"}
 const KATMAN_BOYU: int = 432
+## Motorun açılış resmi (project.godot `boot_splash/image`): saydam zeminde `on` katmanı. Katman
+## resmin 0,7'sidir: 411 dp enli telefonda Android'in 288 dp'lik açılış simgesiyle aynı boya gelir.
+const SPLASH: String = "res://varlik/splash.png"
+const SPLASH_SIZE: int = 1080
+const SPLASH_LAYER: int = 756
 ## Kesilmiş bütün ikon: telefonun eskisi, Google Play sayfası, App Store.
 const BUTUNLER: Dictionary[String, int] = {"ana": 192, "play": 512, "ios": 1024}
 
@@ -21,6 +26,7 @@ func _initialize() -> void:
 		_yaz(katman, hedef, ad)
 		if ad == "on":
 			_yaz(_tek_renk(katman), hedef, "tek_renk")
+	_write_splash(_ciz(_katmansiz(svg, "arka"), SPLASH_LAYER))
 	for ad: String in BUTUNLER:
 		var boy: int = BUTUNLER[ad]
 		var butun: Image = _ciz(svg, roundi(boy * BIRIM / GORUNEN))
@@ -29,6 +35,20 @@ func _initialize() -> void:
 		ikon.convert(Image.FORMAT_RGB8)  # App Store saydam ikon kabul etmez
 		_yaz(ikon, hedef, ad)
 	quit()
+
+
+## Değişmeyen dosyaya dokunulmaz, Godot onu yeniden içe aktarmasın.
+func _write_splash(layer: Image) -> void:
+	var splash: Image = Image.create_empty(SPLASH_SIZE, SPLASH_SIZE, false, Image.FORMAT_RGBA8)
+	var margin: int = (SPLASH_SIZE - SPLASH_LAYER) / 2
+	layer.convert(Image.FORMAT_RGBA8)
+	splash.blit_rect(layer, Rect2i(Vector2i.ZERO, layer.get_size()), Vector2i(margin, margin))
+	var png: PackedByteArray = splash.save_png_to_buffer()
+	if FileAccess.get_file_as_bytes(SPLASH) == png:
+		return
+	var file: FileAccess = FileAccess.open(SPLASH, FileAccess.WRITE)
+	if file == null or not file.store_buffer(png):
+		push_error("yazılamadı: " + SPLASH)
 
 
 func _katmansiz(svg: String, ad: String) -> String:

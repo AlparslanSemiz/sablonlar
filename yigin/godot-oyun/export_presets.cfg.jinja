@@ -13,7 +13,10 @@ export_path="build/android/{{ ad }}.apk"
 
 [preset.0.options]
 
-gradle_build/use_gradle_build=false
+gradle_build/use_gradle_build=true
+gradle_build/gradle_build_directory="res://build/gradle"
+gradle_build/compress_native_libraries=true
+gradle_build/export_format=0
 architectures/armeabi-v7a=false
 architectures/arm64-v8a=true
 architectures/x86=false
@@ -29,6 +32,8 @@ launcher_icons/main_192x192="res://build/ikon/ana.png"
 launcher_icons/adaptive_foreground_432x432="res://build/ikon/on.png"
 launcher_icons/adaptive_background_432x432="res://build/ikon/arka.png"
 launcher_icons/adaptive_monochrome_432x432="res://build/ikon/tek_renk.png"
+splash_screen/icon="res://build/ikon/on.png"
+splash_screen/background_color=Color(0.0902, 0.1098, 0.1608, 1)
 
 [preset.1]
 
@@ -48,7 +53,8 @@ binary_format/embed_pck=true
 binary_format/architecture="x86_64"
 texture_format/s3tc_bptc=true
 texture_format/etc2_astc=false
-application/modify_resources=false
+application/modify_resources=true
+application/icon="res://build/ikon/play.png"
 application/file_version=""
 application/product_version=""
 
@@ -125,6 +131,8 @@ launcher_icons/main_192x192="res://build/ikon/ana.png"
 launcher_icons/adaptive_foreground_432x432="res://build/ikon/on.png"
 launcher_icons/adaptive_background_432x432="res://build/ikon/arka.png"
 launcher_icons/adaptive_monochrome_432x432="res://build/ikon/tek_renk.png"
+splash_screen/icon="res://build/ikon/on.png"
+splash_screen/background_color=Color(0.0902, 0.1098, 0.1608, 1)
 
 [preset.5]
 

@@ -54,6 +54,7 @@ func _ready() -> void:
 	_kaydi_yukle()
 	get_viewport().size_changed.connect(_yerlestir)
 	_yerlestir()
+	LaunchCover.raise_over(self, oyun.prepare_launch, KATMAN + 2)
 
 
 func _process(gecen: float) -> void:
@@ -110,8 +111,7 @@ func geri() -> void:
 func _arkaya_gec(olay: String) -> void:
 	if akis.duraklat():
 		_uygula()
-	var yazildi: bool = kaydet()
-	gunluk.arkaplan(olay, akis.ustte(), yazildi, turlar.durum())
+	gunluk.arkaplan(olay, akis.ustte(), kaydet(), turlar.durum())
 
 
 ## Dönünce yazılmıştır; sistem uygulamayı hemen ardından öldürebilir.

@@ -21,10 +21,20 @@ func _init(palet: KabukPaleti) -> void:
 	tip.variation_embolden = 0.9
 	_yazi.add_theme_font_override("font", tip)
 	_yazi.add_theme_color_override("font_color", palet.yazi)
+	if palet.store_title != null:
+		_style_title(palet.store_title)
 	_yazi.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_yazi.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_yazi.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	add_child(_yazi)
+
+
+func _style_title(style: LabelSettings) -> void:
+	if style.font != null:
+		_yazi.add_theme_font_override("font", style.font)
+	_yazi.add_theme_color_override("font_color", style.font_color)
+	_yazi.add_theme_color_override("font_outline_color", style.outline_color)
+	_yazi.add_theme_constant_override("outline_size", style.outline_size)
 
 
 ## Kutuya sığan en büyük boyla, bir ya da iki satır; sığmayan yazıda `false`.
@@ -63,8 +73,10 @@ static func satirlamalar(metin: String) -> PackedStringArray:
 func kapak(ad: String, kesit: Image, pencere: Vector2) -> bool:
 	var zemin: TextureRect = TextureRect.new()
 	var gecis: GradientTexture2D = GradientTexture2D.new()
-	gecis.gradient = Gradient.new()
-	gecis.gradient.colors = [_palet.dugme, _palet.panel.darkened(0.35)]
+	gecis.gradient = _palet.store_background
+	if gecis.gradient == null:
+		gecis.gradient = Gradient.new()
+		gecis.gradient.colors = [_palet.dugme, _palet.panel.darkened(0.35)]
 	gecis.fill_to = Vector2(1, 1)
 	zemin.texture = gecis
 	_one_koy(zemin, Rect2(Vector2.ZERO, pencere))

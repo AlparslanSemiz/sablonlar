@@ -17,6 +17,17 @@ func test_bolunme_adaylari() -> void:
 	assert_eq(MagazaYazisi.satirlamalar("a b\nc").size(), 1, "satırı oyun seçmişse bölünmez")
 
 
+func test_oyun_basligin_bicimini_verir() -> void:
+	var palet: KabukPaleti = KabukPaleti.new()
+	palet.store_title = LabelSettings.new()
+	palet.store_title.font_color = Color.YELLOW
+	palet.store_title.outline_size = 30
+	var yazi: MagazaYazisi = MagazaYazisi.new(palet)
+	add_child_autofree(yazi)
+	assert_eq(yazi._yazi.get_theme_color("font_color"), Color.YELLOW)
+	assert_eq(yazi._yazi.get_theme_constant("outline_size"), 30)
+
+
 func test_uzun_yazi_dengeli_iki_satir_olur() -> void:
 	assert_true(_yazi.yaz("Find the biggest group", BANT))
 	assert_eq(_yazi._yazi.text, "Find the\nbiggest group")

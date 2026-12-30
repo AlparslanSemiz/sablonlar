@@ -4,6 +4,11 @@ yol = "icon.svg"
 kaynak = "sablonlar deposu; elle yazılmış SVG"
 lisans = "MIT"
 
+[[varlik]]
+yol = "varlik/splash.png"
+kaynak = "`gorev ikon` icon.svg'den çizer"
+lisans = "MIT"
+
 # Örnek sesler; her oyun kendininkini koyar. plinkfx'in ses tanımlarından üretilmiş dalga dosyaları.
 [[varlik]]
 yol = "varlik/ses/tap.wav"

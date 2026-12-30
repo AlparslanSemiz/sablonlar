@@ -12,3 +12,7 @@ extends Resource
 @export var renkler: Array[Color] = [Color.WHITE]
 ## Boşsa Godot'nun yazı tipi.
 @export var yazi_tipi: Font
+## Mağaza karesinin başlığı: yazı tipi, renk, dış çizgi (boyu kutu seçer). Boşsa kabuğun yazısı.
+@export var store_title: LabelSettings
+## Öne çıkan görselin zemini; boşsa düğme ile panel arası.
+@export var store_background: Gradient

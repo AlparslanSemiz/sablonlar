@@ -3,6 +3,12 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## Yayınlanmadı
+
+- **godot-oyun:** Açılışta Godot'nun simgesi ve gri zemini yerine oyunun kendi görüntüsü: Android, Windows, Linux ve web'de `splash_color` zemininde `icon.svg`nin `on` katmanı. `LaunchCover` (`src/kabuk`) motorun açılışını aynı resimle sürdürür, oyun ilk karelerini arkada çizince solar; ağır hazırlık `KabukOyunu.prepare_launch()`e yazılır. Windows `.exe`si oyunun simgesini taşır. **Geçiş:** `oyun.toml` `[oyun]`a `splash_color` yazılır (yoksa koyu mavi), `gorev ayar` ve `gorev ikon` koşulur, `varlik/splash.png` `varliklar.toml`a girer. Deneme APK'sı artık Gradle ile derlenir (`android_source.zip` gerekir, 20-40 sn).
+- **godot-oyun:** mağaza başlığının biçimi ve öne çıkan görselin zemini paletten verilebilir (`store_title`, `store_background`); betiği değiştirmek gerekmez.
+- **Düzeltme:** mağaza çekimi sırasında başka pencereye geçilince oyun duraklıyordu, çalan ses kapanırken sızıntı yazıp çekimi ara sıra kırmızı yapıyordu.
+
 ## v0.12.1 (2026-12-30)
 
 - **Düzeltme:** `test_metinler.gd` oyunun "Yeni tur" metnini sınıyordu; düğmesinin adını değiştiren oyunda kırmızıydı. Artık tablonun ilk satırına bakar.
