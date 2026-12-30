@@ -244,6 +244,7 @@ func _gezin(istek: KabukArayuzu.Istek) -> void:
 		KabukArayuzu.Istek.GERI: akis.geri,
 		KabukArayuzu.Istek.SORUN: akis.sorun,
 		KabukArayuzu.Istek.GUNLUK: akis.gunluk,
+		KabukArayuzu.Istek.TESEKKUR: akis.tesekkur,
 	}
 	gecis[istek].call()
 
@@ -283,6 +284,7 @@ func _ayarlari_uygula() -> void:
 	Canlilik.uygula(ayarlar)
 	_arayuz.ayarlari_goster(ayarlar)
 	oyun.ayar_degisti(ayarlar)
+	_arayuz.tesekkurleri_yaz(oyun.tesekkurler())
 
 
 func _yerlestir() -> void:
@@ -294,6 +296,5 @@ func _yerlestir() -> void:
 	_arayuz.position = ekrandan * Vector2.ZERO
 	_arayuz.scale = ekrandan.get_scale() * birim
 	_arayuz.size = pencere / birim
-	var alan: Rect2 = KabukOlcek.alan(pencere, guvenli, birim)
-	_arayuz.yerlestir(alan, pencere.y >= pencere.x)
+	_arayuz.yerlestir(KabukOlcek.alan(pencere, guvenli, birim), pencere.y >= pencere.x)
 	gunluk.centik(pencere, guvenli, birim)

@@ -11,6 +11,8 @@ const EKRANLAR: Dictionary[String, Array] = {
 	"onay": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.ONAY_ISTE],
 	"ayarlar": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR],
 	"sorun": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR, KabukArayuzu.Istek.SORUN],
+	"tesekkur":
+	[KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR, KabukArayuzu.Istek.TESEKKUR],
 	"menu": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.MENU],
 	"gunluk": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.MENU, KabukArayuzu.Istek.GUNLUK],
 }

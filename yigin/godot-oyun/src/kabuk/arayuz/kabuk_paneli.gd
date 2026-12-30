@@ -37,6 +37,14 @@ func uste_ekle(parca: Control) -> void:
 	_liste.move_child(parca, _izgara.get_index())
 
 
+## Başlığın sağ ucuna küçük düğme; yer açmaz ki panel küçük ekranda uzamasın.
+func basliga_ekle(simge: SimgeDugmesi) -> void:
+	_baslik.add_child(simge)
+	simge.set_anchors_preset(Control.PRESET_CENTER_RIGHT)
+	simge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	simge.grow_vertical = Control.GROW_DIRECTION_BOTH
+
+
 func baslik_yaz(baslik: String) -> void:
 	_baslik.text = baslik
 

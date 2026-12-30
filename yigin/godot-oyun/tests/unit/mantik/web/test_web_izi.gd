@@ -38,7 +38,9 @@ func _kayit() -> Dictionary:
 
 
 func _fark(kayit: Dictionary, sapma: float = 0.0) -> String:
-	return WebIzi.fark(kayit, func(tohum: int) -> WebCekirdegi: return SayanCekirdek.new(tohum), sapma)
+	return WebIzi.fark(
+		kayit, func(tohum: int) -> WebCekirdegi: return SayanCekirdek.new(tohum), sapma
+	)
 
 
 func test_ayni_kayitta_fark_yok() -> void:

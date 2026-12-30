@@ -2,7 +2,7 @@ class_name KabukAkisi
 extends RefCounted
 ## Hangi ekran açık: alttan üste bir yığın. Geçersiz istek yok sayılır, `false` döner.
 
-enum Ekran { MENU, OYUN, DURAKLAT, AYARLAR, ONAY, SORUN, GUNLUK }
+enum Ekran { MENU, OYUN, DURAKLAT, AYARLAR, ONAY, SORUN, GUNLUK, TESEKKUR }
 
 var _yigin: Array[Ekran] = [Ekran.MENU]
 
@@ -57,6 +57,10 @@ func ayarlar() -> bool:
 
 func sorun() -> bool:
 	return _ustune(Ekran.SORUN, [Ekran.AYARLAR])
+
+
+func tesekkur() -> bool:
+	return _ustune(Ekran.TESEKKUR, [Ekran.AYARLAR])
 
 
 func gunluk() -> bool:

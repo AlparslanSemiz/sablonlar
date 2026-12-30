@@ -128,7 +128,7 @@ Adımlar veridir: `src/ana/ogretme_adimlari.gd`de her adımın gösterdiği (`ip
 
 ### Hata kaydı
 
-Son 20 hata cihazda `user://kayit-hata.txt`dedir; klasör yolu, adres, e-posta ve uzun kimlik silinir, tarih ve cihaz adı yazılmaz. Ayarlar, "Sorun bildir" metni panoya kopyalar (`paylasma` parçası açıksa paylaşma penceresini açar); kendiliğinden hiçbir şey gönderilmez. Kayda giren: `push_error`, `push_warning` ve motorun hataları, yayın paketinde de betiğin satırıyla.
+Son 20 hata cihazda `user://kayit-hata.txt`dedir; klasör yolu, adres, e-posta ve uzun kimlik silinir, tarih ve cihaz adı yazılmaz. Ayarlar, "Sorun bildir" metni panoya kopyalar (`paylasma` parçası açıksa paylaşma penceresini açar); kendiliğinden hiçbir şey gönderilmez. Ayarlar'ın başlığındaki bilgi simgesi (Teşekkürler) motorun ve pakete giren eklentilerin lisans metnini gösterir; oyunun başkasından aldığı kural, çizim ve yazı tipini oyun `KabukOyunu.tesekkurler()` ile ekler (metin iki dilde, `metinler.gd`de). Kayda giren: `push_error`, `push_warning` ve motorun hataları, yayın paketinde de betiğin satırıyla.
 
 - Yayın paketinde Godot **betik hatasını bildirmez**: boş nesnede çağrı oyunu çökertir, dizi sınırını aşmak sessizce geçer. Beklenmeyen durumu oyun `push_error` ile söyler; çökmeyi Play Console "Android vitals" ve Xcode Organizer gösterir.
 - `push_error`a oyuncunun yazdığı metni koyma.

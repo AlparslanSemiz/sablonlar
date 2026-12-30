@@ -23,6 +23,8 @@ const YOLLAR: Dictionary[String, Array] = {
 	"ayarlar": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR],
 	"onay": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.ONAY_ISTE],
 	"sorun": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR, KabukArayuzu.Istek.SORUN],
+	"tesekkur":
+	[KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.AYARLAR, KabukArayuzu.Istek.TESEKKUR],
 	"menu": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.MENU],
 	"gunluk": [KabukArayuzu.Istek.DURAKLAT, KabukArayuzu.Istek.MENU, KabukArayuzu.Istek.GUNLUK],
 }

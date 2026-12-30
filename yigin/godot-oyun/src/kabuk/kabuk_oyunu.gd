@@ -58,6 +58,12 @@ func ayar_degisti(_ayarlar: Ayarlar) -> void:
 	pass
 
 
+## Ayarlar > Teşekkürler ekranının başı, o anki dilde: başkasından alınan kural, çizim, yazı tipi ve
+## lisansları. Motorun ve eklentilerin lisansını kabuk ekler.
+func tesekkurler() -> String:
+	return ""
+
+
 ## Turdan tura kalan bilgi (rekor, açılan bölüm).
 func ilerleme() -> Dictionary:
 	return {}

@@ -3,6 +3,11 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## v0.12.0 (2026-12-30)
+
+- **godot-oyun:** Ayarlar'ın başlığındaki bilgi simgesiyle açılan "Teşekkürler" ekranı: motorun ve pakete giren eklentilerin lisans metni, başında oyunun kendi atfı (`KabukOyunu.tesekkurler()`). Metin parmakla kayar. **Geçiş:** başkasından kural, çizim ya da yazı tipi alan oyun `tesekkurler()`i yazar, metni `metinler.gd`ye iki dilde koyar.
+- **Düzeltme:** v0.11.1'de `test_web_izi.gd`nin bir satırı 100 karakteri aşıyordu, `web_eslik` açık üründe `bicim` kırmızıydı.
+
 ## v0.11.1 (2026-12-30)
 
 - **godot-oyun:** `.gitleaks.toml`: şablon özet listesindeki `"dosya/yolu" = "sha256"` satırı artık sır sayılmaz. İstisna yalnız o dosyada, o biçimde ve `generic-api-key` kuralındadır; aynı dosyadaki sahte anahtar yakalanır (`ortak/betikler/test_gitleaks.py`).

@@ -21,6 +21,7 @@ const TABLO: Dictionary[String, Dictionary] = {
 	"KABUK_TITRESIM": {"tr": "Titreşim", "en": "Vibration"},
 	"KABUK_AZ_HAREKET": {"tr": "Az hareket", "en": "Reduce motion"},
 	"KABUK_DIL": {"tr": "Dil", "en": "Language"},
+	"KABUK_TESEKKUR": {"tr": "Teşekkürler", "en": "Credits"},
 	"KABUK_SORUN": {"tr": "Sorun bildir", "en": "Report a problem"},
 	"KABUK_SORUN_METIN":
 	{
