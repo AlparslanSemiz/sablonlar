@@ -3,6 +3,11 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## v0.11.1 (2026-12-30)
+
+- **godot-oyun:** `.gitleaks.toml`: şablon özet listesindeki `"dosya/yolu" = "sha256"` satırı artık sır sayılmaz. İstisna yalnız o dosyada, o biçimde ve `generic-api-key` kuralındadır; aynı dosyadaki sahte anahtar yakalanır (`ortak/betikler/test_gitleaks.py`).
+- **godot-oyun, `web_eslik`:** testin iç sınıfı `SayanCekirdek`: oyunun kendi `Sayac` sınıfıyla çakışmaz.
+
 ## v0.11.0 (2026-12-30)
 
 İkinci iki kişilik oyunla ortak çıkan parçalar.

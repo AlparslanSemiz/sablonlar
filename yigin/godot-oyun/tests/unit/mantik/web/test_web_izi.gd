@@ -2,7 +2,7 @@ extends GutTest
 ## Karşılaştırıcı farkı gerçekten görüyor mu: küçük bir sayaç turu ve bozulmuş kayıtları.
 
 
-class Sayac:
+class SayanCekirdek:
 	extends WebCekirdegi
 	var sayi: int
 
@@ -38,7 +38,7 @@ func _kayit() -> Dictionary:
 
 
 func _fark(kayit: Dictionary, sapma: float = 0.0) -> String:
-	return WebIzi.fark(kayit, func(tohum: int) -> WebCekirdegi: return Sayac.new(tohum), sapma)
+	return WebIzi.fark(kayit, func(tohum: int) -> WebCekirdegi: return SayanCekirdek.new(tohum), sapma)
 
 
 func test_ayni_kayitta_fark_yok() -> void:

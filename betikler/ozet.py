@@ -28,7 +28,7 @@ SAHIPLI = (
     *("tests/unit/mantik/denetim/*", "tests/unit/mantik/his/*", "tests/unit/mantik/kabuk/*"),
     *("src/mantik/es_zar.gd", "tests/unit/mantik/web/*", "tests/veri/web_izi_uret.mjs"),
     *("src/mantik/arama.gd", "src/mantik/mac.gd", "tests/unit/mantik/rakip/*"),
-    *(".gutconfig.json", ".kapi-esikler.toml*", "gdformatrc", "gdlintrc*"),
+    *(".gitleaks.toml", ".gutconfig.json", ".kapi-esikler.toml*", "gdformatrc", "gdlintrc*"),
 )
 # Ürün README'si "Örneği kendi oyununla değiştir": sahipli klasördeki bu dosyalar oyunundur.
 OYUNUN = (

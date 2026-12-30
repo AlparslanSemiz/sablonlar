@@ -1,0 +1,15 @@
+# gitleaks'in öntanımlı kuralları, tek dar istisna: şablon özet listesindeki `"dosya/yolu" = "sha256"`
+# satırı sır değildir. Yalnız o dosyada ve yalnız bu biçimde geçer; yola benzemeyen ad (api_key) ya da
+# başka biçimde değer yine bulgudur (ortak/betikler/test_gitleaks.py).
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-api-key"
+
+[[rules.allowlists]]
+description = "sablon ozet listesi"
+condition = "AND"
+paths = ['''(^|/)\.sablon-ozet\.toml(\.jinja)?$''']
+regexTarget = "line"
+regexes = ['''^\n?(\{% (if \w+|endif) %\})*"(\{\{ arac_dizin \}\}/)?[\w.-]*[./][\w./-]*" = "[0-9a-f]{64}"\r?$''']

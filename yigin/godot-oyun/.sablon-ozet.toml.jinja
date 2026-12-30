@@ -2,6 +2,7 @@
 # Şablonun sahibi olduğu dosyaların sha256 özeti. Elle değiştirilmez, `copier update` yeniler.
 # Tutmazsa `kapi` kırmızıdır: düzeltme şablonda yapılır; bilerek ayrılan dosya oyun.toml [sapma]'ya yazılır.
 [dosya]
+".gitleaks.toml" = "e2a29c460bd1ab30a6b91f9cbb0cae4721a0e85d88c36c8fcc42f34c345def98"
 ".gutconfig.json" = "dabb89bf312ee109d24d24c4568959243d54cbf9ebdb0a1896101877632e5601"
 ".kapi-esikler.toml" = "{% set metin %}{% include 'yigin/godot-oyun/.kapi-esikler.toml.jinja' %}{% endset %}{{ metin | hash('sha256') }}"
 "addons/gecis/LICENSE" = "6d489af6292662d9e36d34ce49423784984a5f6e41d7b58f49b01264df59fa03"
@@ -248,7 +249,7 @@
 {% if rakip %}"tests/unit/mantik/rakip/test_arama.gd" = "a84e84c694fc77761fb37ae627f2f19b181fd211256101a5994151cdf8f70b82"
 {% endif %}{% if rakip %}"tests/unit/mantik/rakip/test_mac.gd" = "1fa175ee185596f9159a05f06ac5e12523f01255f0e33b9a8baac6c7cfc83089"
 {% endif %}{% if web_eslik %}"tests/unit/mantik/web/test_es_zar.gd" = "df01db62ff67fe5d371c78b4b0b077674ef617ec90ee1a2a44882f91d1abd705"
-{% endif %}{% if web_eslik %}"tests/unit/mantik/web/test_web_izi.gd" = "f3ce1134e19a7834b28271ad3d0551c5bebbff5383164ff6b3143436db28b96f"
+{% endif %}{% if web_eslik %}"tests/unit/mantik/web/test_web_izi.gd" = "bdd75f0686759c36fca8a346aa47737c44fd8213adfebc3a9bfdfd093fc2c6ea"
 {% endif %}{% if web_eslik %}"tests/unit/mantik/web/web_cekirdegi.gd" = "c10f67d0b8cb0e29f5acba94975836624d16a58095e96e7013bdd33db3e0fd01"
 {% endif %}{% if web_eslik %}"tests/unit/mantik/web/web_izi.gd" = "e91c1c541b544576806269708fa2b12ceaa1401b1b36726a0ceed2160f68d1c5"
 {% endif %}"tests/unit/sahne/kabuk_testi.gd" = "2d93c2be95203cc52aee2557a39f45a10d7eb4cbc4db6318378015afad8a4962"
