@@ -3,6 +3,10 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## v0.12.1 (2026-12-30)
+
+- **Düzeltme:** `test_metinler.gd` oyunun "Yeni tur" metnini sınıyordu; düğmesinin adını değiştiren oyunda kırmızıydı. Artık tablonun ilk satırına bakar.
+
 ## v0.12.0 (2026-12-30)
 
 - **godot-oyun:** Ayarlar'ın başlığındaki bilgi simgesiyle açılan "Teşekkürler" ekranı: motorun ve pakete giren eklentilerin lisans metni, başında oyunun kendi atfı (`KabukOyunu.tesekkurler()`). Metin parmakla kayar. **Geçiş:** başkasından kural, çizim ya da yazı tipi alan oyun `tesekkurler()`i yazar, metni `metinler.gd`ye iki dilde koyar.

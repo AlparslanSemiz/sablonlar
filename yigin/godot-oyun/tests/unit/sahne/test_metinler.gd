@@ -48,7 +48,9 @@ func test_iki_kez_eklenen_tablo_ayni_kalir() -> void:
 	Ceviri.ekle(KabukMetinleri.TABLO)
 	Ceviri.ekle(Metinler.TABLO)
 	assert_eq(tr("KABUK_OYNA"), "Oyna")
-	assert_eq(tr("YENI_TUR"), "Yeni tur")
+	var ad: String = Metinler.TABLO.keys()[0]
+	var turkcesi: String = Metinler.TABLO[ad]["tr"]
+	assert_eq(tr(ad), turkcesi)
 	TranslationServer.set_locale("en")
 	assert_eq(tr("KABUK_OYNA"), "Play")
 	TranslationServer.set_locale(ilk)
