@@ -71,6 +71,9 @@ MOTOR_GURULTUSU = (
 )
 # Yalniz deneme paketi yazar: src/kabuk/kabuk_gunlugu.gd, src/his/kare_sayaci.gd
 SINAMA_RE = re.compile(r"^(?:KABUK|OLCUM) ", re.MULTILINE)
+# Windows'ta Godot binde birden az acilista, tek satir yazmadan bu kodla kapaniyor (gecikmeli yuklenen
+# bir sistem DLL'inde islev bulunamadi; hangisi bilinmiyor). Git Bash bunu 127 gosterir.
+ACILMADAN_KAPANDI = 0xC06D007F
 SURE = 600  # saniye; asilmasi takilan Godot demektir
 # Godot cikista `adb kill-server` cagirir; gelistiricinin telefon baglantisini kesmesin.
 ORTAM = os.environ | {
@@ -118,12 +121,21 @@ def godot_surumu(godot: str) -> str:
 def _sureli(
     komut: list[str], sure: int, ortam: Mapping[str, str] = ORTAM
 ) -> subprocess.CompletedProcess[str]:
-    try:
+    """Suresi sinirli kosu. Godot hic calismadan kapandiysa bunu yazar ve bir kez yeniden acar."""
+
+    def ac() -> subprocess.CompletedProcess[str]:
         return subprocess.run(
             komut, capture_output=True, encoding="utf-8", timeout=sure, env=ortam, check=False
         )
+
+    try:
+        sonuc = ac()
+        if sonuc.returncode == ACILMADAN_KAPANDI and not sonuc.stdout + sonuc.stderr:
+            print(f"UYARI: Godot acilmadan kapandi ({ACILMADAN_KAPANDI:#x}), yeniden", flush=True)
+            sonuc = ac()
     except subprocess.TimeoutExpired:
         raise GodotHatasi(f"{sure} sn'de bitmedi, durduruldu: {shlex.join(komut)}") from None
+    return sonuc
 
 
 def _ortam(args: Sequence[str]) -> dict[str, str]:

@@ -3,6 +3,18 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## v0.11.0 (2026-12-30)
+
+İkinci iki kişilik oyunla ortak çıkan parçalar.
+
+- **godot-oyun, `rakip`:** `Mac`: kip, hamle listesi olarak kayıt, geri alma. Oyun genişletir. `Arama` 16384'e kadar hamle sayısını tanır (eskisi 1024).
+- **godot-oyun:** `HareketSirasi` (`src/his`): tahta canlandırmaları sıraya girer, oyuncu beklemeden oynarsa sonuna gider, az harekette yerine ışınlanır.
+- **godot-oyun, `web_eslik`:** web çekirdeği `EN_COK_ADIM` verirse rastgele turlar kısalır; hamle listesi uzun oyunda kayıt küçülür.
+
+- **godot-oyun:** Windows'ta Godot ara sıra hiç çalışmadan kapanıyor (`0xC06D007F`, Git Bash'te 127; ölçülen sıklık 688 açılışta 1). Görevler bunu `UYARI` ile yazar ve yalnız bu durumda bir kez yeniden açar.
+
+Aynı adlı kendi sınıfı (`Mac`) olan oyun onu güncellemeden önce yeniden adlandırır ya da siler.
+
 ## v0.10.0 (2026-12-29)
 
 İlk taşınan oyunun eksikleri: iki kişilik oyunlar, bilgisayar rakibi ve güvenli bozma testi.

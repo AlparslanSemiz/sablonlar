@@ -54,6 +54,7 @@ _exclude:
   - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/veri{% endif %}"
   # Bilgisayar rakibi ile kip seçimi yalnız isteyen oyunda (betikler/ozet.py KOSULLAR ile aynı).
   - "{% if yigin == 'godot-oyun' and not rakip %}/src/mantik/arama.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/src/mantik/mac.gd*{% endif %}"
   - "{% if yigin == 'godot-oyun' and not rakip %}/src/his/rakip_isci.gd*{% endif %}"
   - "{% if yigin == 'godot-oyun' and not rakip %}/tests/unit/mantik/rakip{% endif %}"
   - "{% if yigin == 'godot-oyun' and not rakip %}/tests/unit/sahne/test_rakip_isci.gd*{% endif %}"
@@ -252,7 +253,7 @@ rakip:
   type: bool
   help: >-
     İki kişilik oyunda bilgisayar rakibi olacak mı? Evet: ekranı dondurmayan arama gelir (Arama: derinleşen
-    alfa-beta, tahta bütçesi, iptal; RakipIsci: ayrı iş parçacığı, olmayan webde dilimli hesap)
+    alfa-beta, tahta bütçesi, iptal; RakipIsci: ayrı iş parçacığı, olmayan webde dilimli hesap; Mac: kip, kayıt, geri alma)
   default: false
   when: "{{ yigin == 'godot-oyun' }}"
 

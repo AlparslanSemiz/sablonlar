@@ -80,7 +80,7 @@ Kabuk, his, parçalar, görev betikleri, onların testleri, `addons/` ve kapı a
 
 Web'den taşınan kural, webdekiyle aynı oynadığını altın kayıtla kanıtlar: 44 tohum, her adımda geçerli hamleler, oynanan hamle ve durum özeti.
 
-1. `tests/veri/`ye web kuralını saran bir `.mjs` yaz: `yeni(tohum)` bir tur açar, turun `hamleler()`, `oyna(hamle)`, `bitti()`, `ozet()` işlevleri olur. `TURLER` ve `hamleTuru` da ver ki hiç oynanmayan hamle türü kırmızı olsun; rastgele oyunda çıkmayan bitişi `SENARYOLAR` ile elle oynat. Node `.ts` dosyasını da içe alır.
+1. `tests/veri/`ye web kuralını saran bir `.mjs` yaz: `yeni(tohum)` bir tur açar, turun `hamleler()`, `oyna(hamle)`, `bitti()`, `ozet()` işlevleri olur. `TURLER` ve `hamleTuru` da ver ki hiç oynanmayan hamle türü kırmızı olsun; rastgele oyunda çıkmayan bitişi `SENARYOLAR` ile elle oynat; hamle listesi uzun oyunda `EN_COK_ADIM` kaydı küçültür. Node `.ts` dosyasını da içe alır.
 2. `node tests/veri/web_izi_uret.mjs <çekirdek.mjs>` kaydı yazar (`tests/veri/web_izi.json`); `--bak` web kuralı sonradan değişmişse kırmızıdır.
 3. Godot kuralını saran bir `WebCekirdegi` yaz, `test_web_esligi.gd`de onu aç. `test` ilk farkı söyler: `tohum 3, adım 12, ozet.puan: webde 5.0, Godot'da 6.0`.
 4. Kuralı bozup (`boz`) eşliğin yakaladığına bak.
@@ -201,6 +201,7 @@ Robot (`tests/robot/robot.gd`) kural sınıfından şunu ister: `_init(tohum: in
 - `Ana.basla(tohum)` tek başına çağrılınca **iki kişi aynı telefonda** açılır, bilgisayar oynamaz: görüntü, robot ve kabuk testleri iki tarafı da kendileri oynar. Kip ek parametredir: `basla(tohum, kip = IKI_KISI)`.
 - Aynı konuma dönülebilen oyunda kural maçı bitirir (ör. üçüncü tekrarda berabere); yoksa iki bilgisayar sonsuza dek döner.
 {% if rakip %}- **Bilgisayar rakibi:** `src/mantik`te `Arama`yı genişlet: `_hamleler`, `_sonrasi`, `_sira`, `_kazanan` (`SURUYOR`, `BERABERE` ya da oyuncu) ve `_deger`. Zorluk = derinlik ve tahta bütçesi. Sahnede `RakipIsci`: `arama.baslat(tur.kopya(), derinlik, tohum)`, `isci.dusun(arama)`, cevap `karar` sinyaliyle gelir; tur, kip ya da geri alma değişince `isci.vazgec()`. İş parçacığı olmayan webde aynı arama kare başına 6 ms'lik dilimlerle koşar, hamle aynıdır.
+- **Maç:** `src/mantik`te `Mac`i genişlet, dört işlevi yaz: `_ac` (yeni tur), `_hamle`, `_sira`, `_bitti`. Kip, hamle listesi olarak kayıt (`durum`, `yukle`), geri alma (bilgisayara karşı insanın sırasına dek) ve `bilgisayar_mi` hazırdır. Hamle tek tam sayıdır, 16384'ten küçük.
 {% endif %}{% if kip_secimi %}- **Kip seçimi:** sahneye `KipSecici` koy, `kur(anahtarlar, Tepki.PALET)` düğmeleri yapar, `secildi(sira)` seçimi bildirir, `goster(sira)` seçiliyi gösterir.
 {% endif %}
 ## Oyunu büyütürken

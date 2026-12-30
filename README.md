@@ -52,7 +52,7 @@ Sorular:
 | `yer` | godot-oyun: `ayri-repo` (öntanım) ya da `lonca` (Lonca'da `urunler/<ad, - yerine _>/`; iç içe pyproject, uv.lock, .github, lefthook, `iz/`, `docs/` üretilmez) |
 | `uygulama_kimligi` | godot-oyun: Android paket kimliği; mağazada ilk yayından sonra değişmez |
 | `web_eslik` | godot-oyun: web'den taşınan oyuna web üreteci, altın kayıt betiği ve eşlik testi (öntanım hayır) |
-| `rakip` | godot-oyun: iki kişilik oyuna bilgisayar rakibinin araması ve ekranı dondurmayan işçisi (öntanım hayır) |
+| `rakip` | godot-oyun: iki kişilik oyuna bilgisayar rakibinin araması, ekranı dondurmayan işçisi ve maçın kaydı ile geri alması (öntanım hayır) |
 | `kip_secimi` | godot-oyun: yan yana kip ve zorluk düğmeleri (öntanım hayır) |
 | `godot_render` | godot-oyun: `gl_compatibility` (öntanım; web dahil her hedefte aynı görüntü), `mobile` (Vulkan) ya da `forward_plus` (gelişmiş 3D ışık) |
 | `itch_hedef` | godot-oyun: butler hedefi `kullanici/oyun`; öntanım `‹itch-kullanici›/<ad>` yer tutucusu, doldurulana kadar `yayinla` reddeder |
@@ -177,6 +177,10 @@ Kendi oyununu yazmış ürün `copier update` sonrası sırayla:
 1. `src/his`te yeni sınıf adları var: `rakip` cevabı evetse `Arama` ve `RakipIsci`, `kip_secimi` evetse `KipSecici`. Oyunun aynı adlı kendi dosyası varsa güncellemeden **önce** sil (yukarıda 4. madde).
 2. `test_yazi.gd` kırmızıysa oyunun yazı tipi yedi dilin harflerini taşımıyordur: `palet.tres`teki yazıya `latin-ext` dosyasını `fallbacks` olarak ekle.
 3. İki kişilik oyunda kurala `kazanan() -> int` ekle; robot kazanma paylarını yazar.
+
+### godot-oyun: v0.11.0'a geçiş
+
+`rakip` cevabı evetse oyunun kendi `class_name Mac` sınıfı şablonunkiyle çakışır: güncellemeden **önce** adını değiştir (ör. `SatrancMaci extends Mac`) ve ortak yarısını sil; kalan dört işlev `src/mantik/mac.gd`nin başında yazar. Kayıt biçimi aynıdır.
 
 ## Yeniden kullanılır iş akışları
 

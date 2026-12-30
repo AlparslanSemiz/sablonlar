@@ -235,6 +235,28 @@ def test_godot_kosusu_sureli_ve_gelistiricinin_adb_sine_dokunmaz() -> None:
         assert gd._sureli(komut, 60).stdout.strip() == deger
 
 
+@pytest.mark.parametrize(
+    ("kodlar", "cikti", "beklenen"),
+    [
+        ([gd.ACILMADAN_KAPANDI, 0], "", (0, 2)),
+        ([gd.ACILMADAN_KAPANDI] * 3, "", (gd.ACILMADAN_KAPANDI, 2)),
+        ([gd.ACILMADAN_KAPANDI, 0], "Godot Engine", (gd.ACILMADAN_KAPANDI, 1)),
+        ([1, 0], "", (1, 1)),
+    ],
+)
+def test_yalniz_acilmadan_kapanan_godot_bir_kez_yeniden_acilir(
+    monkeypatch: pytest.MonkeyPatch, kodlar: list[int], cikti: str, beklenen: tuple[int, int]
+) -> None:
+    acilan: list[int] = []
+
+    def sahte(komut: list[str], **_: object) -> subprocess.CompletedProcess[str]:
+        acilan.append(kodlar[len(acilan)])
+        return subprocess.CompletedProcess(komut, acilan[-1], cikti, "")
+
+    monkeypatch.setattr(gd.subprocess, "run", sahte)
+    assert (gd._sureli(["godot"], 60).returncode, len(acilan)) == beklenen
+
+
 def test_oyunu_acan_kosu_oyuncunun_kayit_klasorunu_gormez(monkeypatch: pytest.MonkeyPatch) -> None:
     gorulen: list[dict[str, str]] = []
 

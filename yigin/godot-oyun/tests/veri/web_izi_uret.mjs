@@ -6,6 +6,7 @@
 //   yeni(tohum) -> { hamleler(), oyna(hamle), bitti(), ozet() }
 //   TURLER ve hamleTuru(hamle)   isteğe bağlı: kayıtta hiç geçmeyen hamle türü kırmızıdır
 //   SENARYOLAR = [{ tohum, hamleler }]   isteğe bağlı: rastgele oyunda çıkmayan durum (ör. beraberlik) elle oynanır
+//   EN_COK_ADIM   isteğe bağlı: rastgele turda en çok adım (öntanım 300); hamle listesi uzunsa kayıt küçülsün
 // Hamle ve özet JSON'a girebilen, kısa değerlerdir: kimlik, zaman ve metin koyma.
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -13,7 +14,6 @@ import { pathToFileURL } from 'node:url';
 
 const HEDEF = new URL('./web_izi.json', import.meta.url);
 const TOHUMLAR = [...Array(40).keys(), 123456789, 2147483647, 2147483648, 4294967295];
-const EN_COK_ADIM = 300;
 
 function dur(neden) {
   console.error(`WEB IZI KIRMIZI: ${neden}`);
@@ -44,6 +44,7 @@ function oynat(cekirdek, tohum, gecen, senaryo) {
 const [yol, secenek] = process.argv.slice(2);
 if (!yol) dur('kullanım: node web_izi_uret.mjs <çekirdek.mjs> [--bak]');
 const cekirdek = await import(pathToFileURL(resolve(yol)));
+const EN_COK_ADIM = cekirdek.EN_COK_ADIM ?? 300;
 const gecen = new Set();
 const turlar = TOHUMLAR.map((tohum) => oynat(cekirdek, tohum, gecen));
 for (const s of cekirdek.SENARYOLAR ?? []) turlar.push(oynat(cekirdek, s.tohum, gecen, s.hamleler));

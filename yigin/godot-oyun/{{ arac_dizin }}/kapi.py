@@ -53,7 +53,7 @@ TOHUMSUZ = re.compile(
 )
 VARLIK = re.compile(r"\.(?:svg|png|jpe?g|webp|wav|ogg|mp3|ttf|otf|woff2?|glb|gltf)$", re.IGNORECASE)
 # src/mantik altindaki ama sablonun olan siniflar: oyun genisletir, ortak kod taniyabilir.
-SABLON_SINIFLARI = {"Arama", "EsZar"}
+SABLON_SINIFLARI = {"Arama", "EsZar", "Mac"}
 EKLENTI_GUT = f"addons/{ayar.GUT}"
 COMMIT = re.compile(r"[0-9a-f]{40}")
 URETILEN = frozenset((".godot", ".arac", ".venv", "addons", "build"))

@@ -13,7 +13,8 @@ const KAZANC: int = 1 << 40  # gdmutant: ignore[numeric] her değerden büyük o
 ## Her sonuçtan büyük.
 const SONSUZ: int = 1 << 50  # gdmutant: ignore[numeric] KAZANC'tan büyük olması yeter
 ## Sıralama anahtarında hamlenin yeri: hamle 0'dan başlar, bundan küçüktür.
-const SIRA_YERI: int = 1024
+## İkinin kuvvetidir.
+const SIRA_YERI: int = 16384
 
 ## Bakılan tahta sayısı.
 var bakilan: int
