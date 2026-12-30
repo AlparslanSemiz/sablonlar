@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="KabukPaleti" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://src/kabuk/kabuk_paleti.gd" id="1_palet"]
+
+[resource]
+script = ExtResource("1_palet")
+renkler = Array[Color]([Color(0.894, 0.341, 0.18, 1), Color(0.953, 0.655, 0.071, 1), Color(0.161, 0.635, 0.612, 1), Color(0.467, 0.408, 0.682, 1)])

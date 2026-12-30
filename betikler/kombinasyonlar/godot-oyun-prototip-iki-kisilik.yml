@@ -1,0 +1,5 @@
+# Kombinasyon: godot-oyun, iki kişilik oyun: bilgisayar rakibinin araması ve işçisi, kip seçimi.
+yigin: godot-oyun
+seviye: prototip
+rakip: true
+kip_secimi: true

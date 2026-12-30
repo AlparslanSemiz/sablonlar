@@ -1,25 +1,34 @@
+{%- set dislanan = 'tests/*, addons/gut/*, .gutconfig.json, scripts/*, arac/*, src/parcalar/paylasma/*, src/parcalar/degerlendirme/*, src/parcalar/reklam/*, src/parcalar/satin_alma/*, src/parcalar/gunluk/*' -%}
 [preset.0]
 
-name="Linux"
-platform="Linux"
+name="Android"
+platform="Android"
 runnable=true
 dedicated_server=false
 custom_features=""
 export_filter="all_resources"
-include_filter=""
-exclude_filter="tests/*, addons/gut/*"
-export_path="build/linux/{{ ad }}.x86_64"
-encryption_include_filters=""
-encryption_exclude_filters=""
-encrypt_pck=false
-encrypt_directory=false
+include_filter="addons/*/LICENSE*"
+exclude_filter="{{ dislanan }}"
+export_path="build/android/{{ ad }}.apk"
 
 [preset.0.options]
 
-binary_format/embed_pck=true
-binary_format/architecture="x86_64"
-texture_format/s3tc_bptc=true
-texture_format/etc2_astc=false
+gradle_build/use_gradle_build=false
+architectures/armeabi-v7a=false
+architectures/arm64-v8a=true
+architectures/x86=false
+architectures/x86_64=false
+package/unique_name="{{ uygulama_kimligi }}"
+package/name="{{ ad }}"
+package/signed=true
+screen/immersive_mode=true
+permissions/internet=false
+permissions/vibrate=true
+version/code=1
+launcher_icons/main_192x192="res://build/ikon/ana.png"
+launcher_icons/adaptive_foreground_432x432="res://build/ikon/on.png"
+launcher_icons/adaptive_background_432x432="res://build/ikon/arka.png"
+launcher_icons/adaptive_monochrome_432x432="res://build/ikon/tek_renk.png"
 
 [preset.1]
 
@@ -29,13 +38,9 @@ runnable=true
 dedicated_server=false
 custom_features=""
 export_filter="all_resources"
-include_filter=""
-exclude_filter="tests/*, addons/gut/*"
+include_filter="addons/*/LICENSE*"
+exclude_filter="{{ dislanan }}"
 export_path="build/windows/{{ ad }}.exe"
-encryption_include_filters=""
-encryption_exclude_filters=""
-encrypt_pck=false
-encrypt_directory=false
 
 [preset.1.options]
 
@@ -46,3 +51,99 @@ texture_format/etc2_astc=false
 application/modify_resources=false
 application/file_version=""
 application/product_version=""
+
+[preset.2]
+
+name="Linux"
+platform="Linux"
+runnable=true
+dedicated_server=false
+custom_features=""
+export_filter="all_resources"
+include_filter="addons/*/LICENSE*"
+exclude_filter="{{ dislanan }}"
+export_path="build/linux/{{ ad }}.x86_64"
+
+[preset.2.options]
+
+binary_format/embed_pck=true
+binary_format/architecture="x86_64"
+texture_format/s3tc_bptc=true
+texture_format/etc2_astc=false
+
+[preset.3]
+
+name="Web"
+platform="Web"
+runnable=true
+dedicated_server=false
+custom_features=""
+export_filter="all_resources"
+include_filter="addons/*/LICENSE*"
+exclude_filter="{{ dislanan }}"
+export_path="build/web/index.html"
+
+[preset.3.options]
+
+variant/extensions_support=false
+variant/thread_support=false
+vram_texture_compression/for_desktop=true
+vram_texture_compression/for_mobile=false
+html/canvas_resize_policy=2
+html/focus_canvas_on_start=true
+progressive_web_app/enabled=false
+
+[preset.4]
+
+name="Android Magaza"
+platform="Android"
+runnable=false
+dedicated_server=false
+custom_features=""
+export_filter="all_resources"
+include_filter="addons/*/LICENSE*"
+exclude_filter="{{ dislanan }}"
+export_path="build/aab/{{ ad }}.aab"
+
+[preset.4.options]
+
+gradle_build/use_gradle_build=true
+gradle_build/gradle_build_directory="res://build/gradle"
+gradle_build/export_format=1
+architectures/armeabi-v7a=true
+architectures/arm64-v8a=true
+architectures/x86=false
+architectures/x86_64=false
+package/unique_name="{{ uygulama_kimligi }}"
+package/name="{{ ad }}"
+package/signed=true
+screen/immersive_mode=true
+permissions/internet=false
+permissions/vibrate=true
+version/code=1
+launcher_icons/main_192x192="res://build/ikon/ana.png"
+launcher_icons/adaptive_foreground_432x432="res://build/ikon/on.png"
+launcher_icons/adaptive_background_432x432="res://build/ikon/arka.png"
+launcher_icons/adaptive_monochrome_432x432="res://build/ikon/tek_renk.png"
+
+[preset.5]
+
+name="iOS"
+platform="iOS"
+runnable=false
+dedicated_server=false
+custom_features=""
+export_filter="all_resources"
+include_filter="addons/*/LICENSE*"
+exclude_filter="{{ dislanan }}"
+export_path="build/ios/{{ ad }}.xcodeproj"
+
+[preset.5.options]
+
+application/export_project_only=true
+application/app_store_team_id=""
+application/bundle_identifier="{{ uygulama_kimligi | replace('_', '-') }}"
+application/version="1"
+application/additional_plist_content="<key>ITSAppUsesNonExemptEncryption</key><false/>"
+icons/icon_1024x1024="res://build/ikon/ios.png"
+privacy/tracking_enabled=false

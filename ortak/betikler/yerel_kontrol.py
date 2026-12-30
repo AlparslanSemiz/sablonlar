@@ -4,7 +4,7 @@
 Kullanim:
   python3 scripts/yerel_kontrol.py is-akisi   actionlint ve zizmor --offline (scripts/arac.py ile,
                                               sabit surum ve sha256); ag ya da arac indirilemezse
-                                              acik ATLANDI mesaji, cikis 0
+                                              ya da sistem Linux degilse acik ATLANDI, cikis 0
   python3 scripts/yerel_kontrol.py araclar    kurulu gitleaks, arac.py'deki sabit surumle ayni mi
                                               (degilse cikis 1); lefthook git kancasi kurulu mu
                                               (degilse yalniz UYARI, cikis 0)
@@ -56,6 +56,9 @@ def is_akisi(kok: Path = Path(), kos_: Kos = kos, yaz_: Cikti = yaz) -> int:
     """actionlint ve zizmor --offline; is akisi dizini yoksa acik atlama mesaji."""
     if not any((kok / IS_AKISLARI).glob("*.y*ml")):
         yaz_(f"ATLANDI: is-akisi ({IS_AKISLARI} altinda is akisi yok)")
+        return 0
+    if sys.platform != "linux":
+        yaz_(f"ATLANDI: is-akisi (arac.py yalniz linux-x64 indirir, burasi {sys.platform})")
         return 0
     kodlar = [
         arac_kos("actionlint", [], kos_, yaz_),

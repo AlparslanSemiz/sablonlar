@@ -1,34 +1,162 @@
-extends Node2D
-## Ana sahne: ince kabuk. Oyun kurallari {{ ozellik_sinif }} icinde (sahneden bagimsiz, GUT ile test edilir).
+class_name Ana
+extends KabukOyunu
+## Oyunun ana sahnesi. Girdiyi kurala, kuralın sonucunu görüntüye, turu kabuğa bağlar.
 
-var _{{ ozellik_py }}: {{ ozellik_sinif }} = {{ ozellik_sinif }}.new()
+## Turdan tura kalan en yüksek puan.
+var rekor: int = 0
+var tur: {{ ozellik_sinif }}
+## Pencere pikselinde çentiksiz alan; test kendi çentiğini buradan verir.
+var guvenli_oku: Callable = _cihazin_guvenli_alani
 
-@onready var _etiket: Label = $Etiket
+var _duzen: Yerlesim
+var _tepki: Tepki = Tepki.new()
+var _ipucu: ElIpucu = ElIpucu.new()
+var _ogretme: Ogretme = Ogretme.new(OgretmeAdimlari.ADIMLAR, 0)
+
+@onready var _baslik: Label = $Baslik
+@onready var _tahta: {{ ozellik_sinif }}Gorunum = $Tahta
+@onready var _dugme: OyunDugmesi = $Dugme
+
+
+## Sahnedeki yazılar ağaca girerken çevrilir; tablo ondan önce hazır olmalı.
+func _init() -> void:
+	Ceviri.ekle(Metinler.TABLO)
 
 
 func _ready() -> void:
-	_{{ ozellik_py }}.degisti.connect(_on_degisti)
-	_yaz()
+	_tahta.hucre_secildi.connect(_on_hucre_secildi)
+	_dugme.pressed.connect(yeni_tur_iste)
+	_dugme.boya(Tepki.PALET)
+	add_child(_ipucu)
+	add_child(_tepki)
+	var kamera: Camera2D = Camera2D.new()  # yalnız sarsıntı için; kabuk kendi katmanında, oynamaz
+	kamera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	add_child(kamera)
+	resized.connect(_yerlestir)
+	_yerlestir()
 
 
-func _unhandled_input(olay: InputEvent) -> void:
-	if olay.is_action_pressed("ui_accept"):
-		_{{ ozellik_py }}.ekle(1)
+## Test, robot ve ekran görüntüsü aynı turu görsün diye tohum dışarıdan verilebilir.
+func basla(tohum: int) -> void:
+	tur = {{ ozellik_sinif }}.new(tohum)
+	_yenile()
 
 
-## Surum tek kaynaktan: project.godot application/config/version.
-static func surum() -> String:
-	return str(ProjectSettings.get_setting("application/config/version", "0.0.0"))
+func baslat() -> void:
+	basla(randi())
+	hamle_bitti.emit()
 
 
-func etiket_metni() -> String:
-	var ad: String = str(ProjectSettings.get_setting("application/config/name"))
-	return "%s v%s | %d" % [ad, surum(), _{{ ozellik_py }}.deger()]
+## Günün turu: kural aynı, yalnız tohum günden gelir.
+func gunluk_baslat(tohum: int) -> void:
+	basla(tohum)
+	hamle_bitti.emit()
 
 
-func _on_degisti(_yeni: int) -> void:
-	_yaz()
+func durum() -> Dictionary:
+	return {} if tur == null or tur.bitti_mi() else tur.durum()
 
 
-func _yaz() -> void:
-	_etiket.text = etiket_metni()
+func surdur(kayit: Dictionary) -> bool:
+	var eski: {{ ozellik_sinif }} = {{ ozellik_sinif }}.kur(kayit)
+	if eski == null:
+		return false
+	tur = eski
+	_yenile()
+	return true
+
+
+## Başlık anahtar değil hazır metindir; dil değişince yeniden yazılır.
+func ayar_degisti(_ayarlar: Ayarlar) -> void:
+	_yenile()
+
+
+func ilerleme() -> Dictionary:
+	return {"rekor": rekor, "ogretme": _ogretme.sira}
+
+
+func ilerleme_yukle(kayit: Dictionary) -> void:
+	if kayit.get("rekor") is int:
+		rekor = kayit["rekor"]
+	if kayit.get("ogretme") is int:
+		var adim: int = kayit["ogretme"]
+		_ogretme = Ogretme.new(OgretmeAdimlari.ADIMLAR, adim)
+	elif rekor > 0:
+		_ogretme.bitir()  # öğretmesiz sürümün kaydı
+
+
+func _yerlestir() -> void:
+	var pencere: Window = get_window()
+	var taslak: Vector2i = Yerlesim.taslak(pencere.size)
+	if pencere.content_scale_size != taslak:
+		pencere.content_scale_size = taslak  # boyut değişir, `resized` buraya döner
+	var piksel: Rect2 = guvenli_oku.call()
+	var sahneye: Transform2D = pencere.get_screen_transform().affine_inverse()
+	_duzen = Yerlesim.sec(size, sahneye * piksel)
+	_yerine_koy(_baslik, _duzen.baslik)
+	_yerine_koy(_tahta, _duzen.tahta)
+	_yerine_koy(_dugme, _duzen.dugme)
+	_ipucunu_goster()
+
+
+## Hücrenin ortası, bu sahnenin biriminde.
+func hucre_yeri(hucre: int) -> Vector2:
+	return _duzen.tahta.position + _tahta.hucre_kutusu(hucre).get_center()
+
+
+## Bilgisayarda ve webde pencerenin tamamı kullanılır (boş alan).
+func _cihazin_guvenli_alani() -> Rect2:
+	return DisplayServer.get_display_safe_area() if OS.has_feature("mobile") else Rect2i()
+
+
+func _yerine_koy(parca: Control, kutu: Rect2) -> void:
+	parca.position = kutu.position
+	parca.size = kutu.size
+
+
+func _on_hucre_secildi(hucre: int) -> void:
+	var grup: Array[int] = tur.grup(hucre)
+	var renk: int = tur.taslar[hucre] if hucre >= 0 else 0
+	var eski_rekor: int = rekor
+	if not tur.oyna(hucre):
+		return
+	var yerler: Array[Vector2] = []
+	yerler.assign(grup.map(hucre_yeri))
+	_ogretme.oldu(&"patladi")
+	_tepki.patlat(yerler, {{ ozellik_sinif }}Gorunum.RENKLER[renk])
+	_yenile()
+	if eski_rekor > 0 and rekor > eski_rekor:
+		_tepki.kutla(Rect2(Vector2.ZERO, size))
+	hamle_bitti.emit()
+	if tur.bitti_mi():
+		tur_bitti.emit(tur.puan)
+
+
+## Öğretme bitene dek el, adımın gösterdiği yere dokunur.
+func _ipucunu_goster() -> void:
+	if tur == null or _ogretme.bitti_mi() or tur.bitti_mi():
+		_ipucu.gizle()
+	else:
+		_ipucu.goster(_ipucu_yolu(_ogretme.ipucu()))
+
+
+## Adımın `ipucu` adından elin yolu: bir nokta dokunma, birkaç nokta sürüklemedir.
+func _ipucu_yolu(ad: StringName) -> PackedVector2Array:
+	var hucreler: Array[int] = tur.oynanir_hucreler()
+	var hedef: int = hucreler[0]
+	for hucre: int in hucreler if ad == &"en_buyuk_grup" else []:
+		if tur.grup(hucre).size() > tur.grup(hedef).size():
+			hedef = hucre
+	return [hucre_yeri(hedef)]
+
+
+func _yenile() -> void:
+	if tur == null:
+		return
+	var satir: String = tr("KALAN_HAMLE") % tur.hamle
+	if tur.bitti_mi():
+		rekor = maxi(rekor, tur.puan)
+		satir = tr("TUR_BITTI") % rekor
+	_baslik.text = "%s\n%s" % [tr("PUAN") % tur.puan, satir]
+	_tahta.goster(tur)
+	_ipucunu_goster()

@@ -1,0 +1,27 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://src/ana/ana.gd" id="1_ana"]
+[ext_resource type="Script" path="res://src/gorunum/{{ ozellik_py }}_gorunum.gd" id="2_tahta"]
+[ext_resource type="Script" path="res://src/his/oyun_dugmesi.gd" id="3_dugme"]
+
+[node name="Ana" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_ana")
+
+[node name="Baslik" type="Label" parent="."]
+layout_mode = 0
+theme_override_font_sizes/font_size = 26
+vertical_alignment = 1
+
+[node name="Tahta" type="Control" parent="."]
+layout_mode = 0
+script = ExtResource("2_tahta")
+
+[node name="Dugme" type="Button" parent="."]
+layout_mode = 0
+theme_override_font_sizes/font_size = 24
+script = ExtResource("3_dugme")
+text = "YENI_TUR"

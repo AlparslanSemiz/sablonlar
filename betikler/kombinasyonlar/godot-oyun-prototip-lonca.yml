@@ -1,0 +1,5 @@
+# Kombinasyon: godot-oyun, Lonca reposunda `urunler/<ad>/` altında (iç içe pyproject, uv.lock, .github, lefthook, iz yok).
+# gorev.py ürünü geçici bir Lonca iskeletinin urunler/ dizinine üretir ve komutu iskeletin kökünden koşar.
+yigin: godot-oyun
+seviye: prototip
+yer: lonca

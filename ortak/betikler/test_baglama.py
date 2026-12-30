@@ -49,7 +49,8 @@ class BaglamaTesti(unittest.TestCase):
     def test_python_gorev_kontrolu_mimari_is_akisi_ve_araclari_kosar(self) -> None:
         for yigin, beklenen in (("python-cli", ("mimari", "is-akisi", "araclar")), ("godot-oyun", ("is-akisi", "araclar"))):
             with self.subTest(yigin=yigin):
-                metin = oku("yigin", yigin, "scripts", "gorev.py.jinja")
+                dizin = "{{ arac_dizin }}" if yigin == "godot-oyun" else "scripts"
+                metin = oku("yigin", yigin, dizin, "gorev.py.jinja")
                 kontrol = metin.split("KONTROL = (", 1)[1].split(")\n", 1)[0]
                 for kapi in beklenen:
                     self.assertIn(f'"{kapi}",', kontrol)

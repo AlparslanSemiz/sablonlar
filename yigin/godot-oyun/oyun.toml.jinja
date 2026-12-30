@@ -1,0 +1,32 @@
+# Oyunun tek ayar dosyası: ad, sürüm, yön, dil ve seçmeli parçalar yalnız burada değişir.
+# Sonra `gorev ayar` project.godot ile export_presets.cfg'ye yazar; uyuşmazsa `kapi` kırmızıdır.
+# Copier cevapları yalnız ilk değeri verir; `copier update` bu dosyaya dokunmaz.
+
+[oyun]
+ad = "{{ ad }}"                     # telefonda görünen ad; bilgisayarda kayıt klasörünün de adıdır
+kimlik = "{{ uygulama_kimligi }}"   # paket kimliği; mağazada ilk yayından sonra DEĞİŞMEZ
+surum = "0.1.0"                     # oyuncunun gördüğü; `gorev surum 0.2.0` ikisini birlikte artırır
+surum_kodu = 1                      # mağazaya her yüklemede bir artar
+yon = "dikey"                       # dikey | yatay | serbest
+diller = ["en", "tr"]               # ilki, cihazın dili listede yoksa açılan dildir
+
+# Kapalı parçanın kodu, eklentisi ve izni pakette bulunmaz; `paket` bunu paketten okuyup denetler.
+# Açık parçanın uygulaması src/parcalar/<ad>/<ad>.gd'dedir; yoksa `kapi` kırmızıdır.
+[parcalar]
+titresim = true
+paylasma = false
+degerlendirme = false
+reklam = false
+satin_alma = false
+gunluk = false                      # günün turu ve takvim; bölümü `gunluk_baslat` kurar
+
+# addons/ altındaki her klasör hangi parçanındır (gut dışında), ör. admob = "reklam".
+# "hep": hiçbir parçanın değil, her pakette var. Kaynağı ve lisansı varliklar.toml'da.
+[eklentiler]
+gecis = "hep"
+juicee = "hep"
+sound_manager = "hep"
+
+# Şablonun dosyası bu oyunda bilerek ayrıysa nedeniyle buraya; yoksa `kapi` kırmızıdır. Ayrılık bitince satır silinir.
+# "src/kabuk/kabuk.gd" = "neden şablonda değil de burada değişti"
+[sapma]

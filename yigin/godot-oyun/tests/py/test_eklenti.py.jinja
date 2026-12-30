@@ -1,0 +1,74 @@
+"""Ucuncu taraf eklenti kaydinin ve yasak cagri taramasinin testleri."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from {{ arac_paketi }} import ayar, kapi
+
+KOK = Path(__file__).resolve().parents[2]
+KAYIT = """[[eklenti]]
+yol = "addons/ek"
+kaynak = "https://example.com/ek"
+commit = "0123456789abcdef0123456789abcdef01234567"
+lisans = "MIT"
+lisans_dosyasi = "LICENSE"
+"""
+
+
+@pytest.fixture
+def proje(tmp_path: Path) -> Path:
+    metin = (KOK / ayar.DOSYA).read_text(encoding="utf-8").partition("[eklentiler]")[0]
+    (tmp_path / ayar.DOSYA).write_text(f'{metin}[eklentiler]\nek = "hep"\n', encoding="utf-8")
+    (tmp_path / "varliklar.toml").write_text(KAYIT, encoding="utf-8")
+    (tmp_path / "addons/gut").mkdir(parents=True)
+    (tmp_path / "addons/ek").mkdir()
+    (tmp_path / "addons/ek/LICENSE").touch()
+    (tmp_path / "addons/ek/a.gd").write_text('var a := "HTTPRequest"  # OS.execute\n', "utf-8")
+    assert kapi.eklenti_denetle(tmp_path) == []
+    return tmp_path
+
+
+@pytest.mark.parametrize(
+    ("eski", "yeni", "beklenen"),
+    [
+        ("addons/ek", "addons/baska", ["addons/ek eklentisi kayitsiz", "addons/baska klasoru yok"]),
+        ("https://example.com/ek", "", ["kaynak ya da lisans yazmiyor"]),
+        ('"MIT"', '""', ["kaynak ya da lisans yazmiyor"]),
+        ('01234567"', 'main"', ["commit 40 haneli degil"]),
+        ("LICENSE", "LICENCE", ["lisans dosyasi yok"]),
+    ],
+)
+def test_eksik_eklenti_kaydi_kirmizi(
+    proje: Path, eski: str, yeni: str, beklenen: list[str]
+) -> None:
+    (proje / "varliklar.toml").write_text(KAYIT.replace(eski, yeni), encoding="utf-8")
+    hatalar = "\n".join(kapi.eklenti_denetle(proje))
+    assert all(b in hatalar for b in beklenen)
+
+
+@pytest.mark.parametrize(
+    "kod",
+    [
+        "var a := HTTPRequest.new()",
+        "extends EditorPlugin",
+        'OS.execute("a", [])',
+        'OS.shell_open("a")',
+        'FileAccess.open("a", FileAccess.WRITE)',
+        'DirAccess.remove_absolute("a")',
+        'betik.source_code = "a"',
+    ],
+)
+def test_her_paketteki_eklentide_yasak_cagri_kirmizi(proje: Path, kod: str) -> None:
+    (proje / "addons/ek/b.gd").write_text(kod, encoding="utf-8")
+    assert any("b.gd: eklentide yasak cagri" in h for h in kapi.eklenti_denetle(proje))
+    toml = proje / ayar.DOSYA
+    toml.write_text(toml.read_text(encoding="utf-8").replace('"hep"', '"reklam"'), encoding="utf-8")
+    assert kapi.eklenti_denetle(proje) == [], "reklam eklentisi aga cikar; paketi `icerik` okur"
+
+
+def test_her_paketteki_eklentide_csharp_kirmizi(proje: Path) -> None:
+    (proje / "addons/ek/b.cs").touch()
+    assert kapi.eklenti_denetle(proje) == ["addons/ek/b.cs: eklentide yalniz GDScript olur"]

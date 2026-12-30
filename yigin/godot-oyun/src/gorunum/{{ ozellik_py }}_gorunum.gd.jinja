@@ -1,0 +1,50 @@
+class_name {{ ozellik_sinif }}Gorunum
+extends Control
+## Taşları çizer, dokunulan hücreyi bildirir. Kural bilmez.
+
+signal hucre_secildi(hucre: int)
+
+const RENKLER: Array[Color] = [Color("e4572e"), Color("f3a712"), Color("29a19c"), Color("7768ae")]
+## Köşe yuvarlaklığı da farklı: renk ayırt edemeyen oyuncu biçimden seçer.
+const KOSELER: Array[float] = [0.5, 0.08, 0.28, 0.16]
+const ARALIK: float = 0.06
+
+var tur: {{ ozellik_sinif }}
+
+
+func goster(yeni: {{ ozellik_sinif }}) -> void:
+	tur = yeni
+	modulate.a = 0.4 if tur.bitti_mi() else 1.0
+	queue_redraw()
+
+
+func hucre_kutusu(hucre: int) -> Rect2:
+	var boy: Vector2 = size / Vector2({{ ozellik_sinif }}.SUTUN, {{ ozellik_sinif }}.SATIR)
+	var sutun: int = hucre % {{ ozellik_sinif }}.SUTUN
+	return Rect2(boy * Vector2(sutun, floorf(hucre / float({{ ozellik_sinif }}.SUTUN))), boy)
+
+
+func hucre_bul(yer: Vector2) -> int:
+	for hucre: int in {{ ozellik_sinif }}.SUTUN * {{ ozellik_sinif }}.SATIR:
+		if hucre_kutusu(hucre).has_point(yer):
+			return hucre
+	return -1
+
+
+## Dokunma da buraya fare olayı olarak gelir (project.godot emulate_mouse_from_touch).
+func _gui_input(olay: InputEvent) -> void:
+	var basis: InputEventMouseButton = olay as InputEventMouseButton
+	if basis != null and basis.pressed and basis.button_index == MOUSE_BUTTON_LEFT:
+		hucre_secildi.emit(hucre_bul(basis.position))
+
+
+func _draw() -> void:
+	if tur == null:
+		return
+	for hucre: int in tur.taslar.size():
+		var kutu: Rect2 = hucre_kutusu(hucre)
+		var renk: int = tur.taslar[hucre]
+		var tas: StyleBoxFlat = StyleBoxFlat.new()
+		tas.bg_color = RENKLER[renk]
+		tas.set_corner_radius_all(int(kutu.size.x * KOSELER[renk]))
+		draw_style_box(tas, kutu.grow(-kutu.size.x * ARALIK))

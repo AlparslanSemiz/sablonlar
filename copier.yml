@@ -10,14 +10,67 @@ _answers_file: .copier-answers.yml
 # Karar defteri ürünündür (K37): boş başlar, copier update onu ezmez.
 _skip_if_exists:
   - iz/defter.jsonl
+  # Oyunun altın izi: örnek iz yalnız ilk üretimde gelir, `robot --iz-yaz --neden` yeniler.
+  - tests/robot/altin_iz.txt.xz
+  # Oyunun ayarı: cevaplar yalnız ilk değeri verir, sonrası oyun.toml'dadır.
+  - oyun.toml
+  # Mağaza metni, anları ve sahibin onayı oyunundur.
+  - magaza/*.toml
+  - tests/robot/magaza_anlari.gd
+  # Oyunun aynı adla baştan yazdığı dosyalar: yalnız ilk üretimde gelir. Birleştirmek işe yaramaz, her
+  # güncellemede çakışma çıkarırdı; `kapi` ve testler yeni sürümün istediğini söyler. Oyunun sildiği örnekler
+  # (kural, görünüm, sesler) burada yazılmaz: copier bu listedeki silinmiş dosyayı her güncellemede geri getirir.
+  - icon.svg
+  - src/ana/*
+  - src/gorunum/yerlesim.gd*
+  - tests/unit/mantik/test_web_esligi.gd*
+  - tests/unit/sahne/test_ana.gd*
+  - tests/unit/sahne/test_tepki.gd*
+  - tests/unit/sahne/test_yerlesim.gd*
+  - tests/robot/strateji.gd*
+  - tests/veri/web_izi.json
 # Çekirdekte defter yok (kararlar docs/adr/): dosya üretilmez, eski üründeki dolu defteri update silmez.
 _exclude:
   - "{% if seviye == 'cekirdek' %}iz/defter.jsonl{% endif %}"
+  # godot-oyun, yer=lonca: oyun urunler/<ad>/ altında bir Python paketidir; ortamı, CI'yi, sır taramasını,
+  # kancayı ve kararları Lonca'nın kendi kapısı görür, iç içe ikinci kopya üretilmez.
+  - "{% if yer == 'lonca' %}/pyproject.toml{% endif %}"
+  - "{% if yer == 'lonca' %}/uv.lock{% endif %}"
+  - "{% if yer == 'lonca' %}/.python-version{% endif %}"
+  - "{% if yer == 'lonca' %}/.github{% endif %}"
+  - "{% if yer == 'lonca' %}/lefthook.yml{% endif %}"
+  - "{% if yer == 'lonca' %}/iz{% endif %}"
+  - "{% if yer == 'lonca' %}/scripts{% endif %}"
+  - "{% if yer == 'lonca' %}/docs{% endif %}"
+  - "{% if yer == 'lonca' %}/AGENTS.md{% endif %}"
+  - "{% if yer == 'lonca' %}/CLAUDE.md{% endif %}"
+  - "{% if yer == 'lonca' %}/LICENSE{% endif %}"
+  - "{% if yigin == 'godot-oyun' and yer != 'lonca' %}/__init__.py{% endif %}"
+  - "{% if yigin == 'godot-oyun' and yer != 'lonca' %}/scripts/__main__.py{% endif %}"
+  # Web eşliği yalnız web'den taşınan oyunda (betikler/ozet.py KOSULLAR ile aynı).
+  - "{% if yigin == 'godot-oyun' and not web_eslik %}/src/mantik/es_zar.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/unit/mantik/web{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/unit/mantik/test_web_esligi.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not web_eslik %}/tests/veri{% endif %}"
+  # Bilgisayar rakibi ile kip seçimi yalnız isteyen oyunda (betikler/ozet.py KOSULLAR ile aynı).
+  - "{% if yigin == 'godot-oyun' and not rakip %}/src/mantik/arama.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/src/mantik/mac.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/src/his/rakip_isci.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/tests/unit/mantik/rakip{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not rakip %}/tests/unit/sahne/test_rakip_isci.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not kip_secimi %}/src/his/kip_secici.gd*{% endif %}"
+  - "{% if yigin == 'godot-oyun' and not kip_secimi %}/tests/unit/sahne/test_kip_secici.gd*{% endif %}"
+
+# Lonca kipinde üretimden sonra: yapıştırılacak kayıtlar (Lonca'nın kontrolü kayıtsız modülde kırmızıdır).
+_message_after_copy: |
+  {% if yer == 'lonca' %}Lonca'nın `omurga/kaynaklar.toml` dosyasının sonuna ekle, sonra kökte `uv run cog -r -I . alanlar/yetenekler.md` koş:
+
+  {% include 'ortak/lonca-kayit.toml.jinja' %}{% endif %}
 
 # Güncellemeden (copier update) sonra gösterilir: kapıları çalıştır, üretilen anlık görüntüleri yenile.
 _message_after_update: >-
-  Güncelleme bitti. Önce `{% if seviye == 'cekirdek' %}.venv/bin/python betikler/gorev.py kontrol{% elif yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır; tip ya da openapi farkında
-  `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.
+  Güncelleme bitti. Önce `{% if seviye == 'cekirdek' %}.venv/bin/python betikler/gorev.py kontrol{% elif yer == 'lonca' %}uv run python -m {{ arac_paketi }} kontrol{% elif yigin in ['python-cli', 'godot-oyun'] %}uv run python -m scripts.gorev kontrol{% else %}npm run kontrol{% endif %}` çalıştır{% if yigin == 'godot-oyun' %} ve commit'le.{% else %}; tip ya da openapi farkında
+  `npm run tipler` / `npm run openapi:yaz` ile üretilen dosyaları yenile ve commit'le.{% endif %}
   Çakışma kaldıysa `git diff --name-only --diff-filter=U` ve `*.rej` dosyalarına bak.
 
 # Sürüm geçişi betikleri. Boş: şu ana kadar hiçbir sürüm geçişi komut gerektirmedi. Komut çalıştıran
@@ -54,10 +107,13 @@ ozellik:
   type: str
   help: İlk özelliğin adı (örnek özellik bu adla üretilir)
   default: >-
-    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks', 'astro-site': 'iletisim', 'godot-oyun': 'skor', 'ts-kutuphane': 'metin', 'hono-ssr': 'notlar'}[yigin] }}
+    {{ {'hono-workers': 'links', 'python-cli': 'notes', 'vite-react': 'tasks', 'astro-site': 'iletisim', 'godot-oyun': 'tahta', 'ts-kutuphane': 'metin', 'hono-ssr': 'notlar'}[yigin] }}
   validator: >-
     {% if not (ozellik | regex_search('^[a-z][a-z0-9]*(-[a-z0-9]+)*$')) %}
     Özellik adı slug olmalı: küçük harfle başlar; küçük harf, rakam ve tek tire içerir.
+    {% endif %}
+    {% if yigin == 'godot-oyun' and ozellik in ['ana', 'yerlesim', 'strateji'] %}
+    '{{ ozellik }}' godot-oyun şablonunun kendi sınıf adıdır; başka bir ad seç.
     {% endif %}
 
 seviye:
@@ -163,15 +219,61 @@ ana_dil:
   default: en
   when: "{{ yigin == 'astro-site' }}"
 
+yer:
+  type: str
+  help: >-
+    Oyunun yeri. ayri-repo: kendi reposu (uv ortamı, CI, lefthook, iz defteri üretilir; komut
+    `uv run python -m scripts.gorev`). lonca: Lonca reposunda `urunler/<ad, - yerine _>/`; o dosyalar
+    üretilmez, komut `uv run python -m urunler.<ad>.arac`
+  choices:
+    ayri-repo: ayri-repo
+    lonca: lonca
+  default: ayri-repo
+  when: "{{ yigin == 'godot-oyun' }}"
+
+uygulama_kimligi:
+  type: str
+  help: "Paket kimliğinin ilk değeri (ters alan adı; sonra oyun.toml). Mağazada ilk yayından sonra DEĞİŞTİRİLEMEZ"
+  default: "com.{{ 'lonca' if yer == 'lonca' else 'example' }}.{{ ad | replace('-', '_') }}"
+  when: "{{ yigin == 'godot-oyun' }}"
+  validator: >-
+    {% if not (uygulama_kimligi | regex_search('^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$')) %}
+    Paket kimliği ters alan adı olmalı (ör. com.ornek.oyun): küçük harf, rakam, _ ve nokta.
+    {% endif %}
+
+web_eslik:
+  type: bool
+  help: >-
+    Oyun web'den mi taşınıyor? Evet: web oyunlarının tohumlu üreteci (EsZar), web kuralının altın kaydını yazan
+    betik ve kaydı Godot'da yeniden oynayan eşlik testi gelir
+  default: false
+  when: "{{ yigin == 'godot-oyun' }}"
+
+rakip:
+  type: bool
+  help: >-
+    İki kişilik oyunda bilgisayar rakibi olacak mı? Evet: ekranı dondurmayan arama gelir (Arama: derinleşen
+    alfa-beta, tahta bütçesi, iptal; RakipIsci: ayrı iş parçacığı, olmayan webde dilimli hesap; Mac: kip, kayıt, geri alma)
+  default: false
+  when: "{{ yigin == 'godot-oyun' }}"
+
+kip_secimi:
+  type: bool
+  help: Ekranda kip ve zorluk seçimi (iki kişi, kolay, orta, zor gibi yan yana düğmeler) gelsin mi?
+  default: false
+  when: "{{ yigin == 'godot-oyun' }}"
+
 godot_render:
   type: str
   help: >-
-    Godot görüntüleyicisi. mobile: küçük 2D/3D oyunlar, düşük GPU isteği, hızlı açılış (öntanım);
-    forward_plus: gelişmiş 3D ışık ve efekt gerektiğinde
+    Godot görüntüleyicisi. gl_compatibility: telefon, web, Windows ve Linux aynı görüntüyü verir (öntanım;
+    web yalnız bunu çalıştırır); mobile: Vulkan'lı telefon ve bilgisayar; forward_plus: gelişmiş 3D ışık ve
+    efekt, bilgisayar
   choices:
+    gl_compatibility: gl_compatibility
     mobile: mobile
     forward_plus: forward_plus
-  default: mobile
+  default: gl_compatibility
   when: "{{ yigin == 'godot-oyun' }}"
 
 itch_hedef:
@@ -201,6 +303,17 @@ paket:
   type: str
   when: false
   default: "{{ ad | replace('-', '_') }}"
+
+# godot-oyun görev betiklerinin dizini ve Python paketi: ayrı repoda scripts/, Lonca'da urunler/<paket>/arac/.
+arac_dizin:
+  type: str
+  when: false
+  default: "{{ 'arac' if yer == 'lonca' else 'scripts' }}"
+
+arac_paketi:
+  type: str
+  when: false
+  default: "{{ 'urunler.' ~ paket ~ '.arac' if yer == 'lonca' else 'scripts' }}"
 
 ozellik_py:
   type: str

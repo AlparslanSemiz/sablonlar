@@ -171,7 +171,7 @@ def test_nitelikte_serilestirilemeyen_deger_asil_istisnayi_ezmez(tmp_path):
         with iz.adim("x", nitelikler={"p": Path("a/b"), "k": {1, 2}}, kok=kok, kosu="K2"):
             raise ValueError("asil")
     kay = json.loads((kok / "kosular/K2.jsonl").read_text())
-    assert kay["hata"] == "ValueError" and kay["nitelikler"]["p"] == "a/b"
+    assert kay["hata"] == "ValueError" and kay["nitelikler"]["p"] == str(Path("a/b"))
 
 
 def test_gunluk_yazim_hatasi_asil_istisnayi_ezmez(tmp_path, capsys):

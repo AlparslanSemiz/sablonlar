@@ -3,6 +3,78 @@
 Sürümler yeniden eskiye sıralıdır. Ürünler `copier update --vcs-ref <etiket>` ile sürüm alır; ürün CI'sinin
 çağırdığı iş akışı etiketi `ci_surum` cevabıdır (README "Şablon düzeltmelerini almak").
 
+## v0.12.1 (2026-12-30)
+
+- **Düzeltme:** `test_metinler.gd` oyunun "Yeni tur" metnini sınıyordu; düğmesinin adını değiştiren oyunda kırmızıydı. Artık tablonun ilk satırına bakar.
+
+## v0.12.0 (2026-12-30)
+
+- **godot-oyun:** Ayarlar'ın başlığındaki bilgi simgesiyle açılan "Teşekkürler" ekranı: motorun ve pakete giren eklentilerin lisans metni, başında oyunun kendi atfı (`KabukOyunu.tesekkurler()`). Metin parmakla kayar. **Geçiş:** başkasından kural, çizim ya da yazı tipi alan oyun `tesekkurler()`i yazar, metni `metinler.gd`ye iki dilde koyar.
+- **Düzeltme:** v0.11.1'de `test_web_izi.gd`nin bir satırı 100 karakteri aşıyordu, `web_eslik` açık üründe `bicim` kırmızıydı.
+
+## v0.11.1 (2026-12-30)
+
+- **godot-oyun:** `.gitleaks.toml`: şablon özet listesindeki `"dosya/yolu" = "sha256"` satırı artık sır sayılmaz. İstisna yalnız o dosyada, o biçimde ve `generic-api-key` kuralındadır; aynı dosyadaki sahte anahtar yakalanır (`ortak/betikler/test_gitleaks.py`).
+- **godot-oyun, `web_eslik`:** testin iç sınıfı `SayanCekirdek`: oyunun kendi `Sayac` sınıfıyla çakışmaz.
+
+## v0.11.0 (2026-12-30)
+
+İkinci iki kişilik oyunla ortak çıkan parçalar.
+
+- **godot-oyun, `rakip`:** `Mac`: kip, hamle listesi olarak kayıt, geri alma. Oyun genişletir. `Arama` 16384'e kadar hamle sayısını tanır (eskisi 1024).
+- **godot-oyun:** `HareketSirasi` (`src/his`): tahta canlandırmaları sıraya girer, oyuncu beklemeden oynarsa sonuna gider, az harekette yerine ışınlanır.
+- **godot-oyun, `web_eslik`:** web çekirdeği `EN_COK_ADIM` verirse rastgele turlar kısalır; hamle listesi uzun oyunda kayıt küçülür.
+
+- **godot-oyun:** Windows'ta Godot ara sıra hiç çalışmadan kapanıyor (`0xC06D007F`, Git Bash'te 127; ölçülen sıklık 688 açılışta 1). Görevler bunu `UYARI` ile yazar ve yalnız bu durumda bir kez yeniden açar.
+
+Aynı adlı kendi sınıfı (`Mac`) olan oyun onu güncellemeden önce yeniden adlandırır ya da siler.
+
+## v0.10.0 (2026-12-29)
+
+İlk taşınan oyunun eksikleri: iki kişilik oyunlar, bilgisayar rakibi ve güvenli bozma testi.
+
+- **godot-oyun:** `boz` projenin geçici kopyasında koşar; yarıda kesilse de çalışma ağacında bozuk dosya kalmaz. `--is n` aynı anda açılan Godot sayısını seçer (öntanım en çok 4). Kod `olcme.py`den `bozma.py`ye ayrıldı.
+- **godot-oyun:** yeni soru `rakip` (öntanım hayır): `Arama` (derinleşen alfa-beta, tahta bütçesi, iptal) ve `RakipIsci` (ayrı iş parçacığı; iş parçacığı olmayan webde kareler arasında dilimli hesap, aynı hamle).
+- **godot-oyun:** yeni soru `kip_secimi` (öntanım hayır): `KipSecici`, yan yana kip ve zorluk düğmeleri.
+- **godot-oyun, `web_eslik`:** web çekirdeği `SENARYOLAR` verirse altın kayda elle seçilmiş turlar da girer (rastgele oyunda çıkmayan beraberlik gibi).
+- **godot-oyun:** `test_yazi.gd` oyunun yazı tipinde en, tr, de, pt-BR, es, fr ve pl harflerini arar. Kendi yazı tipi dar olan ürün güncellemeden sonra kırmızı olur; `latin-ext` dosyasını `fallbacks`a ekler.
+- **godot-oyun:** `robot` iki kişilik oyunu tanır (`kazanan()`): kazanma paylarını yazar, isteğe bağlı `EN_COK_FARK`ı denetler. `puan`ı olmayan kuralda hamle sayısını ölçer. `goruntu` tanelerin durulmasını bekler.
+
+## v0.9.0 (2026-12-29)
+
+`godot-oyun` yeniden bakımda: her yeni oyun bu yığından başlar.
+
+- **godot-oyun:** şablondan sapma kapısı. Şablonun sahibi olduğu dosyaların özeti `.sablon-ozet.toml` ile gelir; biri elle değişir, silinir ya da `src/kabuk` ile `src/his`e yeni betik girerse `kapi` dosyanın adını söyler. Bilerek ayrılan dosya `oyun.toml` `[sapma]`ya gerekçesiyle yazılır, gereksiz satır da kırmızıdır. Listeyi `betikler/ozet.py` yazar, bayatsa kök test kırmızıdır.
+- **godot-oyun:** yeni soru `web_eslik` (öntanım hayır): web oyunlarının tohumlu üreteci (`EsZar`), web kuralının altın kaydını yazan `tests/veri/web_izi_uret.mjs` ve kaydı Godot'da yeniden oynayıp ilk farkı söyleyen eşlik testi.
+- **godot-oyun:** `copier update` oyunun aynı adla baştan yazdığı dosyalara (`src/ana`, `yerlesim.gd`, `strateji.gd`, bunların testleri, `icon.svg`) artık dokunmaz; başka kodu birleştirmeye çalışıp çakışma çıkarmaz.
+- **godot-oyun, Lonca:** üretimin sonda bastığı kayıtlar bütün araç modüllerini kapsar (mağaza ve hazırlık modülleri eksikti).
+- **godot-oyun:** oyunun çevresi hazır gelir (`src/kabuk`): ana menü, duraklatma, onaylı baştan başlatma, ayarlar (ses, müzik, titreşim, az hareket, dil), Android geri hareketi, arkaya geçince duraklama, bozulmaya dayanıklı tek kayıt dosyası ve sürüm göçü, Türkçe ve İngilizce. Oyun `KabukOyunu` yüzüyle bağlanır; `hamle_bitti` sinyaliyle tur her hamlede yazılır, çökme hamle yutmaz. Ana sahne artık `src/ana/acilis.tscn`.
+- **godot-oyun:** `test`, `duman`, `robot` ve `goruntu` `user://`i `build/oyuncu` altında görür; oyuncunun kaydına dokunulmaz. `boz` kabuğun mantığını ve kaydını da bozar, `--parca k/n` ile bölünür. `kapi` kabuk ile oyunun birbirini tanımadığını denetler. `goruntu` kabuğun ekranlarını da çeker.
+- **godot-oyun:** deneme paketi telefonda sınama için logcat'e `KABUK ` satırları yazar; `paket` bu makinenin yayın paketini açar, satır ya da hata görürse kırmızıdır.
+- **godot-oyun:** ortak his parçaları (`src/his`): titreşim, düğme, sahne geçişi, el ipucu, ezgi. Tane, halka, sarsıntı ve zıplama Juicee'den, ses ve müzik godot_sound_manager'dan (`KabukSesi`), geçiş gölgesi Universal-Transition-Shader'dan; sabit commit, lisansı ve kaydıyla `addons/`ta, autoload'suz. `kapi` eklenti kaydını ve yasak çağrıları denetler. Örnek sesler CC0 (`varlik/ses`). Oyuncunun ayarına kendiliğinden uyar. Kabuk ve oyun tek palet kullanır (`src/ana/palet.tres`). Android ön ayarında titreşim izni açıktır.
+- **godot-oyun:** yeni `hiz` görevi gerçek dokunuşla kare süresini ölçer; `goruntu` bir hamlenin anlarını da çeker; deneme paketi telefonda `OLCUM ` satırı yazar.
+- **godot-oyun:** tek ayar dosyası `oyun.toml` (ad, kimlik, sürüm, sürüm kodu, yön, diller, seçmeli parçalar); `ayar` Godot dosyalarına yazar, `surum` artırır, `kapi` ayrılanı yakalar. Kapalı parçanın kodu, eklentisi ve izni pakete girmez; yeni `icerik` kapısı bunu Android paketinden okur.
+- **godot-oyun:** `paket aab [--deneme]` Google Play paketi çıkarır; yayın anahtarı yalnız ortam değişkeninden. İkonlar tek `icon.svg`den üretilir. iOS ön ayarı eklendi (denenmedi). `sablon-kur` Gradle şablonunu da açar.
+- **godot-oyun:** `Gelir` ve `Platform` arayüzü, boş uygulamayla: oyun reklamı, satın almayı, paylaşmayı ve değerlendirmeyi eklentiyi bilmeden ister.
+- **godot-oyun:** yeni `magaza` görevi mağaza kitini oyunun gerçek karelerinden üretir (iki dilde ekran görüntüleri, öne çıkan görsel, simge, tanıtım ve sosyal video, fastlane düzeninde metin, gizlilik metni, veri güvenliği cevapları); `yayin-hazir` eksikleri tek listede söyler. Metin sınırı `kapi`dedir. Hiçbir şey yüklenmez, gizlilik metnini sahip onaylar.
+- **godot-oyun:** çeviri denetimi: boş, eksik, yer tutucusu farklı metin ve %40 uzun sahte çeviride 360 ve 320 genişlikte taşan yazı kırmızı.
+- **godot-oyun:** `hiz` ve `OLCUM ` satırı en uzun karenin ne sırasında olduğunu yazar.
+- **godot-oyun:** çevrimdışı hata kaydı (son 20 hata, kişisel veri silinerek) ve Ayarlar'da "Sorun bildir": metni kopyalar ya da paylaşma penceresini açar, kendiliğinden göndermez. Gizlilik metni bunu yazar. Az hareket, oyuncu seçene dek sistemin ayarını izler.
+- **godot-oyun:** seçmeli `gunluk` parçası: günün turu ve sakin takvim; öntanımı kapalı. `KabukOyunu`ya `gunluk_baslat`, `tur_bitti` ve `yeni_tur_iste` eklendi.
+- **godot-oyun:** ilk turun öğretmesi veri olarak yazılır; robot onu yalnız ekrandaki eli izleyerek geçer.
+- **Kırıcı (godot-oyun):** `Ayarlar.DILLER` yerine `Ayarlar.diller`; `SesHavuzu`, `SesUretici`, `Sacinti`, `SacintiBicimi`, `Sarsinti` ve `Tane` yerine `KabukSesi` ve Juicee; `oyun.toml` `[eklentiler]`de `"hep"`; `icon.svg` 108 birimlik iki katmandır; `kontrol` Android paketi çıkarır. Adımlar kök README "godot-oyun: v0.9.0'a geçiş".
+- **Kırıcı (godot-oyun):** `ana.gd` `KabukOyunu`yu genişletir ve `_ready`de tur başlatmaz. Kendi oyununu yazmış ürün `copier update` sonrası README "Kabuk" bölümündeki işlevleri yazar, düzeninde duraklat köşesini boş bırakır.
+- **godot-oyun:** Godot 4.8; ikili (Linux, Windows) ve dışa aktarma şablonları resmî SHA512 ile sabit. `sablon-kur [dosya.tpz]` inmiş arşivi kullanır, yalnız gereken dokuz dosyayı açar.
+- **godot-oyun:** mobil öncelik. Android, Windows, Linux ve web ön ayarı; `paket [kanal...]`. `export` görevi kalktı: yerine `paket linux windows`. iOS Mac istediği için açık iş (ürün README'si).
+- **godot-oyun:** katmanlar `src/mantik`, `src/gorunum`, `src/ana`; dikey ve yatay düzeni `yerlesim.gd` seçer. Örnek özellik artık oynanan küçük bir taş patlatma oyunu (`ozellik` öntanımı `tahta`).
+- **godot-oyun:** `robot` (belirlenimci, altın izli, `kontrol` içinde), `boz` (gdmutant ile bozma testi, ayrı görev), `goruntu` (iki yönde PNG), `telefon` (yerel ağda HTTPS önizleme). `kapi` artık katman (dosya ve üst katman erişimi dahil), tohum, tip uyarısı düzeyi, kural sınıfının testi, varlık kaydı ve hedefleri de denetler.
+- **godot-oyun:** yeni sorular `yer` (`ayri-repo` | `lonca`) ve `uygulama_kimligi`; `godot_render` öntanımı `gl_compatibility`.
+- **godot-oyun:** düzen çentik ve sistem çubuklarının dışında kalır; yatay telefonda taslak döner, dokunma hedefi 48 dp'nin, yazı 12 sp'nin altına inmez.
+- **godot-oyun:** her Godot koşusu sürelidir ve ayrı adb kapısı kullanır; Godot kapanırken geliştiricinin telefon bağlantısını kesmez.
+- **godot-oyun, ayrı repo, Windows:** `kontrol` Windows'ta da koşar: `iz/defter.py` `msvcrt` kilidi, lefthook yoksa uyarı. `is-akisi` Linux dışında açık `ATLANDI` yazar (bütün yığınlar).
+- **godot-oyun, Lonca:** üretim sonda `omurga/kaynaklar.toml` kayıtlarını hazır basar.
+- **Kırıcı (godot-oyun, eski ürün):** `copier update` örnek özelliği `src/<ozellik>/`den `src/mantik/`e taşır, `ana.gd`yi ve testlerini yeniden yazar; kendi oyununu yazmış ürün buradaki çakışmayı elle çözer, görsellerini `varliklar.toml`a yazar.
+
 ## v0.8.0 (2026-12-25)
 
 Çekirdek üründen ajan kaydı çıktı. **Kırıcı (çekirdek):** `ajan/` ve `gorev.py ajan` kalktı. Ürünlerde `copier update --vcs-ref v0.8.0` ile alınır; `ci_surum` öntanımı `v0.6.0` kalır.

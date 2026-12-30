@@ -1,0 +1,68 @@
+# Oyundaki her görsel, ses, yazı tipi, model ve üçüncü taraf eklenti. Kayıtsız dosya `kapi`yı kırar.
+[[varlik]]
+yol = "icon.svg"
+kaynak = "sablonlar deposu; elle yazılmış SVG"
+lisans = "MIT"
+
+# Örnek sesler; her oyun kendininkini koyar. plinkfx'in ses tanımlarından üretilmiş dalga dosyaları.
+[[varlik]]
+yol = "varlik/ses/tap.wav"
+kaynak = "https://github.com/maximilianfeix/plinkfx 0ddad9d12aefa6a892c9089eeb1c3d7325c3fdf3"
+lisans = "CC0-1.0"
+
+[[varlik]]
+yol = "varlik/ses/pop.wav"
+kaynak = "https://github.com/maximilianfeix/plinkfx 0ddad9d12aefa6a892c9089eeb1c3d7325c3fdf3"
+lisans = "CC0-1.0"
+
+[[varlik]]
+yol = "varlik/ses/menu-open.wav"
+kaynak = "https://github.com/maximilianfeix/plinkfx 0ddad9d12aefa6a892c9089eeb1c3d7325c3fdf3"
+lisans = "CC0-1.0"
+
+[[varlik]]
+yol = "varlik/ses/menu-close.wav"
+kaynak = "https://github.com/maximilianfeix/plinkfx 0ddad9d12aefa6a892c9089eeb1c3d7325c3fdf3"
+lisans = "CC0-1.0"
+
+[[varlik]]
+yol = "varlik/ses/deny.wav"
+kaynak = "https://github.com/maximilianfeix/plinkfx 0ddad9d12aefa6a892c9089eeb1c3d7325c3fdf3"
+lisans = "CC0-1.0"
+
+[[varlik]]
+yol = "varlik/ses/match.wav"
+kaynak = "https://github.com/maximilianfeix/plinkfx 0ddad9d12aefa6a892c9089eeb1c3d7325c3fdf3"
+lisans = "CC0-1.0"
+
+[[varlik]]
+yol = "varlik/ses/highscore.wav"
+kaynak = "https://github.com/maximilianfeix/plinkfx 0ddad9d12aefa6a892c9089eeb1c3d7325c3fdf3"
+lisans = "CC0-1.0"
+
+# Üçüncü taraf kod: sabit commit'ten, içeriği değiştirilmeden, `cikarilan`lar dışında aynen. Bizim biçim,
+# lint, ölçüm ve bozma kapılarımıza girmez. Yenilerken aynı dosyaları çıkar ve commit'i yaz.
+[[eklenti]]
+yol = "addons/juicee"
+kaynak = "https://github.com/Kelpekk/Juicee"
+commit = "f211b527e7a40b822d5025a8226238a72a005401"
+lisans = "MIT"
+lisans_dosyasi = "LICENSE.md"
+# editor/ ağdan güncelleme indirir; core/juicee.gd autoload'dur, efektler onsuz çalışır.
+cikarilan = ["csharp/", "editor/", "icons/", "plugin.cfg", "plugin.gd", "core/juicee.gd", "JuiceeEffect.svg"]
+
+[[eklenti]]
+yol = "addons/sound_manager"
+kaynak = "https://github.com/nathanhoad/godot_sound_manager"
+commit = "1c041582db806a0d0edad77111d1fb7a009346ef"
+lisans = "MIT"
+lisans_dosyasi = "LICENSE"
+cikarilan = ["SoundManager.cs", "plugin.cfg", "plugin.gd"]
+
+[[eklenti]]
+yol = "addons/gecis"
+kaynak = "https://github.com/cashew-olddew/Universal-Transition-Shader"
+commit = "c4e3e659e1338894fc0818f96e69e422a54d67ed"
+lisans = "CC0-1.0"
+lisans_dosyasi = "LICENSE"
+cikarilan = ["assets/", "main.tscn", "meta/", "project.godot", "README.md"]

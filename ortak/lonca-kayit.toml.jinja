@@ -1,0 +1,31 @@
+{%- set moduller = {
+  '__main__': ['Oyun araçlarının `python -m` girişi; yalnız bağlayıcı.', 'python argparse subcommands'],
+  'gorev': ['Oyunun kapılarını sırayla koşar, dört hedefe paketler; işi gdtoolkit, GUT ve Godot yapar.', 'godot project task runner lint test export'],
+  'godot': ["Godot, GUT ve dışa aktarma şablonlarını sağlamasıyla kurar, Godot'yu süreli ve ayrı adb kapısıyla koşar; sürüm yöneticileri (GodotEnv, gdvm) koşuyu denetlemez.", 'godot version manager export templates'],
+  'ayar': ["Oyunun tek ayar dosyasını Godot'nun iki dosyasına yazar ve denetler; bu eşlemeyi yapan hazır araç yok.", 'godot project settings export presets config'],
+  'yayin': ["Godot'nun dışa aktarmasını koşar, çıkan paketi ayar dosyasına göre denetler; paketi Godot ve Gradle yapar.", 'godot android export ci permissions check'],
+  'manifest': ['APK ve AAB manifestini bağımlılıksız okur; pyaxmlparser yalnız APK okur ve lxml ister.', 'android manifest parser python'],
+  'kapi': ['Katman, tohum, tip uyarısı, varlık lisansı ve hedef kuralları bu şablona özgüdür; gdlint bunları denetlemez.', 'gdscript architecture layer lint'],
+  'sapma': ["Şablondan gelen dosya oyunda elle değişmişse adını söyler; copier'in bunu denetleyen komutu yok.", 'copier template drift check'],
+  'gd_olcum': ["İşlev boyu ve iç içe blok tavanı; karmaşıklığı gdradon'dan okur, gdtoolkit bu iki ölçüyü vermez.", 'gdscript linter complexity'],
+  'bozma': ["gdmutant'ı projenin geçici kopyasında koşar ve hükmü JSON raporundan okur (araç yaşayan bozmada 0 döner).", 'gdscript mutation testing'],
+  'olcme': ['İki yönde ekran görüntüsü alır, açılış ve hamle karelerini milisaniye ölçer.', 'godot screenshot testing'],
+  'robot': ['Stratejileri iki süreçte oynatır; belirlenimsizliği, takılmayı ve denge eşiğini kırmızı yapar.', 'godot automated playtesting'],
+  'gizlilik': ['Gizlilik metnini ve veri güvenliği cevaplarını açık parçalardan üretir; sahibi onaylar.', 'privacy policy generator data safety form'],
+  'hazirlik': ['Mağaza kitinin adımlarını sırayla koşar, yayından önceki eksikleri tek listede yazar.', 'app store release checklist'],
+  'magaza': ["Mağaza karelerini oyunun gerçek ekranından alır; çizimi Godot yapar.", 'godot store screenshots automation'],
+  'magaza_metni': ['Mağaza metnini fastlane düzeninde yazar, karakter sınırını denetler.', 'fastlane metadata character limit'],
+  'magaza_video': ['Godot karelerini ffmpeg ile mağaza videosuna çevirir.', 'app preview video ffmpeg'],
+  'telefon': ["Web sürümünü trustme sertifikasıyla yerel ağda HTTPS sunar; miniserve ve dufs ayrı ikili ister.", 'python https server self signed certificate'],
+} -%}
+{% for modul, (neden, aranan) in moduller.items() -%}
+# HÜKÜM: KALSIN (sablonlar godot-oyun çıktısı; düzeltme şablona gider)
+[[yazilan]]
+ad = "{{ ad }}-{{ modul | replace('_', '-') | trim('-') }}"
+yol = "urunler/{{ paket }}/arac/{{ modul }}.py"
+neden = "{{ neden }}"
+aranan = ["{{ aranan }}"]
+son_bakis = "2026-12-26"
+bakis_sikligi = "ceyreklik"
+
+{% endfor %}

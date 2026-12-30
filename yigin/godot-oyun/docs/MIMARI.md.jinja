@@ -1,11 +1,145 @@
 # Mimari: {{ ad }}
 
-- Motor: Godot 4.7, GDScript statik tipli (`untyped_declaration` ve `unsafe_*` uyarıları hata). Görüntüleyici `{{ godot_render }}`.
-- Katmanlar: `src/<ozellik>/` saf oyun kuralları (`RefCounted`, sahne ve motor G/Ç'si yok, GUT birim testi);
-  `src/ana/` sahne ve girdi kabuğu (bağlama tek yerde, ana sahne). Özellikler birbirini doğrudan çağırmaz; sinyalle konuşur.
-- Test: GUT 9.7.1 başsız (`tests/unit/`); görev betikleri pytest (`tests/py/`).
-- Dağıtım: başsız dışa aktarım Linux (`x86_64`, pck gömülü) ve Windows Desktop (`.exe`, pck gömülü); itch.io butler,
-  kanal `linux` / `windows`, yalnız elle (`yayinla --onayla`).
-- Sürüm: `project.godot` `config/version` tek kaynak; Windows `file_version`/`product_version` boş bırakılır (Godot oradan alır).
+- Hedef: önce telefon (dikey, dokunma), aynı koddan Windows ve Linux (yatay, Steam yolu) ve web.
+- Motor: Godot 4.8, GDScript statik tipli (`untyped_declaration` ve `unsafe_*` uyarıları hata, `unsafe_cast` uyarı). Görüntüleyici `{{ godot_render }}`.
+- Katmanlar: `src/kabuk/` oyunun çevresi (aşağıda), `src/mantik/` saf oyun kuralları (`RefCounted`; ekran, girdi, platform, saat yok; tohumlu), `src/gorunum/`
+  çizim ve düzen, `src/ana/` ana sahne (bağlama tek yerde). Bağımlılık ana > görünüm > mantık
+  ve ana > kabuk; kabuk oyunu, oyunun kuralları ve çizimi kabuğu bilmez (`kapi`).
+- Düzen: `yerlesim.gd` ekran boyutundan dikey ya da yatay kutuları verir; başka dosya yön sormaz. Taslak 390x844 (yatayda 844x390),
+  `canvas_items` + `expand`; çentik ve sistem çubukları `Yerlesim.sec`e güvenli alan olarak girer; bilgisayarda pencere 1280x720 açılır.
+- Girdi: dokunma motorda fare olayına çevrilir (`emulate_mouse_from_touch`), kod yalnız fare olayını işler.
+- Test: GUT 9.7.1 başsız (`tests/unit/mantik`, `tests/unit/sahne`), belirlenimci robot oyuncu (`tests/robot/`), bozma testi
+  (gdmutant, `boz`), görev betikleri pytest (`tests/py/`).
+- Dağıtım: başsız dışa aktarım Android (deneme imzalı APK), Windows, Linux, web; itch.io butler, kanal `linux` / `windows`,
+  yalnız elle (`yayinla --onayla`). Google Play için AAB (`paket aab`). iOS ön ayarı var, denenmedi: Mac ister (README).
+- Ayar: `oyun.toml` tek kaynak (aşağıda); sürüm oradan `config/version`a, Windows ve Android sürüm adı boş bırakılıp oradan gelir.
 - İz [K37]: her görev `.iz/kosular/` adım günlüğüne; dışa aktarım çıktıları sha256 ile; kararlar `iz/defter.jsonl`.
 - Kararlar: `docs/adr/`.
+
+## His
+
+`src/his/` her oyunda aynı duran küçük parçalardır; birbirine bağlı değildir; silinen `oyun.toml` `[sapma]`ya yazılır. Oyunun rengini ve sesini
+dışarıdan alır, kuralını bilmez (`kapi`). Efekt ve ses işini üç hazır eklenti yapar (aşağıda). Kabuk oyuncunun ayarını onlara taşır:
+az hareket Juicee'nin bütün efektlerini dörtte bire indirir, ekran sarsıntısını kapatır; ses ve müzik kendi ses yolunda susar.
+Örnek bağlama tek yerde: `src/ana/tepki.gd`.
+
+- **Ses:** `KabukSesi.cal(dosya, perde)`; perde hafif oynar ki yinelenen ses makine gibi durmasın. Ezgi için `KabukSesi.cal_tam(dosya, Ezgi.perde(sira))`.
+  Dönen çalar sürerken durdurulabilir. `KabukSesi.muzik(dosya)` çalanın yerine yumuşak geçer. Kabuk kurmadıysa çağrı sessizce geçilir.
+- **Düğme sesi:** `acilis.tscn`de `tik`; kabuğun ve oyunun düğmeleri aynısını çalar. Boşsa düğmeler sessizdir.
+- **Efekt:** `var kirik := JuiceeBurstEffect.new()`, ayarlarını ver, `kirik.apply(dugum)`. Efekt düğümün yerinden çıkar, bitince kendini siler;
+  aynı efekt art arda uygulanabilir. Liste `addons/juicee/effects/`te, her dosyanın başında açıklaması yazar.
+  Az hareketi Juicee şiddeti azaltarak uygular; `JuiceePopInEffect` ise küçükten büyüdüğü için az harekette **hiç çağrılmaz**.
+- **Kazanma:** iki alt köşeden kâğıt fıskiyesi (`Tepki.kutla`). Juicee'nin hazır `preset_victory`si kullanılmaz.
+- **Sarsıntı:** `JuiceeShakeEffect` ekrandaki `Camera2D`yi oynatır; `ana.gd` yalnız bunun için bir kamera kurar. Kabuk kendi katmanındadır, oynamaz.
+- **Geçiş:** `var gecis := Gecis.new(renk); add_child(gecis)`, sonra `gecis.gec(func(): ...)`: ekran örtülünce işlev çağrılır, sonra açılır.
+  Az harekette altıgen yerine solar. Örnek oyun tek sahnelidir, kullanmaz; bölümden bölüme geçen oyun içindir.
+- **Titreşim:** `Titretici.vur(ms, guc)`; dokunuş 6-15 ms, vuruş 20-40 ms. Düğüm istemez.
+  `oyun.toml`da `titresim` açık olmalıdır; kapalıysa çağrı sessizce geçilir.
+- **Düğme:** sahnede `Button`a `oyun_dugmesi.gd`yi tak, `_ready`de `dugme.boya(palet)`; ana iş için `boya(palet, true)`.
+  Basınca çöker, bırakınca zıplar. Açık kapalı duran düğmede `boya`dan önce `toggle_mode = true`.
+- **Palet:** renkler `src/ana/palet.tres`te (`KabukPaleti`), `acilis.tscn` aynı dosyayı kabuğa verir.
+  Oyunun kendi renkleri `renkler` dizisindedir.
+- **El ipucu:** `ipucu.goster([yer])` dokunan, `goster([bas, ..., son])` sürükleyen el; `gizle()` ile gider.
+  Yer, düğümün üst parçasının birimindedir; düzen değişince yeniden verilir.
+- **Kare sayacı:** `acilis.tscn`de `KareSayaci` düğümü; deneme paketinde `OLCUM acilis ...` ve her 600 karede `OLCUM oyun ...` yazar.
+  Yayın paketinde kendini siler. Masaüstünde aynı özet `hiz` göreviyle. `an=[...]` en uzun karede ne olduğunu söyler: `hiz`de
+  hamle, o hamlenin karesi ve karenin oyunda geçen süresi (kalanı ekran kartı ile işletim sistemidir), telefonda açılıştan beri geçen saniye.
+
+### Üçüncü taraf kod
+
+Hepsi `addons/` altında, sabit commit'ten, değiştirilmeden; kaydı `varliklar.toml` `[[eklenti]]`de, lisans metni pakette.
+
+| Eklenti | Commit, lisans | Ne için | Alınmayan |
+|---|---|---|---|
+| [Juicee](https://github.com/Kelpekk/Juicee) | f211b52, MIT | Tane, halka, sarsıntı, zıplama, panel açılışı | `editor/` (ağdan kendini günceller), `plugin.*`, `core/juicee.gd` (autoload), `csharp/`, `icons/` |
+| [godot_sound_manager](https://github.com/nathanhoad/godot_sound_manager) | 1c04158, MIT | Çalar havuzu, müzik geçişi | `plugin.*`, C# |
+| [Universal-Transition-Shader](https://github.com/cashew-olddew/Universal-Transition-Shader) | c4e3e65, CC0 | Sahne geçişinin gölgesi | Örnek proje |
+
+- Hiçbiri autoload ya da etkin editör eklentisi değildir; `KabukSesi` ve `Gecis` sarar, efektler `class_name` ile kullanılır.
+- Bizim biçim, lint, ölçüm ve bozma kapılarımıza girmezler. Onun yerine `kapi` kayıtlarını denetler ve her pakettekini ağ, dosya yazma ve
+  program çalıştırma çağrısı için tarar. Tarama dalgınlığı yakalar: yeni sürüm alınırken fark yine gözle okunur.
+- Örnek sesler [plinkfx](https://github.com/maximilianfeix/plinkfx) (0ddad9d, sesler CC0) tanımlarından; her oyun kendininkini koyar.
+- Neden hazır: yan yana karelerde bu parçalar kendi yazdığımız tane, sarsıntı ve ses üreticisinden daha canlı durdu. Bizim kalanlar:
+  düğmenin çökmesi, `Titretici` (telefon titreşimi; Juicee'ninki oyun kolu içindir) ve tema. Bedeli pakette kullanılmayan efektlerdir.
+
+## Ayar ve paket
+
+`oyun.toml` tek kaynaktır; copier cevapları yalnız ilk değeri verir. Cevap dosyası kaynak olsaydı her sürüm artışı `copier update`
+ister, şablon güncellemesi de oyunun sürümünü ezebilirdi. `project.godot` olsaydı kimlik, kod ve izinler altı ön ayarda ayrı ayrı
+dururdu. `scripts/ayar.py` türetilen anahtarları yazar, `kapi` ayrılanı söyler. Python olmasının nedeni `kapi`nin Godot'suz koşmasıdır.
+Tek dosya fikri [godot-mobile-template](https://github.com/AlparslanSemiz/godot-mobile-template)'in (MIT) `game.cfg` ve
+`apply_config.gd`sinden gelir; kod kopyalanmadı.
+
+Kapalı parça üç yoldan dışarıda kalır: dosyası `exclude_filter`de, eklentisi `exclude_filter`de ve editörde kapalı, izni ön ayarda
+kapalı. `icerik` bunların hiçbirine güvenmez, çıkan APK'yı okur: dosya listesi, manifestteki `uses-permission` ögeleri, dex'teki
+sınıf yolları. `scripts/manifest.py` APK'nın ikili XML'ini ve AAB'nin protobuf'unu okur; hazır aday
+[pyaxmlparser](https://github.com/appknox/pyaxmlparser) (Apache-2.0) yalnız APK okur ve lxml ister, görev betikleri bağımlılıksızdır.
+
+Android ön ayarı ikidir: `Android` Godot'nun hazır APK'sı (saniyeler), `Android Magaza` Gradle ile AAB. Gradle projesi
+`build/gradle/` altında yeniden kurulur, elle düzenlenmez. AAB'nin manifesti ve imzası da aynı denetimden geçer.
+
+## Mağaza kiti
+
+`magaza` ve `yayin-hazir` (`scripts/hazirlik.py`) oyunun gerçek karelerinden çalışır. `magaza.py` ölçüleri ve kareleri, `magaza_video.py`
+filmi, `magaza_metni.py` sınırları, `gizlilik.py` metni taşır; ölçülerin resmî kaynağı ve okunduğu gün dosyaların başındadır.
+
+- Kareyi süslemek yerine oyunun kendisi her mağaza boyunda yeniden çizilir; başlık bandı çentik payı gibi verilir. Aynı kareyle yan yana
+  denendi: [store-screenshots](https://github.com/LeeHueeng/store-screenshots) (6174023, MIT) kareyi tuvalin altına küçültüp çerçeveliyor,
+  oyun görselin yarısı kadar kalıyor ve kendi yazı tipini kullanmıyor. Ölçü listesi ve "oranı bozma" kuralı oradan alındı.
+  [open-screenshot-generator](https://github.com/dotnetdreamer/open-screenshot-generator) (d36cead, MIT) tarayıcıda koşan bir tasarım
+  editörüdür (Node, Chrome, şablon indirme); **çalıştırılıp denenmedi**, elle tasarım isteyen oyun kareleri ona verebilir.
+- Klasör düzeni [fastlane](https://github.com/fastlane/fastlane)'in `supply` ve `deliver` düzenidir; araç kurulmaz.
+- Film: Godot'nun film kipi, sonra ffmpeg ([imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg) 0.6.0 ile sabit). Film kipi boyunu
+  yalnız proje ayarından alır; koşu boyunca `override.cfg` yazılır ve silinir, kalırsa `kapi` kırmızıdır.
+- `yayin-hazir` üretilenin eskidiğini de söyler: `build/magaza/damga.json` oyunun ve anların özetini tutar.
+- Onay bir evet değil, metnin özetidir: parça açılınca ya da cümle değişince kendiliğinden düşer.
+
+Çeviri: `tests/denetim/ceviri_denetimi.gd` boş, eksik ve yer tutucusu farklı metni bulur. Uzayan çeviri için Godot'nun kendi sahte çevirisi
+(`TranslationServer.pseudolocalization_enabled`, en az %40) 360 ve 320 genişlikte bütün ekranlarda koşar; ayrı paket gerekmedi.
+
+## Gelir ve platform
+
+`src/kabuk/platform/`: `Gelir` ve `Platform` oyunun gördüğü yüz, `*_arkasi.gd` eklentiyi saracak parçaların boş tabanı. Hiçbir işlev
+beklemez. Satın almada sıra: işlem kimliği görülmediyse yaz, `urun_verildi` yay, mağazaya teslim bildir. Yazılamazsa ürün verilmez ve
+teslim bildirilmez, mağaza işlemi yeniden yollar. Yinelenen işlem ürün vermez ama yeniden teslim bildirilir ki mağazada açık kalmasın.
+Yazma ile sinyal arasında çöken oyunda sahiplik diskte kalır; tükenen ürünün sayacını artıran oyun bu aralığı kendisi kapatır.
+
+## Kabuk
+
+`src/ana/acilis.tscn` ana sahnedir: `Kabuk` düğümü oyunun sahnesini yuvaya açar ve onu yalnız `KabukOyunu` yüzünden tanır.
+
+- `mantik/`: ekran yığını (`KabukAkisi`), ayarlar, kayıt biçimi ve göç, ölçek. Saf; `kapi` ve `boz` kapsamındadır.
+- `kayit/kayit.gd`: tek dosya. Geçici dosyaya yaz, geri oku, eskiyi yedeğe, yeniyi yerine al. SHA-256 özeti yarım ya da bozuk
+  dosyayı yakalar; okuma sırası asıl, geçici, yedek. Godot diske zorla yazdırma (fsync) sunmaz: elektrik kesilirse son kayıt
+  yitebilir, özet bunu anlar ve bir öncekine dönülür.
+- Oyun `hamle_bitti` yayınca kayıt sonraki karede yazılır; `KayitSirasi` art arda gelenleri çeyrek saniyede bire indirir,
+  `KayitYazici` diski arka iş parçacığına verir ki kare takılmasın. Ekran değişimi, arkaya geçiş ve kapanış diski bekler.
+- `arayuz/`: ekranlar, kodla kurulur. Ölçü oyunun taslağından bağımsızdır: 1 birim en az 1 dp, bu yüzden 48 birim her ekranda 48 dp'dir.
+- Duraklatma ağacı durdurur (`get_tree().paused`); kabuk `ALWAYS`, oyun `PAUSABLE`. Arkaya geçiş ve odak kaybı da duraklatır ve kaydeder.
+
+Hazır parça arandı (2026-12-27) ve alınmadı; hiçbirinden kod kopyalanmadı, fikirler alındı.
+[Godot-Minimal-Game-Template](https://github.com/Maaack/Godot-Minimal-Game-Template) (3e6867d, MIT) ve
+[Godot-Menus-Template](https://github.com/Maaack/Godot-Menus-Template) (102f37c, MIT) 1280x720 taslaklı, tuş atama ve pencere ayarı
+ağırlıklı masaüstü menüleridir (yaklaşık 6800 ve 5800 satır); [godot-game-settings](https://github.com/zijcht/godot-game-settings)
+(79a996d, MIT) görüntü ve tuş ayarı ile editör paneli çevresinde kuruludur, Godot 4.5 içindir. Üçünde de Android geri hareketi, çentik ve
+arkaya geçiş yoktur; onay penceresi fikri Maaack'tendir. [SaveMadeEasy](https://github.com/AdamKormos/SaveMadeEasy) (0cd7aae, MIT) tipsizdir;
+yedeği ve bozulma denetimi yoktur. En yakını [savestate](https://github.com/youssof20/savestate) (22b912a, MIT): yazıp geri okuma,
+yer değiştirme, yedek ve sürüm geçişi fikirleri ondan geldi, ama yuva, oturum ve editör araçlarıyla yaklaşık 7000 satırdır, bize 120 satır yetti.
+
+### Hata kaydı, günün turu, öğretme
+
+- `hata_dinleyici.gd` motorun `Logger` sınıfını genişletir, `mantik/hata_kaydi.gd` listeyi tutar (20 satır, satır başına 400 harf, yineleneni sayar). Her karede çıkan hata diski her karede yazdırmaz: açılış başına 1, 2, 4, 8… kez olunca yazılır.
+- `debug/settings/gdscript/always_track_call_stacks` açıktır: kapalıyken yayın paketinde `push_error` yalnız motorun kaynak satırını verir. Bedeli Windows yayın paketinde üç milyon işlev çağrısında yaklaşık 0,12 sn ölçüldü.
+- Yayın paketinde denendi (4.8, Windows): boş nesnede yöntem çağrısı ve sıfıra bölme süreci düşürür, dizi sınırı ve boş nesnenin alanı sessizce geçer; hiçbiri `Logger`a gelmez.
+- Az hareket: `DisplayServer.accessibility_should_reduce_animation` Windows ve macOS'ta sistemin ayarını verir, iOS'ta vermez (-1). Android'de yalnız TalkBack gibi bir erişilebilirlik hizmeti açıkken bakar (`GodotNativeBridge.isAnimationDisabled` önce `AccessibilityManager.isEnabled()` ister), yoksa hep 0 döner. Bu yüzden Android'de `Settings.Global`ın `animator_duration_scale` değeri de okunur (izin istemez); yalnız okunmuş 0 "kapalı"dır, okunamayan değer hareketi azaltmaz. Telefonda ölçüldü (2026-12-27; POCO X3 NFC, MIUI, Android 12; pil tasarrufu kapalı): ayar yokken ölçek 1.0, ayar 0 iken 0.0, motor ikisinde de 0. `ValueAnimator.areAnimatorsEnabled()` denendi ve bırakıldı: aynı telefonda animasyonlar açıkken de 0 döndü (`getDurationScale` 0.0), herkeste az hareketi açardı. Oyuncu ayarı kendisi değiştirene dek her açılışta sistemden okunur. Sistemin yazı boyunu Godot 4.8 hiçbir platformda vermez; bu yüzden okunmaz.
+- `kayit/gunluk.gd` günü 1.1.1970'ten beri takvim günü olarak sayar, `tur_yoneticisi.gd` sıradan ve günlük yarım turu ayrı tutar. Takvimin çizimi `src/parcalar/gunluk`tadır, kapalı oyunun paketinde yoktur.
+- `src/his/mantik/ogretme.gd` adımları sayar, `tests/robot/ogretme_robotu.gd` ekrandaki eli izler.
+
+Hazır parça arandı (2026-12-27), kodları okundu, hiçbiri alınmadı; yan yana çalıştırılmadılar.
+
+| Aday | Neden değil |
+|---|---|
+| [GDLogger](https://github.com/Burloe/GDLogger) (88aa1fb, MIT), [godot-logger](https://github.com/KOBUGE-Games/godot-logger) (2f325a9, MIT) | Elle çağrılan günlükler; motorun kendi hatalarını yakalamazlar |
+| Motorun dosya günlüğü (`enable_file_logging`) | Bütün çıktıyı, cihaz ve yol bilgisiyle yazar; boyu sınırsızdır |
+| [calendar-library](https://github.com/peterhoglund/calendar-library) (dacf9e5, MIT), [godot-datetime](https://github.com/verillious/godot-datetime) (875d0ad, MIT) | Tarih hesabını motorun `Time`ı zaten yapar; oynanan gün, tohum ve Türkçe ad yok, tipsiz dizi döner |
+| [godot-e2e](https://github.com/RandallLiuXin/godot-e2e) (ae6219f, Apache-2.0), [PlayGodot](https://github.com/Randroids-Dojo/PlayGodot) (57261f4, MIT), [godot-ui-automation](https://github.com/graydwarf/godot-ui-automation) (d810faf, MIT) | Sırasıyla ağ sunucusu, özel motor derlemesi ve kayıt-yineleme eklentisi ister; ekrandaki ipucunu izleyen yok |

@@ -1,0 +1,20 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://src/kabuk/kabuk.gd" id="1_kabuk"]
+[ext_resource type="PackedScene" path="res://src/ana/ana.tscn" id="2_ana"]
+[ext_resource type="Resource" path="res://src/ana/palet.tres" id="3_palet"]
+[ext_resource type="Script" path="res://src/his/kare_sayaci.gd" id="4_sayac"]
+[ext_resource type="AudioStream" path="res://varlik/ses/tap.wav" id="5_tik"]
+
+[node name="Acilis" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_kabuk")
+oyun_sahnesi = ExtResource("2_ana")
+palet = ExtResource("3_palet")
+tik = ExtResource("5_tik")
+
+[node name="KareSayaci" type="Node" parent="."]
+script = ExtResource("4_sayac")

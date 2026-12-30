@@ -232,6 +232,19 @@ class DenemeTest(unittest.TestCase):
         self.assertIn("uv run python -m scripts.gorev gut-kur", k)
         self.assertFalse(any(c.startswith("npm") for c in k))
 
+    def test_godot_lonca_kipi_iskelet_kokunden_kosar(self):
+        d, sahte = self.deneme(yigin="godot-oyun", seviye="prototip", veri=["--data", "yer=lonca"])
+        d.urun.mkdir(parents=True)
+        d.kur()
+        d.kontrol()
+        kok = d.tmp / "lonca"
+        self.assertEqual(d.urun, kok / "urunler" / "urun")
+        self.assertTrue((kok / "pyproject.toml").is_file())
+        self.assertFalse((d.urun / "pyproject.toml").exists())
+        self.assertIn("uv run python -m urunler.urun.arac kontrol", sahte.komutlar())
+        self.assertNotIn("uv sync --locked -q", sahte.komutlar())
+        self.assertEqual({kw["cwd"] for _, kw in sahte.cagrilar}, {kok})
+
     def test_godot_yoksa_acik_atlandi_mesaji_ve_ortam(self):
         yazilan = []
         sahte = Sahte()
@@ -253,13 +266,13 @@ class DenemeTest(unittest.TestCase):
 
         d, sahte = self.deneme(yigin="godot-oyun", seviye="prototip", yanit=yanit)
         d.env["GODOT"] = "/yok/godot"
-        for kanal in ("linux", "windows"):
+        for kanal in ("linux", "windows", "web"):
             (d.urun / "build" / kanal).mkdir(parents=True)
             (d.urun / "build" / kanal / "oyun").write_text("x")
         d.kontrol()
         k = sahte.komutlar()
         self.assertEqual(k[-3:], [
-            "uv run python -m scripts.gorev kontrol", "uv run python -m scripts.gorev export",
+            "uv run python -m scripts.gorev kontrol", "uv run python -m scripts.gorev paket linux windows web",
             "uv run python -m scripts.gorev yayinla",
         ])  # fmt: skip
         self.assertNotIn("--onayla", " ".join(k))

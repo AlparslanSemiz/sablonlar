@@ -1,0 +1,384 @@
+{%- set lonca = yer == 'lonca' -%}
+{%- set komut = 'python -m ' ~ arac_paketi if lonca else 'python -m scripts.gorev' -%}
+"""Gorev girisi (stdlib). Tek komut: `uv run {{ komut }} kontrol`.
+{% if lonca %}
+Repo kokunden cagrilir, oyunun dizininde kosar. Python lint, sir ve is akisi kapilari Lonca'nindir.
+{%- else %}
+CI ve ajan ayni komutu calistirir. Her gorev iz adim gunlugune (.iz/) yazilir [K37].
+{%- endif %}
+Kapi kirilirsa kod duzeltilir, esik gevsetilmez. Seviye: {{ seviye }}.
+Godot ekran acmaz: --headless, --audio-driver Dummy; yalniz `goruntu`, `hiz` ve `magaza` ekran disi pencere acar.
+Godot yoksa kirmizi; yalniz GODOT_YOKSA_ATLA=1 iken acik "atlandi: godot yok" mesajiyla atlanir.
+`icerik` icin ayni kural: Android kurulu degilse kirmizi, ANDROID_YOKSA_ATLA=1 iken acik mesaj.
+"""
+
+from __future__ import annotations
+
+import os
+import shlex
+import shutil
+import subprocess
+import sys
+from collections.abc import Callable, Mapping, Sequence
+from pathlib import Path
+{% if not lonca %}
+import iz
+
+{% else %}
+{% endif -%}
+from . import ayar, bozma, hazirlik, kapi, olcme, robot, telefon, yayin
+from . import godot as gd
+
+PROJE = Path(__file__).resolve().parents[1]
+UV = "uv run"
+{%- if lonca %}
+GDTOOLKIT = "uvx --from gdtoolkit==4.5.0"
+{%- else %}
+GDTOOLKIT = UV
+{%- endif %}
+KOMUT = "{{ komut }}"
+AD = "{{ ad }}"
+{%- if not lonca %}
+SEVIYE = "{{ seviye }}"
+{%- endif %}
+ITCH_HEDEF = "{{ itch_hedef }}"
+# Gorev adi -> sirayla kosan tek satirlik komutlar (ilk kirmizida durur).
+KOMUTLAR: Mapping[str, Sequence[str]] = {
+    "bicim": [f"{GDTOOLKIT} gdformat --check ."],
+    "bicim:duzelt": [f"{GDTOOLKIT} gdformat ."],
+{%- if lonca %}
+    "lint": [f"{GDTOOLKIT} gdlint ."],
+    # Fonksiyon uzunlugu, ic ice blok, dongusel karmasiklik (esikler .kapi-esikler.toml)
+    "olcum": [f"{GDTOOLKIT} --with setuptools python arac/gd_olcum.py"],
+    "pytest": [f"{UV} pytest -q tests/py"],
+{%- else %}
+    "lint": [
+        f"{UV} gdlint .",
+        f"{UV} ruff format --check scripts tests/py",
+        f"{UV} ruff check scripts tests/py",
+    ],
+    # Fonksiyon uzunlugu, ic ice blok, dongusel karmasiklik (esikler .kapi-esikler.toml)
+    "olcum": [f"{UV} python scripts/gd_olcum.py"],
+    "pytest": [f"{UV} pytest -q tests/py"],
+    # Karar defteri hash zinciri (iz/defter.jsonl)
+    "iz": [f"{UV} python -m iz defter-dogrula iz/defter.jsonl"],
+    "gizli": ["gitleaks git --redact -v"],
+    # CI'daki is akisi denetimi yerelde: actionlint + zizmor --offline (arac.py); ag yoksa ATLANDI
+    "is-akisi": [f"{UV} python scripts/yerel_kontrol.py is-akisi"],
+    # Kurulu gitleaks sabit surumle ayni mi (degilse kirmizi); lefthook kurulu mu (degilse uyari)
+    "araclar": [f"{UV} python scripts/yerel_kontrol.py araclar"],
+{%- endif %}
+}
+
+KONTROL = (
+    "kapi",
+    "bicim",
+    "lint",
+    "olcum",
+    "pytest",
+{%- if not lonca %}
+    "iz",
+    "is-akisi",
+    "araclar",
+{%- endif %}
+    "test",
+    "duman",
+    "robot",
+    "icerik",
+{%- if seviye == 'urun' %}
+    "paket linux windows",
+{%- endif %}
+)
+
+
+def calistir_komut(komut: str) -> int:
+    """Tek komutu kosar; ilk sozcuk PATH'te bulunamazsa 127 doner."""
+    argv = shlex.split(komut)
+    arac = shutil.which(argv[0])
+    if arac is None:
+        sys.stderr.write(f"HATA: {argv[0]} bulunamadi\n")
+        return 127
+    print(f"+ {komut}", flush=True)
+    return subprocess.run([arac, *argv[1:]], check=False).returncode
+
+
+def godot_gerekli(gorev: str) -> str | int:
+    """Godot yolunu ya da cikis kodunu doner (0: acikca atlandi, 127: yok, 1: surum uyusmuyor)."""
+    godot = gd.godot_bul()
+    if godot is None:
+        if os.environ.get("GODOT_YOKSA_ATLA") == "1":
+            print(f"atlandi: godot yok ({gorev}; GODOT_YOKSA_ATLA=1)", flush=True)
+            return 0
+        sys.stderr.write("HATA: godot bulunamadi (PATH, GODOT=yol ya da `kurulum`)\n")
+        return 127
+    surum = gd.godot_surumu(godot)
+    if gd.ana_surum(surum) != gd.ana_surum(gd.GODOT_SURUM):
+        sys.stderr.write(f"HATA: Godot {surum}; proje {gd.ana_surum(gd.GODOT_SURUM)}.x ister\n")
+        return 1
+    return godot
+
+
+def godotlu(ad: str, is_: Callable[[str], int]) -> int:
+    """Godot'yu bulur, projeyi ice aktarir (sinif onbellegi icin; GUT #629), isi kosar."""
+    godot = godot_gerekli(ad)
+    if not isinstance(godot, str):
+        return godot
+    kod, cikti = gd.kos(godot, "--import")
+    if kod:
+        print(cikti)
+        return kod
+    return is_(godot)
+
+
+def gorev_test(_: Sequence[str]) -> int:
+    if not Path("addons/gut/plugin.cfg").is_file():
+        sys.stderr.write("HATA: GUT yok; once `gut-kur`\n")
+        return 1
+
+    def gut(godot: str) -> int:
+        kod, cikti = gd.kos(godot, "-s", "addons/gut/gut_cmdln.gd", "-gexit")
+        print(cikti)
+        return kod
+
+    return godotlu("test", gut)
+
+
+def gorev_duman(_: Sequence[str]) -> int:
+    """Ana sahne bassiz 60 kare kosar; betik hatasi ya da ERROR satiri kirmizi."""
+
+    def duman(godot: str) -> int:
+        kod, cikti = gd.kos(godot, "--quit-after", "60")
+        print(f"{cikti}\nDUMAN KIRMIZI" if kod else "duman: ana sahne 60 kare hatasiz")
+        return kod
+
+    return godotlu("duman", duman)
+
+
+def gorev_robot(args: Sequence[str]) -> int:
+    if "--iz-yaz" in args:
+        neden = " ".join(a for a in args if a != "--iz-yaz").partition("--neden")[2].strip()
+        return godotlu("robot", lambda godot: robot.iz_yaz(godot, neden))
+    tur = int(args[0]) if args else robot.ONTANIM_TUR
+    return godotlu("robot", lambda godot: robot.rapor(godot, tur))
+
+
+def gorev_boz(args: Sequence[str]) -> int:
+    return godotlu("boz", lambda godot: bozma.boz(godot, args))
+
+
+def gorev_goruntu(_: Sequence[str]) -> int:
+    return godotlu("goruntu", olcme.goruntu)
+
+
+def gorev_hiz(_: Sequence[str]) -> int:
+    return godotlu("hiz", olcme.hiz)
+
+
+def gorev_paket(args: Sequence[str]) -> int:
+    """Ayni kaynaktan paketler; kanal adi verilirse yalniz onlar. `aab --deneme`: deneme imzasi."""
+    deneme = "--deneme" in args
+    kanallar = [a for a in args if a != "--deneme"] or list(yayin.ONTANIM)
+    if bilinmeyen := set(kanallar) - set(yayin.KANALLAR):
+        gecerli = list(yayin.KANALLAR)
+        sys.stderr.write(f"HATA: kanal yok: {sorted(bilinmeyen)} (olanlar: {gecerli})\n")
+        return 2
+
+    def hepsi(godot: str) -> int:
+        if eksik := gd.eksik_sablonlar():
+            sys.stderr.write(f"HATA: sablon eksik: {eksik} (`sablon-kur [indirilmis.tpz]`)\n")
+            return 1
+        for kanal in kanallar:
+{%- if lonca %}
+            if kod := yayin.paketle(godot, kanal, deneme):
+                return kod
+{%- else %}
+            girdiler = [ayar.DOSYA, ayar.PROJE, ayar.ON_AYARLAR]
+            with iz.adim(f"paket:{kanal}", girdiler=girdiler) as adim:
+                if kod := yayin.paketle(godot, kanal, deneme):
+                    return kod
+                adim.cikti(yayin.yol(kanal))
+{%- endif %}
+        return 0
+
+    return godotlu("paket", hepsi)
+
+
+def gorev_icerik(_: Sequence[str]) -> int:
+    """Android paketini cikarip okur: kapali parcanin kodu, eklentisi ve izni icinde olamaz."""
+
+    def denetle(godot: str) -> int:
+        eksik = yayin.android_eksigi()
+        if not eksik:
+            return yayin.paketle(godot, "android")
+        if os.environ.get("ANDROID_YOKSA_ATLA") != "1":
+            sys.stderr.write(f"HATA: Android paketi cikmiyor, eksik: {eksik}\n")
+            return 1
+        print(f"atlandi: paketteki izinler okunmadi, eksik: {eksik} (ANDROID_YOKSA_ATLA=1)")
+        return yayin.icerik_paketi(godot)
+
+    return godotlu("icerik", denetle)
+
+
+def gorev_ikon(_: Sequence[str]) -> int:
+    return godotlu("ikon", yayin.ikon_uret)
+
+
+def gorev_ayar(_: Sequence[str]) -> int:
+    yazilan = ayar.uygula()
+    print("\n".join(yazilan) or f"ayar: her sey {ayar.DOSYA} ile ayni")
+    return 0
+
+
+def gorev_magaza(args: Sequence[str]) -> int:
+    """Magaza kareleri, one cikan gorsel, simge, video, metin, gizlilik: build/magaza. Yuklemez."""
+    return hazirlik.uret(args, godotlu)
+
+
+def gorev_yayin_hazir(_: Sequence[str]) -> int:
+    return hazirlik.yayin_hazir()
+
+
+def gorev_surum(args: Sequence[str]) -> int:
+    """`surum` yazar; `surum 1.2.0` surumu degistirir, kodu bir artirir (ayni surum: yalniz kod)."""
+    simdi = ayar.surum_artir(args[0]) if args else ayar.oku()
+    print(f"surum {simdi.surum}, kod {simdi.surum_kodu}")
+    return 0
+
+
+def gorev_telefon(_: Sequence[str]) -> int:
+    return gorev_paket(["web"]) or telefon.ac(Path("build/web"))
+
+
+def gorev_yayinla(args: Sequence[str]) -> int:
+    """itch.io butler komutlarini hazirlar. Yayin geri alinamaz: --onayla olmadan KOSMAZ."""
+    komutlar = gd.butler_komutlari(ITCH_HEDEF, gd.oyun_surumu())
+    for komut in komutlar:
+        print(shlex.join(komut))
+    if "--onayla" not in args:
+        print("yayin hazir, KOSMADI (geri alinamaz). Insan elle: `yayinla --onayla`")
+        return 0
+    eksik = [k[2] for k in komutlar if not Path(k[2]).is_dir()]
+    if eksik or shutil.which("butler") is None:
+        sys.stderr.write(f"HATA: once `paket linux windows` (eksik: {eksik}) ve `butler login`\n")
+        return 1
+    return next((k for k in (subprocess.run(k, check=False).returncode for k in komutlar) if k), 0)
+
+
+def gorev_kurulum(_: Sequence[str]) -> int:
+{%- if not lonca %}
+    if kod := calistir_komut("uv sync --locked"):
+        return kod
+    if shutil.which("lefthook") is None:
+        print("UYARI: lefthook yok; commit oncesi kanca kurulmadi")
+    elif kod := calistir_komut("lefthook install"):
+        return kod
+{%- endif %}
+    print(gd.godot_kur())
+    print(gd.gut_kur())
+    return 0
+
+
+def gorev_gut_kur(_: Sequence[str]) -> int:
+    print(gd.gut_kur())
+    return 0
+
+
+def gorev_godot_kur(args: Sequence[str]) -> int:
+    print(gd.godot_kur())
+    return gorev_sablon_kur([]) if "--sablonlar" in args else 0
+
+
+def gorev_sablon_kur(args: Sequence[str]) -> int:
+    print(gd.sablon_kur(Path(args[0]) if args else None))
+    return 0
+
+
+def gorev_kapi(_: Sequence[str]) -> int:
+    hatalar = kapi.denetle(Path())
+    for h in hatalar:
+        sys.stderr.write(f"KAPI UYUMU KIRMIZI: {h}\n")
+    if not hatalar:
+        print("kapi: esikler, statik tip, surum, katman, varlik kaydi, hedefler ve sablon uyumlu")
+    return 1 if hatalar else 0
+
+
+ISLEVLER: Mapping[str, Callable[[Sequence[str]], int]] = {
+    "kurulum": gorev_kurulum,
+    "gut-kur": gorev_gut_kur,
+    "godot-kur": gorev_godot_kur,
+    "sablon-kur": gorev_sablon_kur,
+    "kapi": gorev_kapi,
+    "test": gorev_test,
+    "duman": gorev_duman,
+    "robot": gorev_robot,
+    "boz": gorev_boz,
+    "goruntu": gorev_goruntu,
+    "hiz": gorev_hiz,
+    "paket": gorev_paket,
+    "icerik": gorev_icerik,
+    "ikon": gorev_ikon,
+    "ayar": gorev_ayar,
+    "surum": gorev_surum,
+    "magaza": gorev_magaza,
+    "yayin-hazir": gorev_yayin_hazir,
+    "telefon": gorev_telefon,
+    "yayinla": gorev_yayinla,
+}
+
+
+def tek_gorev(gorev: str, args: Sequence[str]) -> int:
+    ad, *ek = gorev.split()  # KONTROL girdisi arguman tasiyabilir
+    if ad in ISLEVLER:
+        try:
+            return ISLEVLER[ad]([*ek, *args])
+        except gd.GodotHatasi as hata:
+            sys.stderr.write(f"HATA: {hata}\n")
+            return 1
+    return next((kod for kod in map(calistir_komut, KOMUTLAR[ad]) if kod), 0)
+
+
+def calistir_gorev(ad: str, args: Sequence[str] = ()) -> int:
+{%- if lonca %}
+    """`kontrol` kapilari sirayla kosar, ilk kirmizida durur."""
+    if ad != "kontrol":
+        return tek_gorev(ad, args)
+    for gorev in KONTROL:
+        print(f"== {gorev}", flush=True)
+        if kod := tek_gorev(gorev, ()):
+            sys.stderr.write(f"KONTROL KIRMIZI: {gorev}\n")
+            return kod
+    print(f"kontrol: {len(KONTROL)} kapi yesil")
+    return 0
+{%- else %}
+    """Gorevi iz adimi icinde kosar; `kontrol` kapilari sirayla kosar, ilk kirmizida durur."""
+    nitelikler: dict[str, object] = {"seviye": SEVIYE}
+    with iz.adim(ad, nitelikler={**nitelikler, "argumanlar": list(args)}) as adim:
+        if ad == "kontrol":
+            # Her kapi ayri iz adimi; sonda `python -m iz kontrol --gerekli <kapilar>` kosar.
+            sonuc = iz.kapilari_kos(
+                KONTROL, lambda g: tek_gorev(g, ()), kosu=adim.kosu, nitelikler=nitelikler
+            )
+        else:
+            sonuc = tek_gorev(ad, args)
+        adim.nitelikler["cikis"] = sonuc
+    return sonuc
+{%- endif %}
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """`<ad> [arguman...]`; ad bilinmiyorsa kullanim yazilir."""
+    args = list(sys.argv[1:] if argv is None else argv)
+    gecerli = ["kontrol", *ISLEVLER, *KOMUTLAR]
+    if not args or args[0] not in gecerli:
+        sys.stderr.write(f"kullanim: {KOMUT} <{'|'.join(gecerli)}> [arguman...]\n")
+        return 2
+    # Goreli .tpz yolu cagiranin dizinindendir; gorevler oyunun dizininde kosar.
+    args = [str(Path(a).resolve()) if a.endswith(".tpz") else a for a in args]
+    os.chdir(PROJE)
+    for akis in (sys.stdout, sys.stderr):
+        akis.reconfigure(encoding="utf-8")  # type: ignore[union-attr]  # Windows konsolu cp1254
+    return calistir_gorev(args[0], args[1:])
+
+
+if __name__ == "__main__":
+    sys.exit(main())
